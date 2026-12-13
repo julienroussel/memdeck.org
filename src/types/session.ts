@@ -19,8 +19,7 @@ export const SESSION_PRESETS = [10, 20, 30, 52] as const;
 
 /** Discriminated union for session config */
 export type SessionConfig =
-  | { type: "structured"; totalQuestions: number }
-  | { type: "open" };
+  { type: "structured"; totalQuestions: number } | { type: "open" };
 
 /** Shared fields for an active session */
 export type ActiveSessionBase = {

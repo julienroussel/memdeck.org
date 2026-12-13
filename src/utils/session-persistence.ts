@@ -239,10 +239,7 @@ export const computeSessionSummary = (
  * the reason union.
  */
 export type FinalizeFailureReason =
-  | "write-failed"
-  | "serialize-failed"
-  | "corrupt"
-  | "corrupt-prior-state";
+  "write-failed" | "serialize-failed" | "corrupt" | "corrupt-prior-state";
 
 export type FinalizeSessionResult =
   | { ok: true; summary: SessionSummary }
@@ -497,8 +494,7 @@ const announceKeyChange = (key: string): void => {
 };
 
 type PersistResult =
-  | { ok: true }
-  | { ok: false; reason: "write-failed" | "corrupt" };
+  { ok: true } | { ok: false; reason: "write-failed" | "corrupt" };
 
 // Writes history then all-time stats. On stats failure, rolls history back.
 // If the rollback itself fails, the on-disk state is inconsistent and the
