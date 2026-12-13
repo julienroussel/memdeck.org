@@ -2,8 +2,7 @@ import { useEffect, useRef } from "react";
 import type { TimerSettings } from "../types/timer";
 
 type TimerAction =
-  | { type: "TICK" }
-  | { type: "RESET_TIMER"; payload: { duration: number } };
+  { type: "TICK" } | { type: "RESET_TIMER"; payload: { duration: number } };
 
 type UseGameTimerOptions<TTimeoutAction extends { type: string }> = {
   timerSettings: TimerSettings;

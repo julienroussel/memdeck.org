@@ -54,16 +54,14 @@ export type PlayableDistanceRound =
  * reading prompt data from an unplayable round a compile-time error.
  */
 export type DistanceRound =
-  | PlayableDistanceRound
-  | { display: "range-too-small" };
+  PlayableDistanceRound | { display: "range-too-small" };
 
 /**
  * The user's submitted answer, discriminated to match the current round kind.
  * Compute rounds receive a numeric value; Apply rounds receive a `PlayingCard`.
  */
 export type DistanceAnswer =
-  | { kind: "compute"; value: number }
-  | { kind: "apply"; value: PlayingCard };
+  { kind: "compute"; value: number } | { kind: "apply"; value: PlayingCard };
 
 type GameStateBase = {
   successes: number;
