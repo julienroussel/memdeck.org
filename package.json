@@ -51,7 +51,7 @@
     "@mantine/core": "9.9.1",
     "@mantine/hooks": "9.9.1",
     "@mantine/notifications": "9.9.1",
-    "@tabler/icons-react": "3.57.0",
+    "@tabler/icons-react": "3.58.0",
     "i18next": "27.2.12",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -62,7 +62,7 @@
     "web-vitals": "6.2.3"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.10",
+    "@biomejs/biome": "2.6.11",
     "@lhci/cli": "0.17.0",
     "@playwright/test": "1.66.0",
     "@testing-library/jest-dom": "8.0.0",
@@ -75,7 +75,7 @@
     "@vitest/coverage-v8": "5.1.2",
     "fta-cli": "3.1.0",
     "happy-dom": "21.0.4",
-    "knip": "6.55.0",
+    "knip": "6.56.0",
     "lefthook": "2.3.2",
     "postcss": "8.5.35",
     "postcss-preset-mantine": "1.18.0",
