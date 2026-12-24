@@ -48,9 +48,9 @@
     ]
   },
   "dependencies": {
-    "@mantine/core": "9.9.1",
-    "@mantine/hooks": "9.9.1",
-    "@mantine/notifications": "9.9.1",
+    "@mantine/core": "9.9.2",
+    "@mantine/hooks": "9.9.2",
+    "@mantine/notifications": "9.9.2",
     "@tabler/icons-react": "3.61.0",
     "i18next": "27.2.16",
     "react": "19.3.1",
@@ -75,7 +75,7 @@
     "@vitest/coverage-v8": "5.1.2",
     "fta-cli": "3.2.0",
     "happy-dom": "21.0.4",
-    "knip": "6.57.0",
+    "knip": "6.58.0",
     "lefthook": "2.3.3",
     "postcss": "8.5.35",
     "postcss-preset-mantine": "1.18.0",
@@ -83,7 +83,7 @@
     "sharp": "0.35.6",
     "typescript": "7.1.2",
     "ultracite": "8.4.1",
-    "vite": "8.4.5",
+    "vite": "8.4.6",
     "vite-plugin-pwa": "2.0.0",
     "vitest": "5.1.2",
     "workbox-window": "7.4.1"
