@@ -5,7 +5,6 @@ import type { SessionRecord } from "../types/session";
 import type { SpotCheckMode } from "../types/spot-check";
 import { deriveFeatureUsage } from "./feature-usage";
 
-/** Shared base fields for a persisted record, minus the mode discriminator. */
 type BaseFields = Omit<Extract<SessionRecord, { mode: "acaan" }>, "mode">;
 
 const base = (id: string): BaseFields => ({
@@ -177,7 +176,6 @@ describe("deriveFeatureUsage", () => {
   });
 
   it("breaks most-used-mode ties by TRAINING_MODES order", () => {
-    // Two flashcard and two spotcheck sessions tie; flashcard is declared first.
     const usage = deriveFeatureUsage([
       spotcheck("1"),
       spotcheck("2"),
@@ -192,7 +190,6 @@ describe("deriveFeatureUsage", () => {
     const usage = deriveFeatureUsage([flashcard("1", "numberonly", true)]);
 
     expect(usage.timedModes.flashcard).toBe(true);
-    // A timed flashcard session says nothing about the other modes.
     expect(usage.timedModes.spotcheck).toBe(false);
     expect(usage.timedModes.distance).toBe(false);
     expect(usage.timedModes.acaan).toBe(false);
@@ -206,8 +203,6 @@ describe("deriveFeatureUsage", () => {
   });
 
   it("treats a missing timed flag on old records as not timed", () => {
-    // Pre-#694 records have no `timed` field (undefined) — they must never
-    // count as a timed session, or the timed suggestion would wrongly retire.
     const usage = deriveFeatureUsage([flashcard("1", "numberonly")]);
 
     expect(usage.timedModes.flashcard).toBe(false);

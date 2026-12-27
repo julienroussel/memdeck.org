@@ -15,7 +15,6 @@ const TRY_VALUE_GUARDS: Record<TrainingMode, (value: unknown) => boolean> = {
   spotcheck: isSpotCheckMode,
 };
 
-/** A fresh all-false usage object, so each case can flip exactly one flag. */
 const noUsage = (): UsageFlags => ({
   distanceConventions: { cyclic: false, signed: false },
   distanceModes: { apply: false, both: false, compute: false },
@@ -53,11 +52,6 @@ const allTrue: UsageFlags = {
   timedModes: { acaan: true, distance: true, flashcard: true, spotcheck: true },
 };
 
-/**
- * One usage object per suggestion, each setting only the single flag that
- * should mark THAT suggestion as used. Drives the discrimination test that
- * catches a predicate wired to the wrong flag.
- */
 const singleUsedCases: { id: string; usage: UsageFlags }[] = [
   {
     id: "mode-spotcheck",
@@ -164,17 +158,14 @@ describe("SUGGESTION_CATALOG", () => {
   it("attaches the expected deepLink per tier", () => {
     for (const suggestion of SUGGESTION_CATALOG) {
       if (suggestion.priority === 1) {
-        // Whole modes just navigate — no preselect.
         expect(suggestion.deepLink).toBeUndefined();
       } else if (suggestion.priority === 2) {
-        // Variants preselect their sub-mode via ?try=, with a value the target
-        // mode's own guard accepts (the page silently drops anything else).
+        // The target page silently drops a value its own guard rejects.
         expect(suggestion.deepLink?.param).toBe("try");
         expect(
           TRY_VALUE_GUARDS[suggestion.mode](suggestion.deepLink?.value)
         ).toBe(true);
       } else {
-        // Timed items (priority 3) carry the ?timed=1 preselect.
         expect(suggestion.deepLink).toEqual({ param: "timed", value: "1" });
       }
     }
@@ -193,9 +184,6 @@ describe("SUGGESTION_CATALOG", () => {
   });
 
   it("each suggestion's isUsed reads its own flag and no other", () => {
-    // Setting exactly one flag must mark ONLY the matching suggestion used. A
-    // predicate wired to the wrong flag (e.g. numberonly reading neighbor)
-    // would fail here — the all-true/all-false tests above cannot catch it.
     for (const { id, usage } of singleUsedCases) {
       for (const suggestion of SUGGESTION_CATALOG) {
         expect(suggestion.isUsed(usage)).toBe(suggestion.id === id);
@@ -205,20 +193,13 @@ describe("SUGGESTION_CATALOG", () => {
 
   it("treats whole modes as always applicable and variants as parent-gated", () => {
     for (const suggestion of SUGGESTION_CATALOG) {
-      // Whole modes and variants stay applicable when everything's been tried;
-      // timed items (priority 3) retire once the mode has a timed session, so
-      // they are NOT applicable under allTrue.
+      // Timed items (priority 3) retire once the mode has a timed session.
       expect(suggestion.isApplicable(allTrue)).toBe(suggestion.priority !== 3);
-      // With no usage, only whole modes (priority 1) are applicable.
       expect(suggestion.isApplicable(allFalse)).toBe(suggestion.priority === 1);
     }
   });
 
   it("gates each variant and timed item on its own parent mode and no other", () => {
-    // One parent mode true at a time (timedModes stay false): only that mode's
-    // variants AND its timed item become applicable — the timed item behaves
-    // like a variant while the mode is still untimed. Catches an item gated on
-    // the wrong parent (e.g. a spotcheck item requiring modes.flashcard).
     const parents: { mode: TrainingMode; gatedIds: string[] }[] = [
       {
         gatedIds: [
@@ -270,12 +251,9 @@ describe("SUGGESTION_CATALOG", () => {
         timedModes: { ...noUsage().timedModes, [item.mode]: true },
       };
 
-      // Never opened the mode → the "try this mode" suggestion comes first.
       expect(item.isApplicable(noUsage())).toBe(false);
-      // Drilled untimed → the timed nudge is applicable and not yet used.
       expect(item.isApplicable(triedUntimed)).toBe(true);
       expect(item.isUsed(triedUntimed)).toBe(false);
-      // A real timed session retires it: used and no longer applicable.
       expect(item.isUsed(triedTimed)).toBe(true);
       expect(item.isApplicable(triedTimed)).toBe(false);
     }

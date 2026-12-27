@@ -1,4 +1,4 @@
-/** Everyday use: answer, stop, switch tab and back, change stack. Passes. */
+/** Everyday use: answer, stop, switch tab and back, change stack. */
 import type { Deck } from "./session-model";
 import * as model from "./session-model";
 

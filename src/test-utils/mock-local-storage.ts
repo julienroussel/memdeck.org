@@ -1,4 +1,3 @@
-/** Creates a Map-backed mock localStorage for node test environments */
 export const createMockLocalStorage = (): {
   mockLocalStorage: {
     clear: () => void;

@@ -2,20 +2,16 @@ import { useCallback, useState } from "react";
 import { DECK_SIZE } from "../../constants";
 import type { AcaanScenario } from "../../utils/acaan-scenario";
 
-/** Maximum valid cut depth (deck size - 1) */
 const MAX_CUT_DEPTH = DECK_SIZE - 1;
 
-/** Validates that cut depth is within valid range (0 to 51) */
 const isValidCutDepth = (value: number): boolean =>
   Number.isInteger(value) && value >= 0 && value <= MAX_CUT_DEPTH;
 
-/** Typed input, tagged with the scenario it was typed for. */
 type CutDepthDraft = { scenario: AcaanScenario; value: number | "" };
 
 /**
- * @param scenario - The current scenario, a fresh object per round. Input typed
- * for an earlier scenario is dropped, so digits left by a timeout or a reveal
- * never carry into the next question.
+ * @param scenario - A fresh object per round: input typed for an earlier one is
+ * dropped, so digits left by a timeout or a reveal never carry over.
  */
 export const useCutDepthInput = (
   submitAnswer: (depth: number) => void,

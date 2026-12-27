@@ -97,7 +97,7 @@ describe("StayStack", () => {
     let totalRows = 0;
     for (const table of tables) {
       const rows = within(table).getAllByRole("row");
-      // Subtract 2 header rows (cycle label row + column header row)
+      // 2 header rows: the cycle label and the column headers.
       totalRows += rows.length - 2;
     }
 

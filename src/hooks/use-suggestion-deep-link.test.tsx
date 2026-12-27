@@ -5,7 +5,6 @@ import { MemoryRouter, useLocation, useNavigate } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 import { tryHandler, useSuggestionDeepLink } from "./use-suggestion-deep-link";
 
-// Tiny stand-in enums mirroring real page guards (which take `unknown`).
 type Fruit = "apple" | "banana";
 const isFruit = (value: unknown): value is Fruit =>
   value === "apple" || value === "banana";
@@ -23,9 +22,7 @@ function DeepLinkProbe({
   onPending?: (pending: boolean) => void;
 }) {
   const pending = useSuggestionDeepLink(options);
-  // Record every render's value so a test can observe the transient `true`
-  // (present while the param is on the URL) before the layout effect strips it
-  // and the value settles to `false`.
+  // Every render, so a test sees the transient `true` before the strip.
   onPending?.(pending);
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
@@ -41,13 +38,8 @@ function DeepLinkProbe({
   );
 }
 
-// Mount the probe one commit AFTER the Router so the Router's history listener
-// is attached before the hook's layout-effect navigate() fires. This mirrors
-// the real app — BrowserRouter lives at the root, mounted long before any page
-// (provider.tsx) — and avoids a test-only race where a navigate() issued by a
-// co-mounted child is missed because the Router hasn't subscribed yet. Using a
-// real router (not a mocked navigate) lets the tests assert the actual URL
-// strip and exercise the appliedRef latch via a real effect re-run.
+// One commit after the Router, as in the app: a navigate() from a co-mounted
+// child fires before the Router's history listener is attached and is lost.
 function DeferredMount({
   options,
   goTo,
@@ -104,8 +96,7 @@ describe("useSuggestionDeepLink", () => {
   });
 
   it("applies the first matching handler and skips the rest", async () => {
-    // Overlapping guards: isFruit matches "banana" too, so it must win and
-    // short-circuit before isBanana — this is what exercises the loop `break`.
+    // Overlapping guards, so the loop's `break` is exercised.
     const applyFruit = vi.fn();
     const applyBanana = vi.fn();
     renderDeepLink("/distance/?try=banana", {
@@ -157,7 +148,6 @@ describe("useSuggestionDeepLink", () => {
       tryHandlers: [tryHandler(isFruit, apply)],
     });
 
-    // The probe rendering means the hook mounted and its layout effect ran.
     await screen.findByTestId("loc");
     expect(currentLocation()).toBe("/flashcard/");
     expect(apply).not.toHaveBeenCalled();
@@ -165,9 +155,6 @@ describe("useSuggestionDeepLink", () => {
   });
 
   it("strips a try param gracefully on a page that registers no try handlers", async () => {
-    // Mirrors ACAAN, which passes only onTimed. A crafted or shared `?try=` URL
-    // must still be stripped without applying anything — this exercises the
-    // `tryHandlers ?? []` fallback (no handlers to iterate).
     const onTimed = vi.fn();
     renderDeepLink("/acaan/?try=apple", { onTimed });
 
@@ -183,28 +170,16 @@ describe("useSuggestionDeepLink", () => {
       "/flashcard/?try=banana"
     );
 
-    // First mount: applies "apple" and strips the param. Stripping returns the
-    // URL to a bare pathname, which clears the appliedRef latch.
     await waitFor(() => expect(apply).toHaveBeenNthCalledWith(1, "apple"));
     await waitFor(() => expect(currentLocation()).toBe("/flashcard/"));
 
-    // Navigate to a second param-bearing URL on the SAME mount — this is the
-    // post-session "Try it" flow (#698) on a page that itself arrived via a
-    // deep-link. The latch reset lets "banana" apply and strip too. We assert on
-    // the 2nd apply call because the URL is already "/flashcard/" from the first
-    // strip, so a location check alone can't distinguish "re-applied" from
-    // "ignored".
+    // The URL ends bare either way, so only the 2nd apply call shows a re-apply.
     await userEvent.click(screen.getByRole("button", { name: "go" }));
     await waitFor(() => expect(apply).toHaveBeenNthCalledWith(2, "banana"));
     expect(apply).toHaveBeenCalledTimes(2);
     await waitFor(() => expect(currentLocation()).toBe("/flashcard/"));
   });
 
-  // The `pending` return is the contract the mode pages gate their session
-  // auto-start on (`autoStart: !pending`), so the single-shot auto-start fires
-  // only after the deep-link config has settled — capturing the deep-linked
-  // mode/timed in the persisted SessionRecord rather than the page default
-  // (#704).
   it("reports pending=true while a try param is on the URL, then false once stripped", async () => {
     const pendings: boolean[] = [];
     const record = (pending: boolean) => pendings.push(pending);

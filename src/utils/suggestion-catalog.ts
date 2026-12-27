@@ -9,13 +9,10 @@ import { ROUTES } from "../constants";
 import type { FeatureSuggestion } from "../types/discovery";
 
 /**
- * Ordered catalog of discoverable features. Whole modes (priority 1) outrank
- * sub-variants (priority 2); within a priority, earlier entries win ties. The
- * hook applies a per-user boost so variants of the most-used mode surface first.
- * Timed-session items (priority 3) sit below mode + variant items (#697).
+ * Order matters: within a priority, earlier entries win ties (the hook boosts
+ * the most-used mode's items first).
  */
 export const SUGGESTION_CATALOG: readonly FeatureSuggestion[] = [
-  // Untried whole modes — no deepLink, the card just navigates to the mode.
   {
     i18n: { titleKey: "discovery.spotCheckTitle" },
     icon: IconEyeSearch,
@@ -46,7 +43,6 @@ export const SUGGESTION_CATALOG: readonly FeatureSuggestion[] = [
     priority: 1,
     route: ROUTES.acaan,
   },
-  // Untried sub-variants — applicable only once the parent mode has been tried.
   {
     deepLink: { param: "try", value: "numberonly" },
     i18n: { titleKey: "discovery.flashcardNumberOnlyTitle" },
@@ -113,8 +109,6 @@ export const SUGGESTION_CATALOG: readonly FeatureSuggestion[] = [
     priority: 2,
     route: ROUTES.distance,
   },
-  // "Try a timed session" — applicable once a mode has been drilled untimed,
-  // self-resolving when the user completes a real timed session (#697).
   {
     deepLink: { param: "timed", value: "1" },
     i18n: { titleKey: "discovery.flashcardTimedTitle" },
@@ -161,5 +155,4 @@ export const SUGGESTION_CATALOG: readonly FeatureSuggestion[] = [
   },
 ];
 
-/** Fixed full-catalog size — the monotonic denominator for the progress hint. */
 export const TOTAL_SUGGESTIONS = SUGGESTION_CATALOG.length;

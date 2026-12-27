@@ -8,8 +8,6 @@ const { SUPPORTED_LANGUAGES } = await import(
   "../src/i18n/supported-languages.ts"
 );
 
-// Used only when there are no entries yet, so no entry to take the title languages from.
-// Derived from the canonical language set so it can't drift when a locale is added.
 const FALLBACK_LANGS = [...SUPPORTED_LANGUAGES];
 
 // git resolves the changelog pathspec against its cwd, so run it from the repo root.
@@ -19,7 +17,6 @@ const latest = WHATS_NEW_ENTRIES.at(0); // entries are newest-first
 
 const DEFAULT_BRANCH = "origin/main";
 
-// `quiet` keeps git's stderr out of the output, for a call whose failure is handled.
 const runGit = (args: readonly string[], quiet = false): string =>
   execFileSync("git", args, {
     cwd: REPO_ROOT,
@@ -59,14 +56,9 @@ const logArgs = (() => {
 })();
 const raw = git(logArgs.candidates);
 
-// An entry is written in the PR that ships it, so its `releasedAt` predates that PR's merge
-// and the window holds the PR itself. A commit in the window that adds, moves or removes an
-// entry's `id:` line is taken to have its entry: it is listed for the author to check instead
-// of being offered again, while a fix merged beside it stays in. A commit that only edits an
-// older entry's text, or the file's code, is still offered. This assumes squash merges: a
-// merged branch's other commits would be offered again, as would commits on this branch that
-// are dated after its fork from the default branch and not on it (a stacked branch's parent,
-// unpushed commits on the default branch, or a stale remote).
+// The window holds the entry's own PR, so a commit touching an entry's `id:` line is taken
+// to have its entry. Assumes squash merges: a merged branch's other commits, or commits
+// after this branch's fork that are not on the default branch, would be offered again.
 const changelogCommits = new Set(
   logArgs.changelog ? git(logArgs.changelog).split("\n") : []
 );
@@ -97,8 +89,6 @@ for (const candidate of candidates) {
   console.log(`    ${candidate.text}\n`);
 }
 
-// See `proposedReleasedAt`. Without the default branch to fork from, it falls back to the
-// drafting time and says so, since PRs merged after the fork would then be missed.
 const skeletonReleasedAt = (): string => {
   try {
     const fork = runGit(["merge-base", "HEAD", DEFAULT_BRANCH], true);

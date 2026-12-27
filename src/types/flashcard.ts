@@ -1,6 +1,5 @@
 import type en from "../i18n/locales/en.json";
 
-/** Valid i18n keys for flashcard-related translations, derived from en.json */
 type FlashcardI18nKey = `flashcard.${keyof (typeof en)["flashcard"] & string}`;
 
 const FLASHCARD_MODE_OPTIONS = [
@@ -51,8 +50,6 @@ export const isNeighborDirection = (
   value: unknown
 ): value is NeighborDirection =>
   value === "before" || value === "after" || value === "random";
-
-// --- Two-tier UI model ---
 
 type PrimaryMode = "position" | "neighbor";
 

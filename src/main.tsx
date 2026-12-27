@@ -26,8 +26,7 @@ if (rootElement) {
     );
   };
 
-  // Wait for the detected locale to load before first render so non-English
-  // users never see a flash of English. For English (bundled synchronously)
-  // this resolves on the next microtask. On failure, render with fallback.
+  // Wait for the detected locale so non-English users never see a flash of
+  // English; on failure, render with the English fallback.
   languageReady.then(render, render);
 }

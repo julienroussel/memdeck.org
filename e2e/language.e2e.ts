@@ -93,16 +93,13 @@ test.describe("Language & i18n", () => {
     const picker = page.locator("[data-testid='language-picker']");
     await picker.selectOption("fr");
 
-    // Verify French is active
     await expect(
       page.getByRole("heading", { name: "Maîtrisez votre jeu mémorisé" })
     ).toBeVisible();
 
-    // Reload
     await page.reload();
     await page.waitForLoadState("networkidle");
 
-    // Should still be French
     await expect(
       page.getByRole("heading", { name: "Maîtrisez votre jeu mémorisé" })
     ).toBeVisible();
@@ -159,26 +156,22 @@ test.describe("Language & i18n", () => {
   });
 
   test("should translate card names in flashcard mode", async ({ page }) => {
-    // Select a stack to enable flashcard mode
     await page
       .locator("[data-testid='stack-picker']")
       .first()
       .selectOption("mnemonica");
 
-    // Switch to French
     const picker = page.locator("[data-testid='language-picker']");
     await picker.selectOption("fr");
 
-    // Wait for French UI to confirm the language switch completed (returning-user heading after stack selection)
+    // Wait for the French UI to confirm the language switch completed
     await expect(page.locator("text=Prêt à vous entraîner ?")).toBeVisible();
 
-    // Navigate to flashcard page
     await page.locator("a:has-text('Flashcard')").first().click();
     await expect(
       page.getByRole("heading", { level: 1, name: "Flashcard" })
     ).toBeVisible();
 
-    // Card names should be translated to French (visible in flashcard prompt image alt text).
     // The first round always prompts with a card, so no answer is clicked here:
     // answering would randomise the next prompt in "both" mode.
     const frenchSuitCard = page.getByRole("img", {
@@ -188,16 +181,13 @@ test.describe("Language & i18n", () => {
   });
 
   test("should translate navigation links", async ({ page }) => {
-    // English nav
     await expect(page.locator("a:has-text('Home')").first()).toBeVisible();
     await expect(page.locator("a:has-text('Guide')").first()).toBeVisible();
     await expect(page.locator("a:has-text('Resources')").first()).toBeVisible();
 
-    // Switch to French
     const picker = page.locator("[data-testid='language-picker']");
     await picker.selectOption("fr");
 
-    // French nav
     await expect(page.locator("a:has-text('Accueil')").first()).toBeVisible();
     await expect(page.locator("a:has-text('Guide')").first()).toBeVisible();
     await expect(
@@ -214,18 +204,14 @@ test.describe("Language & i18n", () => {
       page.getByRole("heading", { name: "Domina tu baraja memorizada" })
     ).toBeVisible();
 
-    // Navigate to resources
     await page.locator("a:has-text('Recursos')").first().click();
 
-    // Should still be in Spanish
     await expect(
       page.locator("text=Recursos de barajas memorizadas")
     ).toBeVisible();
 
-    // Navigate to guide
     await page.locator("a:has-text('Gu\u00eda')").first().click();
 
-    // Should still be in Spanish
     await expect(
       page.getByRole("heading", { level: 1, name: "Gu\u00eda" })
     ).toBeVisible();

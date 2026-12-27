@@ -10,10 +10,6 @@ type TimerSettingsControlProps = {
   onDurationChange: (duration: TimerDuration) => void;
 };
 
-/**
- * Reusable control for timer settings (enable/disable + duration).
- * Used in the settings popover of every timed mode: Flashcard, Spot Check, ACAAN and Distance.
- */
 export const TimerSettingsControl = ({
   timerSettings,
   onEnabledChange,

@@ -1,45 +1,32 @@
 import type { PlayingCard } from "../../types/playingcard";
 
-/** Discriminated union representing the current puzzle variant */
 export type PuzzleState =
   | { mode: "missing"; puzzle: MissingCardPuzzle }
   | { mode: "swapped"; puzzle: SwappedCardsPuzzle }
   | { mode: "moved"; puzzle: MovedCardPuzzle };
 
-/** Result of removing a single card from the deck */
 type MissingCardPuzzle = {
-  /** Array with one card removed */
   cards: PlayingCard[];
-  /** The card that was removed */
   missingCard: PlayingCard;
-  /** 0-based index where the card was removed from */
+  /** 0-based. */
   missingIndex: number;
 };
 
-/** Result of swapping two cards in the deck */
 type SwappedCardsPuzzle = {
-  /** Array with two cards swapped */
   cards: PlayingCard[];
-  /** 0-based index of the first swapped card */
+  /** 0-based. */
   indexA: number;
-  /** 0-based index of the second swapped card */
+  /** 0-based. */
   indexB: number;
 };
 
-/** Result of moving one card to a different position */
 type MovedCardPuzzle = {
-  /** Array with one card moved */
   cards: PlayingCard[];
-  /** The card that was moved */
   movedCard: PlayingCard;
-  /** 0-based index where the card ended up */
+  /** 0-based. */
   newIndex: number;
 };
 
-/**
- * Removes a single random card from the given cards.
- * Returns the modified array and metadata about the removed card.
- */
 export const removeSingleCard = (
   cards: readonly PlayingCard[]
 ): MissingCardPuzzle => {
@@ -58,10 +45,6 @@ export const removeSingleCard = (
   return { cards: result, missingCard, missingIndex };
 };
 
-/**
- * Swaps two random cards in the given cards.
- * Ensures the two indices are different.
- */
 export const swapTwoCards = (
   cards: readonly PlayingCard[]
 ): SwappedCardsPuzzle => {
@@ -87,10 +70,6 @@ export const swapTwoCards = (
   return { cards: result, indexA, indexB };
 };
 
-/**
- * Removes one card and re-inserts it at a different random position.
- * Ensures the card moves to a genuinely different position.
- */
 export const moveCard = (cards: readonly PlayingCard[]): MovedCardPuzzle => {
   if (cards.length < 2) {
     throw new Error("moveCard requires at least 2 cards");
@@ -107,7 +86,6 @@ export const moveCard = (cards: readonly PlayingCard[]): MovedCardPuzzle => {
     throw new Error(`Invalid index: ${fromIndex}`);
   }
 
-  // Remove the card, then insert at new position
   const result = [...cards];
   result.splice(fromIndex, 1);
   result.splice(toIndex, 0, movedCard);
@@ -116,12 +94,8 @@ export const moveCard = (cards: readonly PlayingCard[]): MovedCardPuzzle => {
 };
 
 /**
- * Determines whether the user's tap is a correct answer for the current puzzle.
- *
- * @param card - The card object the user tapped
  * @param index - The 0-based display index the user tapped
- * @param puzzleState - The current puzzle variant and its data
- * @param referenceCards - The original (unmodified) card array for comparison
+ * @param referenceCards - The original (unmodified) card array
  */
 export const isSpotCheckAnswerCorrect = (
   card: PlayingCard,
@@ -131,10 +105,6 @@ export const isSpotCheckAnswerCorrect = (
 ): boolean => {
   switch (puzzleState.mode) {
     case "missing": {
-      // In the array with one card removed, the gap is at missingIndex.
-      // Tapping the card just before or just after the gap is correct.
-      // The deck wraps: if the gap is at position 0, the last card
-      // is "before" it; if at the last position, index 0 is "after".
       const gap = puzzleState.puzzle.missingIndex;
       const len = puzzleState.puzzle.cards.length;
       const before = (gap - 1 + len) % len;
@@ -142,7 +112,6 @@ export const isSpotCheckAnswerCorrect = (
       return index === before || index === after;
     }
     case "swapped": {
-      // Either swapped card is correct — compare against the reference cards
       return (
         card === referenceCards[puzzleState.puzzle.indexA] ||
         card === referenceCards[puzzleState.puzzle.indexB]

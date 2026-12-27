@@ -11,9 +11,8 @@ import {
   reportSessionPersistenceFailed,
 } from "./localstorage-telemetry";
 
-// `as` justified: i18next.t has overloaded TFunction signatures; vi.fn's
-// mockImplementation only accepts a single signature. We don't exercise the
-// interpolation overloads in these tests.
+// `as` justified: `i18next.t` is overloaded and `mockImplementation` takes one
+// signature; these tests never use the interpolation overloads.
 type TFn = typeof i18next.t;
 const makeTMock = (fn: (key: string) => string): TFn => fn as TFn;
 
@@ -156,9 +155,6 @@ describe("reportSessionPersistenceFailed", () => {
     vi.restoreAllMocks();
   });
 
-  // write-failed / corrupt are genuine localStorage.setItem failures — they
-  // share the LocalDbWriteFailed GA `action` bucket with `useLocalDb`'s write
-  // path so "how often does a write fail" is a single, trustworthy query.
   it("names write-failed under the shared LocalDbWriteFailed bucket", () => {
     const trackErrorSpy = vi
       .spyOn(analytics, "trackError")
@@ -188,8 +184,6 @@ describe("reportSessionPersistenceFailed", () => {
     expect(contextArg).toBe("useSessionAutoSave:cleanup");
   });
 
-  // serialize-failed / corrupt-prior-state involved no failed write, so they
-  // get a distinct name rather than inflating the write-failure aggregate.
   it("names serialize-failed under the distinct LocalDbPersistenceFailed bucket", () => {
     const trackErrorSpy = vi
       .spyOn(analytics, "trackError")

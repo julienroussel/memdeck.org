@@ -5,10 +5,6 @@ import { render } from "../test-utils";
 import { makeActiveSession } from "../test-utils/session-factories";
 import { SessionBanner } from "./session-banner";
 
-/**
- * Each badge exposes its meaning as visually hidden text (reachable in browse
- * mode) followed by the visible value, which is hidden from assistive tech.
- */
 const expectBadge = (label: string, value: string) => {
   const hiddenLabel = screen.getByText(label);
   const visibleValue = hiddenLabel.nextElementSibling;
@@ -58,7 +54,6 @@ describe("SessionBanner", () => {
     const session = makeActiveSession({
       fails: 3,
       successes: 7,
-      // 7/(7+3) = 0.7 = 70%
     });
 
     render(<SessionBanner onStop={vi.fn()} session={session} />);

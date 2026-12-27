@@ -1,7 +1,6 @@
 import { expect } from "@playwright/test";
 import { test } from "./fixtures/test-setup";
 
-// URL patterns
 const HOME_URL_PATTERN = /\/$/u;
 const RESOURCES_URL_PATTERN = /\/resources\/?$/u;
 const ACAAN_URL_PATTERN = /\/acaan\/?$/u;
@@ -10,11 +9,9 @@ const NOOPENER_PATTERN = /\bnoopener\b/u;
 
 test.describe("Pages & Features", () => {
   test.beforeEach(async ({ page }) => {
-    // Navigate to home before each test
     await page.goto("/");
     await page.waitForLoadState("networkidle");
 
-    // Select a stack for features that require it
     await page
       .locator("[data-testid='stack-picker']")
       .first()
@@ -22,52 +19,41 @@ test.describe("Pages & Features", () => {
   });
 
   test("should load resources page", async ({ page }) => {
-    // Navigate to resources
     await page.locator("a:has-text('Resources')").first().click();
 
-    // Verify URL changed
     await expect(page).toHaveURL(RESOURCES_URL_PATTERN);
 
-    // Verify page content loads
     await expect(
       page.getByRole("heading", { level: 1, name: "Memorized Deck Resources" })
     ).toBeVisible();
   });
 
   test("should load ACAAN page", async ({ page }) => {
-    // Navigate to ACAAN
     await page.locator("a:has-text('ACAAN')").first().click();
 
-    // Verify URL changed
     await expect(page).toHaveURL(ACAAN_URL_PATTERN);
 
-    // Verify the lazy-loaded page rendered
     await expect(
       page.getByRole("heading", { level: 1, name: "ACAAN" })
     ).toBeVisible();
   });
 
   test("should load toolbox page", async ({ page }) => {
-    // Navigate to toolbox
     await page.locator("a:has-text('Toolbox')").first().click();
 
-    // Verify URL changed
     await expect(page).toHaveURL(TOOLBOX_URL_PATTERN);
 
-    // Verify the lazy-loaded page rendered
     await expect(
       page.getByRole("heading", { level: 1, name: "Toolbox" })
     ).toBeVisible();
   });
 
   test("should have working github link in header", async ({ page }) => {
-    // Find github link
     const githubLink = page
       .locator('a[aria-label="GitHub"], a[href*="github"]')
       .first();
     await expect(githubLink).toBeVisible();
 
-    // Verify it has correct href
     const href = await githubLink.getAttribute("href");
     expect(href).toContain("github");
   });
@@ -75,10 +61,8 @@ test.describe("Pages & Features", () => {
   test("should have working github link with noopener attribute", async ({
     page,
   }) => {
-    // Find github link
     const githubLink = page.locator('a[href*="github"]').first();
 
-    // Verify rel attribute includes noopener
     await expect(githubLink).toHaveAttribute("rel", NOOPENER_PATTERN);
   });
 
@@ -99,17 +83,13 @@ test.describe("Pages & Features", () => {
   });
 
   test("should navigate back to home when clicking logo", async ({ page }) => {
-    // Navigate to a different page
     await page.locator("a:has-text('Resources')").first().click();
 
-    // Verify we're not on home
     await expect(page).toHaveURL(RESOURCES_URL_PATTERN);
 
-    // Click logo/home link
     const homeLink = page.locator("a[href='/']").first();
     await homeLink.click();
 
-    // Should be back on home
     await expect(page).toHaveURL(HOME_URL_PATTERN);
   });
 });

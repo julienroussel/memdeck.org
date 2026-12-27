@@ -3,10 +3,6 @@ type DurationTranslate = (
   options: { minutes?: number; seconds: number }
 ) => string;
 
-/**
- * Formats a duration in seconds through the locale catalog
- * (e.g. "2m 30s" in English, "2 min 30 s" in French).
- */
 export const formatDuration = (
   seconds: number,
   t: DurationTranslate
@@ -20,7 +16,6 @@ export const formatDuration = (
   return t("common.durationMinutesSeconds", { minutes: mins, seconds: secs });
 };
 
-/** Calculates accuracy as a 0-1 decimal. Returns 0 when no attempts. */
 export const calculateAccuracy = (successes: number, fails: number): number => {
   const total = successes + fails;
   if (total === 0) {
@@ -29,6 +24,5 @@ export const calculateAccuracy = (successes: number, fails: number): number => {
   return successes / total;
 };
 
-/** Converts a 0-1 accuracy decimal to a rounded integer percentage */
 export const toAccuracyPercent = (accuracy: number): number =>
   Math.round(accuracy * 100);

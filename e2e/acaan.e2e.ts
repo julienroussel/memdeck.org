@@ -20,25 +20,14 @@ const PROGRESS_PATTERN = /^\d+\/\d+$/u;
 const CARD_SRC_PATTERN = /cards\/(?<fragment>.+)\.svg/u;
 const SESSION_TOOLTIP_PATTERN = /start a session/iu;
 
-/**
- * Mnemonica stack order as image filename fragments (without "cards/" prefix and ".svg" suffix).
- * Index 0 = position 1, index 51 = position 52.
- *
- * Derived from the source definition in src/types/stacks/mnemonica.ts.
- */
 const MNEMONICA_ORDER = mnemonica.order.map((card) =>
   card.image.replace("/cards/", "").replace(".svg", "")
 );
 
-/** Maps image filename fragment (e.g. "clubs_4") to 1-based Mnemonica position. */
 const MNEMONICA_POSITION_MAP = new Map<string, number>(
   MNEMONICA_ORDER.map((fragment, index) => [fragment, index + 1])
 );
 
-/**
- * Reads the displayed card and target position from the page, then computes
- * the correct cut depth using the ACAAN formula: (cardPosition - targetPosition + 52) % 52.
- */
 async function computeCorrectCutDepth(page: Page): Promise<number> {
   const cardSrc = await page
     .locator("img[src*='cards/']")
@@ -46,7 +35,6 @@ async function computeCorrectCutDepth(page: Page): Promise<number> {
     .getAttribute("src");
   expect(cardSrc).toBeTruthy();
 
-  // Extract the filename fragment between "cards/" and ".svg"
   const match = cardSrc?.match(CARD_SRC_PATTERN);
   expect(match).toBeTruthy();
   const fragment = match?.groups?.fragment ?? "";
@@ -65,11 +53,6 @@ async function computeCorrectCutDepth(page: Page): Promise<number> {
   return ((cardPosition ?? 0) - targetPosition + 52) % 52;
 }
 
-/**
- * Computes a guaranteed wrong cut depth by adding 1 (mod 52) to the correct answer.
- * Since targetPosition !== cardPosition in ACAAN, the correct answer is 1-51,
- * meaning (correct + 1) % 52 always differs from the correct answer.
- */
 async function computeWrongCutDepth(page: Page): Promise<number> {
   const correct = await computeCorrectCutDepth(page);
   return (correct + 1) % 52;
@@ -77,17 +60,14 @@ async function computeWrongCutDepth(page: Page): Promise<number> {
 
 test.describe("ACAAN Training", () => {
   test.beforeEach(async ({ page }) => {
-    // Pre-select Mnemonica stack in localStorage before navigating
     await page.goto("/");
     await page.waitForLoadState("networkidle");
 
-    // Select Mnemonica stack
     await page
       .locator("[data-testid='stack-picker']")
       .first()
       .selectOption("mnemonica");
 
-    // Navigate to ACAAN page
     await page.locator("a:has-text('ACAAN')").first().click();
     await expect(
       page.getByRole("heading", { level: 1, name: "ACAAN" })
@@ -97,20 +77,16 @@ test.describe("ACAAN Training", () => {
   test("should load ACAAN page and render correctly after selecting a stack", async ({
     page,
   }) => {
-    // Verify page loaded with title
     await expect(page.getByRole("heading", { name: "ACAAN" })).toBeVisible();
 
-    // Verify score badges are displayed (thumbs up/down icons with numbers)
     const successBadge = page.getByText(CORRECT_ANSWERS_PATTERN);
     const failBadge = page.getByText(INCORRECT_ANSWERS_PATTERN);
     await expect(successBadge).toBeVisible();
     await expect(failBadge).toBeVisible();
 
-    // Both badges should show 0 initially
     await expect(successBadge).toHaveText("Correct answers: 0");
     await expect(failBadge).toHaveText("Incorrect answers: 0");
 
-    // Verify settings button is visible
     const settingsButton = page.getByRole("button", {
       name: SETTINGS_PATTERN,
     });
@@ -118,18 +94,14 @@ test.describe("ACAAN Training", () => {
   });
 
   test("should display card and target position number", async ({ page }) => {
-    // Should show a card image
     const cardImage = page.locator("img[src*='cards/']").first();
     await expect(cardImage).toBeVisible();
 
-    // Should show an arrow indicator
     await expect(page.locator("text=→")).toBeVisible();
 
-    // Should show a number card with target position (1-52)
     const numberCard = page.locator("[data-testid='number-card']").first();
     await expect(numberCard).toBeVisible();
 
-    // Get the center number text
     const numberText = await page
       .locator("[data-testid='number-card-value']")
       .first()
@@ -140,19 +112,16 @@ test.describe("ACAAN Training", () => {
   });
 
   test("should display cut depth input and check button", async ({ page }) => {
-    // Find cut depth input by aria-label
     const cutDepthInput = page.getByLabel(CUT_DEPTH_PATTERN);
     await expect(cutDepthInput).toBeVisible();
 
-    // Mantine NumberInput uses type="text"; acaan.tsx sets inputMode="numeric"
+    // Mantine NumberInput renders type="text"; inputMode brings the numeric keyboard.
     await expect(cutDepthInput).toHaveAttribute("type", "text");
     await expect(cutDepthInput).toHaveAttribute("inputmode", "numeric");
 
-    // Find check button
     const checkButton = page.getByRole("button", { name: CHECK_PATTERN });
     await expect(checkButton).toBeVisible();
 
-    // Button should be disabled initially (no input)
     await expect(checkButton).toBeDisabled();
   });
 
@@ -162,13 +131,10 @@ test.describe("ACAAN Training", () => {
     const cutDepthInput = page.getByLabel(CUT_DEPTH_PATTERN);
     const checkButton = page.getByRole("button", { name: CHECK_PATTERN });
 
-    // Initially disabled
     await expect(checkButton).toBeDisabled();
 
-    // Enter a valid cut depth
     await cutDepthInput.fill("10");
 
-    // Button should now be enabled
     await expect(checkButton).toBeEnabled();
   });
 
@@ -191,16 +157,13 @@ test.describe("ACAAN Training", () => {
     const successBadge = page.getByText(CORRECT_ANSWERS_PATTERN);
     const failBadge = page.getByText(INCORRECT_ANSWERS_PATTERN);
 
-    // Get initial score
     const initialSuccess = await successBadge.textContent();
     const initialFails = await failBadge.textContent();
 
-    // Enter a cut depth value (any value 0-51 is valid input)
     await cutDepthInput.fill("0");
     await checkButton.click();
     await expect(cutDepthInput).toHaveValue("");
 
-    // Score should have changed (either success or fail)
     const newSuccess = await successBadge.textContent();
     const newFails = await failBadge.textContent();
 
@@ -208,7 +171,6 @@ test.describe("ACAAN Training", () => {
       newSuccess !== initialSuccess || newFails !== initialFails;
     expect(scoreChanged).toBeTruthy();
 
-    // Input should be cleared after submission
     await expect(cutDepthInput).toHaveValue("");
   });
 
@@ -217,16 +179,13 @@ test.describe("ACAAN Training", () => {
     const successBadge = page.getByText(CORRECT_ANSWERS_PATTERN);
     const failBadge = page.getByText(INCORRECT_ANSWERS_PATTERN);
 
-    // Get initial score
     const initialSuccess = await successBadge.textContent();
     const initialFails = await failBadge.textContent();
 
-    // Enter value and press Enter
     await cutDepthInput.fill("5");
     await cutDepthInput.press("Enter");
     await expect(cutDepthInput).toHaveValue("");
 
-    // Score should have changed
     const newSuccess = await successBadge.textContent();
     const newFails = await failBadge.textContent();
 
@@ -234,7 +193,6 @@ test.describe("ACAAN Training", () => {
       newSuccess !== initialSuccess || newFails !== initialFails;
     expect(scoreChanged).toBeTruthy();
 
-    // Input should be cleared
     await expect(cutDepthInput).toHaveValue("");
   });
 
@@ -242,12 +200,9 @@ test.describe("ACAAN Training", () => {
     const cutDepthInput = page.getByLabel(CUT_DEPTH_PATTERN);
     const checkButton = page.getByRole("button", { name: CHECK_PATTERN });
 
-    // Submit an answer
     await cutDepthInput.fill("0");
     await checkButton.click();
 
-    // Wait for notification to appear (Mantine notifications use role="alert")
-    // Look for either "Correct!" or "Wrong answer" notification
     const notification = page.getByRole("alert");
     await expect(notification).toBeVisible({ timeout: 2000 });
   });
@@ -259,14 +214,12 @@ test.describe("ACAAN Training", () => {
 
     const initialSuccess = await readCount(successBadge);
 
-    // Compute the correct answer from the displayed card and target position
     const correctAnswer = await computeCorrectCutDepth(page);
 
     await cutDepthInput.fill(String(correctAnswer));
     await checkButton.click();
     await expect(cutDepthInput).toHaveValue("");
 
-    // Success count should have incremented by exactly 1
     const updatedSuccess = await readCount(successBadge);
     expect(updatedSuccess).toBe(initialSuccess + 1);
   });
@@ -276,17 +229,14 @@ test.describe("ACAAN Training", () => {
     const checkButton = page.getByRole("button", { name: CHECK_PATTERN });
     const failBadge = page.getByText(INCORRECT_ANSWERS_PATTERN);
 
-    // Get initial fail count
     const initialFails = await readCount(failBadge);
 
-    // Compute a guaranteed wrong answer
     const wrongAnswer = await computeWrongCutDepth(page);
 
     await cutDepthInput.fill(String(wrongAnswer));
     await checkButton.click();
     await expect(cutDepthInput).toHaveValue("");
 
-    // Fail count should have incremented by exactly 1
     const updatedFails = await readCount(failBadge);
     expect(updatedFails).toBe(initialFails + 1);
   });
@@ -297,7 +247,6 @@ test.describe("ACAAN Training", () => {
     const cutDepthInput = page.getByLabel(CUT_DEPTH_PATTERN);
     const checkButton = page.getByRole("button", { name: CHECK_PATTERN });
 
-    // Get initial card image src and target position
     const cardImage = page.locator("img[src*='cards/']").first();
     const initialCardSrc = await cardImage.getAttribute("src");
     const numberCardValue = page
@@ -305,13 +254,11 @@ test.describe("ACAAN Training", () => {
       .first();
     const initialPosition = await numberCardValue.textContent();
 
-    // Compute and submit the correct answer
     const correctAnswer = await computeCorrectCutDepth(page);
     await cutDepthInput.fill(String(correctAnswer));
     await checkButton.click();
     await expect(cutDepthInput).toHaveValue("");
 
-    // Scenario should have advanced (either card or position changed)
     const currentCardSrc = await cardImage.getAttribute("src");
     const currentPosition = await numberCardValue.textContent();
 
@@ -337,7 +284,6 @@ test.describe("ACAAN Training", () => {
     const cutDepthInput = page.getByLabel(CUT_DEPTH_PATTERN);
     const checkButton = page.getByRole("button", { name: CHECK_PATTERN });
 
-    // Get initial card and position
     const cardImage = page.locator("img[src*='cards/']").first();
     const initialCardSrc = await cardImage.getAttribute("src");
     const numberCardValue = page
@@ -345,18 +291,15 @@ test.describe("ACAAN Training", () => {
       .first();
     const initialPosition = await numberCardValue.textContent();
 
-    // Compute and submit a guaranteed wrong answer
     const wrongAnswer = await computeWrongCutDepth(page);
     await cutDepthInput.fill(String(wrongAnswer));
     await checkButton.click();
 
-    // Wait for "Wrong answer" notification to confirm the answer was wrong
     const notification = page
       .getByRole("alert")
       .filter({ hasText: "Wrong answer" });
     await expect(notification).toBeVisible({ timeout: 2000 });
 
-    // Scenario should NOT have changed
     const currentCardSrc = await cardImage.getAttribute("src");
     const currentPosition = await numberCardValue.textContent();
 
@@ -367,57 +310,45 @@ test.describe("ACAAN Training", () => {
   test("should open settings popover when settings button is clicked", async ({
     page,
   }) => {
-    // Click settings button
     const settingsButton = page.getByRole("button", {
       name: SETTINGS_PATTERN,
     });
     await settingsButton.click();
 
-    // Verify timer switch is visible in the popover
     const timerSwitch = page.getByRole("switch", { name: TIMED_MODE_PATTERN });
     await expect(timerSwitch).toBeVisible();
   });
 
   test("should close settings popover when toggled", async ({ page }) => {
-    // Open settings popover
     const settingsButton = page.getByRole("button", {
       name: SETTINGS_PATTERN,
     });
     await settingsButton.click();
 
-    // Verify popover is open
     const timerSwitch = page.getByRole("switch", { name: TIMED_MODE_PATTERN });
     await expect(timerSwitch).toBeVisible();
 
-    // Click settings button again to close
     await settingsButton.click();
 
-    // Popover should be closed
     await expect(timerSwitch).not.toBeVisible();
   });
 
   test("should allow toggling timer in settings", async ({ page }) => {
-    // Open settings popover
     const settingsButton = page.getByRole("button", {
       name: SETTINGS_PATTERN,
     });
     await settingsButton.click();
 
-    // Find timer toggle switch by label
     const timerSwitch = page.getByRole("switch", { name: TIMED_MODE_PATTERN });
     const initialChecked = await timerSwitch.isChecked();
 
-    // Click the switch to toggle
     await timerSwitch.click();
 
-    // Verify it toggled
     await expect(timerSwitch).toBeChecked({ checked: !initialChecked });
 
-    // Close popover
     await settingsButton.click();
     await expect(timerSwitch).not.toBeVisible();
 
-    // Verify setting persisted in localStorage
     const timerSettings = await page.evaluate((): unknown => {
       const value = localStorage.getItem("memdeck-app-acaan-trainer-timer");
       return value ? JSON.parse(value) : null;
@@ -428,7 +359,6 @@ test.describe("ACAAN Training", () => {
   });
 
   test("should persist timer settings in localStorage", async ({ page }) => {
-    // Open settings popover and enable timer
     const settingsButton = page.getByRole("button", {
       name: SETTINGS_PATTERN,
     });
@@ -437,17 +367,14 @@ test.describe("ACAAN Training", () => {
     const timerSwitch = page.getByRole("switch", { name: TIMED_MODE_PATTERN });
     const initialChecked = await timerSwitch.isChecked();
 
-    // Ensure timer is enabled
     if (!initialChecked) {
       await timerSwitch.click();
       await expect(timerSwitch).toBeChecked();
     }
 
-    // Close popover
     await settingsButton.click();
     await expect(timerSwitch).not.toBeVisible();
 
-    // Check localStorage directly
     const timerSettings = await page.evaluate((): unknown => {
       const value = localStorage.getItem("memdeck-app-acaan-trainer-timer");
       return value ? JSON.parse(value) : null;
@@ -461,24 +388,20 @@ test.describe("ACAAN Training", () => {
   test("should start a session when session popover preset is clicked", async ({
     page,
   }) => {
-    // Open session popover
     const sessionButton = page.getByRole("button", {
       name: SESSION_TOOLTIP_PATTERN,
     });
     await sessionButton.click();
 
-    // Click a session preset button inside the popover
     const startButton = page
       .getByRole("button", { name: START_SESSION_PATTERN })
       .first();
     await expect(startButton).toBeVisible();
     await startButton.click();
 
-    // Session banner should appear — look for its progress badge and stop button
     const progressBadge = page.getByText(PROGRESS_SENTENCE_PATTERN);
     await expect(progressBadge).toBeVisible();
 
-    // Stop session button should be visible
     const stopButton = page.getByRole("button", { name: STOP_PATTERN });
     await expect(stopButton).toBeVisible();
   });
@@ -486,7 +409,6 @@ test.describe("ACAAN Training", () => {
   test("should display session banner when session is active", async ({
     page,
   }) => {
-    // Open session popover and start a session
     const sessionButton = page.getByRole("button", {
       name: SESSION_TOOLTIP_PATTERN,
     });
@@ -498,22 +420,16 @@ test.describe("ACAAN Training", () => {
     await expect(startButton).toBeVisible();
     await startButton.click();
 
-    // Session banner should be visible with progress badge
     const progressBadge = page.getByText(PROGRESS_SENTENCE_PATTERN);
     await expect(progressBadge).toBeVisible();
 
-    // Should show question count (e.g., "0/10")
     const progressText = page.getByText(PROGRESS_PATTERN);
     await expect(progressText).toBeVisible();
   });
 
   test("should support session functionality", async ({ page }) => {
-    // ACAAN page starts with autoStart: true, so there may not be a start button
-    // Verify the page has session support by checking for the useSession hook presence
-    // We can verify this by checking that the page renders without errors
     await expect(page.getByRole("heading", { name: "ACAAN" })).toBeVisible();
 
-    // The score badges indicate session is tracking
     const successBadge = page.getByText(CORRECT_ANSWERS_PATTERN);
     const failBadge = page.getByText(INCORRECT_ANSWERS_PATTERN);
     await expect(successBadge).toBeVisible();
@@ -523,7 +439,6 @@ test.describe("ACAAN Training", () => {
   test("should replace score with banner during structured session", async ({
     page,
   }) => {
-    // Open session popover and start a structured session
     const sessionButton = page.getByRole("button", {
       name: SESSION_TOOLTIP_PATTERN,
     });
@@ -535,7 +450,6 @@ test.describe("ACAAN Training", () => {
     await expect(startButton).toBeVisible();
     await startButton.click();
 
-    // Session banner should appear with progress badge
     const progressBadge = page.getByText(PROGRESS_SENTENCE_PATTERN);
     await expect(progressBadge).toBeVisible();
   });
@@ -546,24 +460,21 @@ test.describe("ACAAN Training", () => {
     const successBadge = page.getByText(CORRECT_ANSWERS_PATTERN);
     const failBadge = page.getByText(INCORRECT_ANSWERS_PATTERN);
 
-    // Submit a few answers to build up score
     for (let i = 0; i < 3; i += 1) {
       await cutDepthInput.fill(String(i));
       await checkButton.click();
       await expect(cutDepthInput).toHaveValue("");
     }
 
-    // Get current score
     const totalScore =
       (await readCount(successBadge)) + (await readCount(failBadge));
 
     expect(totalScore).toBeGreaterThan(0);
 
-    // Reload page
     await page.reload();
     await page.waitForLoadState("networkidle");
 
-    // Score should reset to 0 (ACAAN doesn't persist score, only settings)
+    // ACAAN persists settings only, so the score resets.
     await expect(successBadge).toHaveText("Correct answers: 0");
     await expect(failBadge).toHaveText("Incorrect answers: 0");
   });
@@ -571,14 +482,11 @@ test.describe("ACAAN Training", () => {
   test("should validate cut depth input range", async ({ page }) => {
     const cutDepthInput = page.getByLabel(CUT_DEPTH_PATTERN);
 
-    // Mantine NumberInput uses data attributes for validation, not min/max
-    // Try entering negative number
     await cutDepthInput.fill("-5");
 
     // allowNegative={false} strips the minus sign rather than clearing the input
     await expect(cutDepthInput).toHaveValue("5");
 
-    // Try entering valid number
     await cutDepthInput.fill("25");
     await expect(cutDepthInput).toHaveValue("25");
   });
@@ -586,45 +494,36 @@ test.describe("ACAAN Training", () => {
   test("should navigate away from ACAAN and return to see working page", async ({
     page,
   }) => {
-    // Verify we're on ACAAN page
     await expect(page.getByRole("heading", { name: "ACAAN" })).toBeVisible();
 
-    // Navigate away to home
     await page.locator("a:has-text('Home')").first().click();
     await expect(
       page.getByRole("heading", { name: "Ready to train?" })
     ).toBeVisible();
 
-    // Navigate back to ACAAN
     await page.locator("a:has-text('ACAAN')").first().click();
 
-    // Page should load correctly
     await expect(page.getByRole("heading", { name: "ACAAN" })).toBeVisible();
 
-    // Score badges should be visible
     await expect(page.getByText(CORRECT_ANSWERS_PATTERN)).toBeVisible();
     await expect(page.getByText(INCORRECT_ANSWERS_PATTERN)).toBeVisible();
 
-    // Card and number should be visible
     const cardImage = page.locator("img[src*='cards/']").first();
     await expect(cardImage).toBeVisible();
 
     const numberCard = page.locator("[data-testid='number-card']").first();
     await expect(numberCard).toBeVisible();
 
-    // Input should be visible
     const cutDepthInput = page.getByLabel(CUT_DEPTH_PATTERN);
     await expect(cutDepthInput).toBeVisible();
   });
 
   test("should display timer when timer is enabled", async ({ page }) => {
-    // Open settings popover
     const settingsButton = page.getByRole("button", {
       name: SETTINGS_PATTERN,
     });
     await settingsButton.click();
 
-    // Enable timer
     const timerSwitch = page.getByRole("switch", { name: TIMED_MODE_PATTERN });
     const isEnabled = await timerSwitch.isChecked();
 
@@ -633,12 +532,9 @@ test.describe("ACAAN Training", () => {
       await expect(timerSwitch).toBeChecked();
     }
 
-    // Close popover
     await settingsButton.click();
     await expect(timerSwitch).not.toBeVisible();
 
-    // Timer display should now be visible (format like "30" or "15")
-    // The TimerDisplay component shows seconds remaining
     const timerDisplay = page.getByRole("progressbar");
     await expect(timerDisplay).toBeVisible({ timeout: 3000 });
   });

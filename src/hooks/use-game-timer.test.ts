@@ -86,10 +86,6 @@ describe("timerReducerCases", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// useGameTimer hook tests using @testing-library/react renderHook
-// ---------------------------------------------------------------------------
-
 type HookProps = {
   enabled: boolean;
   duration: TimerDuration;
@@ -324,29 +320,24 @@ describe("useGameTimer hook effects", () => {
       });
       mockDispatch.mockClear();
 
-      // First tick
       act(() => {
         vi.advanceTimersByTime(1000);
       });
       expect(mockDispatch).toHaveBeenCalledWith({ type: "TICK" });
       mockDispatch.mockClear();
 
-      // Simulate timeRemaining decrement via re-render
       rerender({ duration: 10, enabled: true, timeRemaining: 2 });
       mockDispatch.mockClear();
 
-      // Second tick
       act(() => {
         vi.advanceTimersByTime(1000);
       });
       expect(mockDispatch).toHaveBeenCalledWith({ type: "TICK" });
       mockDispatch.mockClear();
 
-      // Simulate timeRemaining decrement via re-render
       rerender({ duration: 10, enabled: true, timeRemaining: 1 });
       mockDispatch.mockClear();
 
-      // Third tick
       act(() => {
         vi.advanceTimersByTime(1000);
       });
@@ -409,15 +400,12 @@ describe("useGameTimer hook effects", () => {
     it("handles onTimeout being undefined", () => {
       renderTimerHook({ duration: 30, enabled: true, timeRemaining: 0 });
 
-      // Should not throw
       expect(mockDispatch).toHaveBeenCalledWith({ type: "TIMEOUT" });
     });
 
     it("invokes onTimeout BEFORE dispatching the timeout action", () => {
-      // Consumers (e.g. distance) emit analytics + session-fail counters in
-      // onTimeout and rely on the next-round payload coming from dispatch
-      // afterwards. Pinning the order here so a future refactor cannot
-      // silently flip it without a failing test.
+      // Consumers (e.g. distance) count the fail in onTimeout and rely on the
+      // dispatch that follows to build the next round.
       const callOrder: Array<"onTimeout" | "dispatch"> = [];
       const dispatched: Array<{ type: string }> = [];
       const orderedDispatch = vi.fn((action: { type: string }) => {
@@ -439,15 +427,12 @@ describe("useGameTimer hook effects", () => {
         })
       );
 
-      // The duration-sync effect also fires on mount and dispatches
-      // RESET_TIMER, but that runs in a separate effect and is allowed to
-      // interleave. Filter to just the timeout-effect call.
+      // The mount-time RESET_TIMER comes from another effect and may interleave.
       const timeoutDispatches = dispatched.filter(
         (action) => action.type === "TIMEOUT"
       );
       expect(timeoutDispatches).toHaveLength(1);
       expect(orderedOnTimeout).toHaveBeenCalledOnce();
-      // onTimeout must appear before the TIMEOUT dispatch in the call order.
       const onTimeoutIdx = callOrder.indexOf("onTimeout");
       const dispatchIdx = callOrder.lastIndexOf("dispatch");
       expect(onTimeoutIdx).toBeGreaterThanOrEqual(0);

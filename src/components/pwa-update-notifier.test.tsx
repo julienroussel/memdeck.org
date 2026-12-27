@@ -11,8 +11,6 @@ import { PwaUpdateNotifier } from "./pwa-update-notifier";
 
 vi.stubGlobal("__COMMIT_HASH__", "abc1234");
 
-// The gating tests use the real data module's newest entry id. Narrow here so
-// the assumption (the changelog is non-empty) is explicit and typed.
 const [latestEntry] = WHATS_NEW_ENTRIES;
 if (!latestEntry) {
   throw new Error("WHATS_NEW_ENTRIES must be non-empty for these tests");

@@ -7,17 +7,10 @@ import {
   reportLocalDbCorruption,
 } from "../utils/localstorage-telemetry";
 
-// Mirrors `isBoolean` in share-nudge.tsx — module-scoped, not exported.
 const isStringOrNull = (value: unknown): value is string | null =>
   typeof value === "string" || value === null;
 
-/**
- * Tracks whether the user has seen the newest What's New entry, keyed on the
- * entry **id** (not its date) so the nav badge re-arms only when a genuinely
- * new entry is published. `markLatestSeen` persists the newest id; because
- * `useLocalDb` dispatches a same-tab change event on write, the persistent
- * navbar's separate hook instance clears its badge live (no reload).
- */
+// Keyed on the entry id, not its date, so the badge re-arms only for a new entry.
 export const useUnseenWhatsNew = (): {
   hasUnseen: boolean;
   markLatestSeen: () => void;

@@ -8,21 +8,11 @@ import { analytics } from "../services/analytics";
 import type { SessionRecord } from "../types/session";
 
 type SessionSummarySuggestionProps = {
-  /** The just-finished session — keeps the prompt same-mode and fresh. */
+  /** The just-finished session: keeps the prompt same-mode and fresh. */
   record: SessionRecord;
-  /** Closes the host modal (the page's `dismissSummary`). */
   onClose: () => void;
 };
 
-/**
- * The post-session "ready for X?" nudge (#698). Shows one same-mode suggestion
- * inside the session-summary modal — the most timely moment to surface the next
- * variant of the mode just played. Shares the discovery state with the home card
- * (`accept` retires the suggestion everywhere, `dismiss` snoozes the surface),
- * and reuses the deep-link param so "Try it" lands the user in the variant via
- * the page's own `useSuggestionDeepLink` consumer. Renders nothing when no
- * eligible same-mode suggestion exists.
- */
 export const SessionSummarySuggestion = ({
   record,
   onClose,
@@ -31,9 +21,7 @@ export const SessionSummarySuggestion = ({
   const { nextSuggestion, accept, dismiss } = useFeatureDiscovery({
     completedRecord: record,
   });
-  // `eyebrowId` labels the region; `titleId` ties the generic "Try it" CTA to
-  // the suggestion pitch so the link's purpose is clear out of context
-  // (WCAG 2.4.4). Mirrors next-challenge-card.tsx.
+  // `titleId` describes the generic "Try it" CTA by its suggestion (WCAG 2.4.4).
   const eyebrowId = useId();
   const titleId = useId();
   const suggestionId = nextSuggestion?.id;
@@ -53,17 +41,11 @@ export const SessionSummarySuggestion = ({
     deepLink ? `?${deepLink.param}=${deepLink.value}` : ""
   }`;
   const Icon = nextSuggestion.icon;
-  // Retire-on-accept (shared with the home card, so no double-suggesting), then
-  // close the modal. The Link navigates to the same-mode deep link, which the
-  // page's useSuggestionDeepLink consumer applies on the resulting param change.
   const handleTryIt = () => {
     accept(nextSuggestion.id, "summary");
     onClose();
   };
-  // Snooze the whole surface (shared with the home card) without closing the
-  // modal — the user keeps reading their stats, just without this nudge. Without
-  // this affordance the same same-mode suggestion would reappear after every
-  // completed session until accepted.
+  // Leaves the modal open: dismissing the nudge is not dismissing the stats.
   const handleDismiss = () => {
     dismiss(nextSuggestion.id, "summary");
   };

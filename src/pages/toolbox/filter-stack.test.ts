@@ -29,7 +29,6 @@ describe("filterStack", () => {
       expect(entry.card.suit).toBe("hearts");
     }
 
-    // Verify positions are preserved from original stack (not re-indexed)
     const positions = results.map((e) => e.position);
     expect(positions).not.toEqual(Array.from({ length: 13 }, (_, i) => i + 1));
   });
@@ -49,8 +48,7 @@ describe("filterStack", () => {
 
   it("matches by raw rank digit (e.g., '7' finds all four sevens)", () => {
     const results = filterStack(stackOrder, "7", formatCardName);
-    // Four sevens, plus any position numbers containing the digit '7'
-    // (positions 7, 17, 27, 37, 47 in a 52-card stack).
+    // Positions containing a 7 match too, so count only the sevens.
     const sevenCards = results.filter((e) => e.card.rank === "7");
     expect(sevenCards).toHaveLength(4);
   });

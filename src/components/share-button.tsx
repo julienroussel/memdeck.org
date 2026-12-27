@@ -6,7 +6,6 @@ import { analytics } from "../services/analytics";
 import { notifyShareResult, shareMemDeck } from "../utils/share";
 
 type ShareButtonProps = {
-  /** Visual variant — "icon" renders a compact icon button, "default" a standard one */
   variant?: "icon" | "default";
 };
 

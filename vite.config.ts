@@ -9,16 +9,14 @@ const commitHash = execSync("git rev-parse --short HEAD").toString().trim();
 
 const LOCALE_CHUNK_RE = /i18n\/locales\/(?!en)(?<code>\w+)\.json$/u;
 
-// https://vite.dev/config/
 export default defineConfig({
   base: "/",
   build: {
     rollupOptions: {
       output: {
         manualChunks(id) {
-          // Give locale JSON chunks a predictable "locale-<code>" prefix so
-          // the PWA config can exclude/cache them with a single glob pattern
-          // instead of enumerating every language code.
+          // The "locale-<code>" prefix lets globIgnores and runtimeCaching
+          // match every locale with one pattern.
           const localeMatch = id.match(LOCALE_CHUNK_RE);
           if (localeMatch) {
             return `locale-${localeMatch.groups?.code}`;
@@ -189,8 +187,7 @@ export default defineConfig({
                 maxEntries: 10,
               },
             },
-            // Cache locale chunks on first use. Vite's hashed filenames make
-            // them immutable, so CacheFirst is safe and avoids re-fetching.
+            // Hashed filenames make locale chunks immutable, so CacheFirst is safe.
             urlPattern: /\/assets\/locale-[a-zA-Z0-9_-]+\.js$/u,
           },
           {

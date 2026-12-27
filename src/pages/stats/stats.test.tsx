@@ -82,10 +82,8 @@ describe("Stats corruption banner", () => {
   });
 
   it("renders the corruption alert when all-time stats is corrupt", () => {
-    // The user-visible silent failure described in #626 also fires when only
-    // all-time-stats is corrupt: globalStats.totalSessions defaults to 0,
-    // hasData is false, and the empty-state would otherwise show with no
-    // signal that the data is preserved-but-unreadable.
+    // totalSessions then defaults to 0, so the empty state alone would hide that
+    // the data is kept but unreadable (#626).
     setHooks({ historyStatus: "ready", statsStatus: "corrupt" });
 
     render(<Stats />);

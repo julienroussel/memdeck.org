@@ -73,11 +73,8 @@ export const CardSpread = memo((props: CardSpreadProps) => {
     [numberLabel, t]
   );
 
-  // Keys are position-based (not data-based) so that DOM buttons are reused
-  // when switching between card and number items, preventing flicker.
-  // The drag/keyboard offset is applied as a container-level CSS variable
-  // (--offset, below), so per-item styles stay static and this memo keeps
-  // drag updates from re-rendering all 52 buttons.
+  // The offset lives in the container's --offset CSS variable, so per-item
+  // styles stay static and this memo keeps drags from re-rendering 52 buttons.
   const renderedItems = useMemo(
     () =>
       items.type === "cards"

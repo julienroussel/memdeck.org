@@ -26,12 +26,8 @@ type UseStackLimitsResult = {
   isFullDeck: boolean;
 };
 
-// Approach 1 (corrupt-prior-state discipline): if the stored
-// `StackLimitsRecord` blob is corrupt or unreadable at mount, refuse to
-// write — `useLocalDb` would otherwise hand back the empty default `{}`
-// and the next `setLimits` call would merge into `{}`, silently destroying
-// every other stack's saved range. Splitting into per-stack keys would
-// require a migration touching consumers outside this hook's ownership.
+// A corrupt blob reads as the default `{}`, so a write would merge into it and
+// erase every other stack's range: writes stay locked instead.
 const STACK_LIMITS_CORRUPT_NOTIFICATION_ID = "stack-limits-corrupt";
 export const useStackLimits = (stackKey: StackKey): UseStackLimitsResult => {
   const { t } = useTranslation();
@@ -50,14 +46,8 @@ export const useStackLimits = (stackKey: StackKey): UseStackLimitsResult => {
     }
   );
 
-  // Probe once on mount; if the stored blob is corrupt, lock writes for the
-  // lifetime of this hook instance so we don't overwrite recoverable data.
-  // The probe (localStorage I/O), analytics emit, and Mantine notification
-  // are side effects, so they run in a mount-only effect rather than during
-  // render — `handleSetLimits` only fires from event handlers, which can't
-  // run before mount effects, so the lock is always set before any possible
-  // write. The null-latch keeps the effect idempotent under StrictMode
-  // double-invoke.
+  // Safe in a mount effect: `handleSetLimits` only runs from event handlers,
+  // which follow mount effects. The null latch absorbs StrictMode's re-run.
   const corruptRef = useRef<boolean | null>(null);
   useEffect(() => {
     if (corruptRef.current !== null) {
@@ -92,10 +82,7 @@ export const useStackLimits = (stackKey: StackKey): UseStackLimitsResult => {
 
   const handleSetLimits = useCallback(
     (newLimits: StackLimits): void => {
-      // Refuse to overwrite a corrupt blob — preserves any other stacks'
-      // ranges that may still be recoverable manually. Re-show the
-      // corruption notice (id-deduped by Mantine) so each refused write
-      // reminds the user why the control is inert.
+      // Re-shown (Mantine dedupes by id) so each refused write explains itself.
       if (corruptRef.current === true) {
         notifications.show({
           color: "red",
@@ -114,10 +101,7 @@ export const useStackLimits = (stackKey: StackKey): UseStackLimitsResult => {
           },
         }),
         {
-          // Gate the analytics emit on a real persisted write so quota /
-          // ITP failures don't inflate "limits changed" counts. The user
-          // sees the failure toast via `handleLocalDbWriteFailed`; GA stays
-          // consistent with what actually reached storage.
+          // Only on a persisted write, so quota/ITP failures don't inflate GA.
           onSuccess: () => {
             eventBus.emit.STACK_LIMITS_CHANGED({
               end: newLimits.end,

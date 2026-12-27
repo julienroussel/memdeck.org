@@ -1,6 +1,6 @@
 /**
  * Distance, neighbour and cut-depth arithmetic, all from the real source.
- * Bound: ranges and cards drawn from the edge positions below. Passes.
+ * Bound: ranges and cards drawn from the edge positions below.
  */
 import type { DistanceConvention } from "../src/types/distance";
 import { createDeckPosition, getCardAt } from "../src/types/stacks";
@@ -78,7 +78,6 @@ export const beforeUndoesAfter = (): boolean => {
   return back.index === question.from;
 };
 
-/** Cutting `depth` cards from the top moves position p to p - depth (mod 52). */
 export const cutBringsTheCardToTheTarget = (): boolean => {
   if (question === null) {
     return true;

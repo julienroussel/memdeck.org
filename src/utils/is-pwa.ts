@@ -1,4 +1,3 @@
-/** Returns `true` when the app is running in standalone / PWA mode */
 export const isPwa = (): boolean => {
   if (typeof window === "undefined") {
     return false;

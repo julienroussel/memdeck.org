@@ -39,7 +39,6 @@ describe("shareMemDeck", () => {
     const result = await shareMemDeck(TEST_MESSAGE);
 
     expect(result).toBe("shared");
-    // Native share passes structured data (title, text, url separately)
     expect(shareFn).toHaveBeenCalledWith({
       text: TEST_MESSAGE,
       title: SITE_NAME,
@@ -92,7 +91,7 @@ describe("shareMemDeck", () => {
     const result = await shareMemDeck(TEST_MESSAGE);
 
     expect(result).toBe("copied");
-    // Clipboard fallback copies the message text only (URL is embedded in the i18n message string)
+    // The URL is already part of the i18n message.
     expect(writeText).toHaveBeenCalledWith(TEST_MESSAGE);
   });
 
@@ -113,8 +112,6 @@ describe("shareMemDeck", () => {
 });
 
 describe("notifyShareResult", () => {
-  // Assertions check the rendered en translations. If an i18n key changes,
-  // update these and the locale file in lockstep.
   it("shows a green 'Link copied!' toast for 'copied'", () => {
     notifyShareResult("copied");
     expect(mockNotificationsShow).toHaveBeenCalledWith({

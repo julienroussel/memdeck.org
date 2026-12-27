@@ -12,9 +12,7 @@ import { IconDownload, IconMoonStars, IconSun } from "@tabler/icons-react";
 import { memo, useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-// eslint-disable-next-line import/no-unresolved
 import memdeckDarkLogo from "/memdeck-black.webp";
-// eslint-disable-next-line import/no-unresolved
 import memdeckLightLogo from "/memdeck-white.webp";
 import { usePwaInstall } from "../hooks/use-pwa-install";
 import { analytics } from "../services/analytics";

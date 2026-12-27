@@ -59,8 +59,6 @@ describe("gameReducer", () => {
 
   describe("WRONG_ANSWER", () => {
     it("increments fails without swapping the puzzle or resetting the timer", () => {
-      // Regression guard: WRONG_ANSWER must NOT reset timeRemaining — that
-      // behaviour belongs to REVEAL_ANSWER / TIMEOUT only.
       const state = baseState({ timeRemaining: 3, timerDuration: 15 });
 
       const next = gameReducer(state, { type: "WRONG_ANSWER" });
@@ -156,10 +154,8 @@ describe("gameReducer", () => {
 
   describe("default branch", () => {
     it("throws on an unhandled action type", () => {
-      // Test-only escape: the reducer's exhaustive switch makes it impossible
-      // to construct an off-union action through the regular `GameAction`
-      // type. Casting via `unknown` is the documented CLAUDE.md exception
-      // for exercising default branches of discriminated-union switches.
+      // Cast intentional: no off-union action can be typed as `GameAction`, and
+      // the default branch needs one.
       const bogusAction = { type: "UNKNOWN_ACTION" } as unknown as GameAction;
 
       expect(() => gameReducer(baseState(), bogusAction)).toThrow(
@@ -189,10 +185,8 @@ describe("generatePuzzle", () => {
   });
 
   it("throws on an unknown spot check mode", () => {
-    // Test-only escape: the function's exhaustive switch makes it impossible
-    // to pass an off-union mode through `SpotCheckMode`. Casting via
-    // `unknown` is the documented CLAUDE.md exception for exercising the
-    // default branch of a discriminated-union switch.
+    // Cast intentional: no off-union mode can be typed as `SpotCheckMode`, and
+    // the default branch needs one.
     const bogusMode = "shuffled" as unknown as SpotCheckMode;
 
     expect(() => generatePuzzle(sampleCards, bogusMode)).toThrow(

@@ -1,30 +1,20 @@
-# Disable pnpm's supply-chain install delay. minimumReleaseAge (pnpm v11 default
-# 1440 = 24h) rejects packages published within the cutoff window, which
-# conflicts with Dependabot: same-day bumps would fail `pnpm install` in CI and
-# break auto-merge. 0 = no delay (the pnpm <v11 default).
+# 0 turns off pnpm v11's 24 h supply-chain release-age delay, which fails
+# same-day Dependabot bumps in CI and breaks auto-merge.
 minimumReleaseAge: 0
 
-# Build-script approval. pnpm v11 removed onlyBuiltDependencies /
-# ignoredBuiltDependencies in favour of this allowBuilds map: true lets the
-# dependency's install/build scripts run, false blocks them. strictDepBuilds
-# (default true) fails the install on any unreviewed build script.
 allowBuilds:
   esbuild: false
-  # false, not true: lefthook's postinstall runs `lefthook install -f`, which
-  # would write hook stubs into the global core.hooksPath dir. See
-  # .claude/rules/git-hooks.md. The `prepare` script installs hooks instead.
+  # false: lefthook's postinstall runs `lefthook install -f` into the global
+  # core.hooksPath dir; `prepare` installs hooks instead (.claude/rules/git-hooks.md).
   lefthook: false
 
-# GHSA-3g3m-2fjr-6pw4: glob >=9.0.0 <=14.0.1 keeps walking after an abort,
-# patched in 14.0.2. @sentry/bundler-plugins (via @lhci/cli > lighthouse >
-# @sentry/node) declares glob ^13.0.6, so no in-range fix exists. Drop this once
-# it declares glob ^14.0.2 or later.
+# GHSA-3g3m-2fjr-6pw4 (glob keeps walking after an abort, patched in 14.0.2):
+# @sentry/bundler-plugins (via @lhci/cli > lighthouse > @sentry/node) declares
+# glob ^13.0.6. Drop once it declares glob ^14.0.2 or later.
 #
-# GHSA-c475-qrg2-pj4r (patched in 6.2.1) and GHSA-5pm8-86m8-9m6r (patched in
-# 6.2.4): basic-ftp's Client.list() parsers can be driven into a DoS. get-uri
-# (via @lhci/cli > proxy-agent > pac-proxy-agent) declares basic-ftp ^5.3.1, so
-# no in-range fix exists. Drop this once get-uri declares basic-ftp ^6.2.4 or
-# later.
+# GHSA-c475-qrg2-pj4r and GHSA-5pm8-86m8-9m6r (basic-ftp Client.list() DoS,
+# patched in 6.2.4): get-uri (via @lhci/cli > proxy-agent > pac-proxy-agent)
+# declares basic-ftp ^5.3.1. Drop once it declares basic-ftp ^6.2.4 or later.
 overrides:
   "@sentry/bundler-plugins>glob": "^14.0.2"
   "get-uri>basic-ftp": "^6.2.4"

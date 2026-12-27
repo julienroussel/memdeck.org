@@ -7,8 +7,6 @@ import { isSpotCheckMode } from "../../types/spot-check";
 
 let currentMode: SpotCheckMode = "missing";
 
-// `mockSetValueSucceeds` gates both setters together — flip to false before
-// a handler call to simulate a Mantine-swallowed quota-exceeded write.
 let mockSetValueSucceeds = true;
 const succeeds = () => mockSetValueSucceeds;
 

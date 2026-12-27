@@ -158,12 +158,7 @@ describe("useTimerSettings", () => {
     });
 
     it("skips the caller's onSuccess when the persisted write is rejected", () => {
-      // Mirrors useLocalDb's "failed write" path: the setter receives the
-      // updater and options as usual but skips invoking onSuccess. A buggy
-      // useTimerSettings that called onSuccess synchronously (instead of
-      // forwarding it to the inner setter) would fail this test.
-      // Receives the updater + options like the real setter, but never
-      // invokes onSuccess (mirrors a Mantine-swallowed quota-exceeded write).
+      // Never invokes onSuccess, as useLocalDb does on a failed write.
       const setSettingsRejecting = vi.fn();
       mockedUseLocalDb.mockReturnValue([
         { duration: 15, enabled: false },

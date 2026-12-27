@@ -5,9 +5,6 @@ import type { SessionRecord } from "../types/session";
 const mockSetValue = vi.fn();
 const mockRemoveValue = vi.fn();
 
-// We let real React drive `useState`, `useMemo`, and `useCallback` via
-// `renderHook`, so only collaborator mocks remain — the corruption transition
-// itself is covered by `use-session-history-corruption.test.ts`.
 vi.mock("../utils/localstorage", () => ({
   useLocalDb: vi.fn((_, defaultValue) => [
     defaultValue,

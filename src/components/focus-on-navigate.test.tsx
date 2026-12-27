@@ -76,7 +76,6 @@ describe("FocusOnNavigate", () => {
 
     render(<TestAppNoMain />);
 
-    // Should not throw when navigating without a main element
     await user.click(screen.getByRole("button", { name: "Navigate" }));
 
     expect(document.querySelector("main")).toBeNull();

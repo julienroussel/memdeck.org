@@ -36,11 +36,6 @@ type UseDistanceGameOptions = {
 type UseDistanceGameResult = {
   score: GameScore;
   card: PlayingCardPosition;
-  /**
-   * The round-shaped fields, discriminated by `display`. Compute rounds carry
-   * `expectedDistance` and numeric choices; Apply rounds carry `offset` and
-   * card choices; a `range-too-small` round carries no prompt data.
-   */
   round: DistanceRound;
   convention: DistanceConvention;
   timeRemaining: number;
@@ -88,15 +83,9 @@ export const useDistanceGame = (
     createInitialState
   );
 
-  // Reset synchronously when stack, mode, convention, or limits change.
-  // Same "store previous props" pattern as flashcard.
-  //
-  // When `limits` changes mid-session, this RESET wipes the in-game
-  // successes/fails counter and draws a fresh round, while `useSession`
-  // independently re-snapshots the active session's stackLimits (see
-  // src/hooks/use-session.ts) so cumulative session counters carry over
-  // under the new range. Two coordinated side effects from one user action
-  // — keep them in sync if either changes.
+  // Reset during render, not in an effect, so a change never paints a stale
+  // round. A limits change also makes useSession re-snapshot the active
+  // session's stackLimits, keeping its counters: keep the two in sync.
   const prevStackOrderRef = useRef(stackOrder);
   const prevModeRef = useRef(mode);
   const prevConventionRef = useRef(convention);
@@ -126,8 +115,8 @@ export const useDistanceGame = (
     });
   }
 
-  // Snapshot the current round so submitAnswer/revealAnswer can read it
-  // without subscribing to it (keeps callbacks stable).
+  // A ref, not a dependency: `state` changes on every TICK, which would
+  // re-create the answer callbacks and re-render CardSpread.
   const roundRef = useRef<DistanceRound>(state);
   roundRef.current = state;
 
@@ -188,8 +177,6 @@ export const useDistanceGame = (
 
   const revealAnswer = useCallback(() => {
     const round = roundRef.current;
-    // A range-too-small round has no answer to reveal (the page hides the
-    // reveal button in that state).
     if (round.display === "range-too-small") {
       return;
     }

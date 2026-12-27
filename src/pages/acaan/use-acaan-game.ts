@@ -18,8 +18,6 @@ import {
   getCurrentCutDepth,
 } from "./acaan-game-reducer";
 
-// --- Hook ---
-
 type UseAcaanGameOptions = {
   onAnswer?: (outcome: AnswerOutcome) => void;
 };
@@ -41,8 +39,6 @@ export const useAcaanGame = (
 ): UseAcaanGameResult => {
   const { t } = useTranslation();
 
-  // Refs let callbacks below read the latest stackOrder/stackName without
-  // being re-created when those props change.
   const stackOrderRef = useRef(stackOrder);
   stackOrderRef.current = stackOrder;
   const stackNameRef = useRef(stackName);
@@ -57,9 +53,8 @@ export const useAcaanGame = (
     ({ stackOrder: s, timerDuration }) => createInitialState(s, timerDuration)
   );
 
-  // Reset synchronously when the stack changes. Inline "store previous props"
-  // pattern, mirroring flashcard and distance — avoids the useEffect flicker
-  // a deferred reset would introduce.
+  // Reset during render, not in an effect, so a stack change never paints a
+  // stale round.
   const prevStackOrderRef = useRef(stackOrder);
   if (prevStackOrderRef.current !== stackOrder) {
     prevStackOrderRef.current = stackOrder;

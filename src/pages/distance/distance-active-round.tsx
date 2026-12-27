@@ -49,9 +49,8 @@ export const DistanceActiveRound = ({
   // reveal the answer: it mirrors the visible "Wrong answer / Try again!" toast.
   const wrongAnswerText = `${t("common.wrongAnswerTitle")}. ${t("common.wrongAnswerMessage")}`;
 
-  // Depend on the fields the handlers read, not on `round`: the timer TICK
-  // creates a new `round` object every second, which would otherwise give the
-  // handlers a new identity per tick and re-render CardSpread.
+  // Depend on these fields, not `round`: every TICK makes a new `round`, which
+  // would give the handlers a new identity and re-render CardSpread.
   const { display, expectedDistance, answerCard } = round;
 
   const handleNumberClick = useCallback(

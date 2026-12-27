@@ -10,11 +10,10 @@ export const announceAppReset = (): void => {
 };
 
 /**
- * Passes on another tab's reset, which arrives as a `storage` event with a
- * null key (`localStorage.clear()`), once per event. A `storage` listener that
- * re-renders React on a clear must call it first: Chromium runs the render it
- * queues before the next listener, so a page could unmount and save its
- * session before a later listener heard of the reset.
+ * Another tab's `localStorage.clear()` arrives as a `storage` event with a null
+ * key. A `storage` listener that re-renders React must call this first: Chromium
+ * runs the render it queues before the next listener, so a page could unmount
+ * and save its session before a later listener heard of the reset.
  */
 export const forwardCrossTabReset = (event: StorageEvent): void => {
   // A same-origin frame's sessionStorage.clear() also has a null key.
@@ -28,7 +27,6 @@ export const forwardCrossTabReset = (event: StorageEvent): void => {
   }
 };
 
-/** Calls `onReset` when storage is wiped, in this tab or in another one. */
 export const subscribeToAppReset = (
   onReset: (origin: AppResetOrigin) => void
 ): (() => void) => {

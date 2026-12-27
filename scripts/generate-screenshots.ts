@@ -80,9 +80,7 @@ for (const {
     viewport: { height, width },
   });
 
-  // Seed the selected stack before any app code runs so pages render with a
-  // stack active. useLocalDb JSON-parses stored values — a bare string is
-  // classified as corrupt and ignored, so the seed must be JSON-encoded.
+  // useLocalDb ignores a bare string as corrupt, so the seed must be JSON-encoded.
   await context.addInitScript(
     ({ key, value }: { key: string; value: string }) => {
       localStorage.setItem(key, value);
@@ -93,7 +91,6 @@ for (const {
   const page = await context.newPage();
   await page.goto(`${BASE_URL}${url}`, { waitUntil: "networkidle" });
 
-  // Wait for splash screen to fade
   await page.waitForFunction(() => {
     const splash = document.querySelector("#splash");
     return !splash || splash.classList.contains("splash-hidden");

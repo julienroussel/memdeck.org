@@ -26,8 +26,6 @@ import { isSpotCheckAnswerCorrect } from "./utils";
 // stacking permanently-open notifications (Mantine shows at most 5).
 const SPOT_CHECK_REVEAL_NOTIFICATION_ID = "spot-check-reveal";
 
-// --- Hook ---
-
 type UseSpotCheckGameOptions = {
   onAnswer?: (outcome: AnswerOutcome) => void;
 };
@@ -78,7 +76,6 @@ export const useSpotCheckGame = (
       createInitialState(getCardsForPuzzle(s, l), d, m)
   );
 
-  // Reset game when stack, mode, or limits change
   const prevStackOrderRef = useRef(stackOrder);
   const prevModeRef = useRef(spotCheckMode);
   const prevLimitsRef = useRef(limits);
@@ -89,8 +86,7 @@ export const useSpotCheckGame = (
     prevLimitsRef.current.start !== limits.start ||
     prevLimitsRef.current.end !== limits.end;
 
-  // Note: timerSettings.duration is intentionally excluded from change detection.
-  // Duration changes are handled by useGameTimer via the RESET_TIMER action.
+  // timerSettings.duration is left out: useGameTimer handles it with RESET_TIMER.
   if (stackChanged || modeChanged || limitsChanged) {
     prevStackOrderRef.current = stackOrder;
     prevModeRef.current = spotCheckMode;
@@ -202,12 +198,11 @@ export const useSpotCheckGame = (
       }
     }
 
-    // show() is a no-op while a same-id toast is visible — hide first so only
+    // show() is a no-op while a same-id toast is visible: hide first so only
     // the latest reveal stays pinned.
     notifications.hide(SPOT_CHECK_REVEAL_NOTIFICATION_ID);
     notifications.show({
-      // Position details take time to read — keep the notification open until
-      // the user dismisses it (WCAG 2.2 SC 2.2.1 Timing Adjustable).
+      // Position details take time to read: open until dismissed (WCAG 2.2.1).
       autoClose: false,
       color: "yellow",
       id: SPOT_CHECK_REVEAL_NOTIFICATION_ID,

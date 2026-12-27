@@ -35,11 +35,10 @@ interface Theme {
 const PUBLIC_DIR = join(import.meta.dirname, "..", "public");
 const OUTPUT_DIR = join(PUBLIC_DIR, "splash");
 
-// Portrait pixel sizes. Every entry needs a matching light + dark pair of
-// apple-touch-startup-image tags in index.html (two pairs when `landscape`
-// is true) — keep the two files in lockstep.
+// Portrait pixel sizes. Each entry needs a light + dark pair of
+// apple-touch-startup-image tags in index.html (two pairs when `landscape`).
 const DEVICES: Device[] = [
-  // iPhones (portrait only — standalone iPhone web apps launch in portrait).
+  // iPhones: portrait only, as standalone iPhone web apps launch in portrait.
   { h: 1136, landscape: false, w: 640 }, // iPhone 5 / 5s / SE 1 (320×568 @2x)
   { h: 1334, landscape: false, w: 750 }, // iPhone 6–8 / SE 2–3 (375×667 @2x)
   { h: 2436, landscape: false, w: 1125 }, // iPhone X / XS / 11 Pro / 12–13 mini (375×812 @3x)
@@ -52,7 +51,7 @@ const DEVICES: Device[] = [
   { h: 2622, landscape: false, w: 1206 }, // iPhone 16 Pro / 17 / 17 Pro (402×874 @3x)
   { h: 2868, landscape: false, w: 1320 }, // iPhone 16 Pro Max / 17 Pro Max (440×956 @3x)
   { h: 2736, landscape: false, w: 1260 }, // iPhone Air (420×912 @3x)
-  // iPads (portrait + landscape, all @2x).
+  // iPads, all @2x.
   { h: 2752, landscape: true, w: 2064 }, // iPad Pro 13″ M4–M5 (1032×1376)
   { h: 2420, landscape: true, w: 1668 }, // iPad Pro 11″ M4–M5 (834×1210)
   { h: 2732, landscape: true, w: 2048 }, // iPad Pro 12.9″ / iPad Air 13″ (1024×1366)

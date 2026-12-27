@@ -6,17 +6,12 @@ import "./types";
 
 const detectedLng = detectLanguage();
 
-// Initialize synchronously with bundled English — no async gap before first paint.
-// lng stays "en" (from i18nConfig) until changeLanguage() below has loaded the
-// detected bundle, so a failed load leaves i18n.language matching what renders.
+// lng stays "en" until changeLanguage() has loaded the detected bundle, so a
+// failed load leaves i18n.language and the lang attribute matching what renders.
 i18n.use(initReactI18next).init({ ...i18nConfig, initAsync: false });
 
-// Always start with "en" since English is the bundled fallback rendered during
-// the loading gap.  Once changeLanguage() finishes below it will set the
-// correct lang attribute — avoiding a mismatch that trips up screen readers.
 document.documentElement.lang = "en";
 
-/** Resolves once the detected language bundle is loaded (no-op for English). */
 export const languageReady: Promise<void> = (async () => {
   if (detectedLng !== "en") {
     await changeLanguage(detectedLng);

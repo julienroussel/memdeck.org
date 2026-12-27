@@ -12,10 +12,9 @@ type SpreadItemProps = {
   children: ReactNode;
 };
 
-// One component for both item kinds, so switching between card and number
-// items keeps the same element type per position and reuses the DOM nodes.
-// Without onClick the item is display-only, so it renders as a named image
-// rather than an inert button that would add a tab stop.
+// One component for both kinds keeps the element type per position, so DOM
+// nodes are reused across card/number switches. Display-only items render as
+// a named image, not an inert button that would add a tab stop.
 export const SpreadItem = ({
   kind,
   index,

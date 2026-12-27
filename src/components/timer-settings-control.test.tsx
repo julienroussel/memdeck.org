@@ -25,7 +25,6 @@ describe("TimerSettingsControl", () => {
         />
       );
 
-      // Mantine Switch renders with role="switch", not role="checkbox"
       expect(
         screen.getByRole("switch", { name: "Timed mode" })
       ).toBeInTheDocument();
@@ -214,7 +213,6 @@ describe("TimerSettingsControl", () => {
   describe("duration change", () => {
     it("calls onDurationChange with 10 when the 10s option is selected", () => {
       const handleDurationChange = vi.fn();
-      // Start with 15s selected so clicking 10s fires the change event
       const settings: TimerSettings = { duration: 15, enabled: true };
 
       render(
@@ -233,7 +231,6 @@ describe("TimerSettingsControl", () => {
 
     it("calls onDurationChange with 15 when the 15s option is selected", () => {
       const handleDurationChange = vi.fn();
-      // Start with 30s selected so clicking 15s fires the change event
       const settings: TimerSettings = { duration: 30, enabled: true };
 
       render(
@@ -252,7 +249,6 @@ describe("TimerSettingsControl", () => {
 
     it("calls onDurationChange with 30 when the 30s option is selected", () => {
       const handleDurationChange = vi.fn();
-      // Start with 10s selected so clicking 30s fires the change event
       const settings: TimerSettings = { duration: 10, enabled: true };
 
       render(
@@ -281,7 +277,7 @@ describe("TimerSettingsControl", () => {
         />
       );
 
-      // Click the already-selected 30s option — SegmentedControl skips onChange
+      // Mantine's SegmentedControl skips onChange for the selected value.
       const option30s = screen.getByRole("radio", { name: "30s" });
       fireEvent.click(option30s);
 

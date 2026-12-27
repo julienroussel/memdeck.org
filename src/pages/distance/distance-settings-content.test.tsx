@@ -67,18 +67,13 @@ describe("DistanceSettingsContent", () => {
   });
 
   it("calls onTimerEnabledChange(true) when toggling the timer Switch from off", () => {
-    const props = renderControl({
-      // Explicit: starts disabled so the click flips it on.
-    });
+    const props = renderControl({});
     const toggle = screen.getByLabelText(TIMED_MODE_LABEL_REGEX);
     fireEvent.click(toggle);
     expect(props.onTimerEnabledChange).toHaveBeenCalledWith(true);
   });
 
   it("calls onDurationChange when a duration option is selected", () => {
-    // The duration SegmentedControl is only mounted when the timer is
-    // enabled — render directly rather than through the helper so we can
-    // pass an enabled TimerSettings.
     const onDurationChange = vi.fn();
     const enabledTimerSettings: TimerSettings = {
       duration: 15,

@@ -121,7 +121,6 @@ describe("useSpotCheckGame", () => {
         throw new Error("Expected missing mode");
       }
 
-      // Tap the card adjacent to the gap (the card before the gap)
       const gap = ps.puzzle.missingIndex;
       const len = ps.puzzle.cards.length;
       const correctIndex = (gap - 1 + len) % len;
@@ -162,7 +161,6 @@ describe("useSpotCheckGame", () => {
         throw new Error("Expected missing mode");
       }
 
-      // Tap the card after the gap (wrapping around)
       const gap = ps.puzzle.missingIndex;
       const len = ps.puzzle.cards.length;
       const afterIndex = gap % len;
@@ -203,7 +201,6 @@ describe("useSpotCheckGame", () => {
         throw new Error("Expected missing mode");
       }
 
-      // Find a card that is NOT adjacent to the gap
       const gap = ps.puzzle.missingIndex;
       const len = ps.puzzle.cards.length;
       const before = (gap - 1 + len) % len;
@@ -249,13 +246,11 @@ describe("useSpotCheckGame", () => {
         throw new Error("Expected swapped mode");
       }
 
-      // Either swapped card is correct — find the card at indexA in the original stack
       const correctCard = testStack[ps.puzzle.indexA];
       if (!correctCard) {
         throw new Error("Expected card at indexA");
       }
 
-      // Find this card's position in the puzzle array
       const puzzleIndex = result.current.puzzleCards.indexOf(correctCard);
 
       act(() => {
@@ -292,7 +287,6 @@ describe("useSpotCheckGame", () => {
       const swappedCardA = testStack[ps.puzzle.indexA];
       const swappedCardB = testStack[ps.puzzle.indexB];
 
-      // Find a card that is NOT one of the swapped cards
       let wrongIndex = 0;
       let wrongCard = result.current.puzzleCards[wrongIndex];
       while (wrongCard === swappedCardA || wrongCard === swappedCardB) {
@@ -371,7 +365,6 @@ describe("useSpotCheckGame", () => {
 
       const { movedCard } = ps.puzzle;
 
-      // Find a card that is NOT the moved card
       let wrongIndex = 0;
       let wrongCard = result.current.puzzleCards[wrongIndex];
       while (wrongCard === movedCard) {
@@ -502,13 +495,11 @@ describe("useSpotCheckGame", () => {
         { initialProps: { mode: "missing" } }
       );
 
-      // Score something first
       act(() => {
         result.current.revealAnswer();
       });
       expect(result.current.score.fails).toBe(1);
 
-      // Change mode
       rerender({ mode: "swapped" as const });
 
       expect(result.current.score).toEqual({ fails: 0, successes: 0 });
@@ -544,10 +535,8 @@ describe("useSpotCheckGame", () => {
       if (ps.mode !== "missing") {
         throw new Error("Expected missing mode after rerender");
       }
-      // Positional invariant: puzzleCards must follow aronson's order with one
-      // card removed at missingIndex. Cards are shared singletons across stacks,
-      // so membership checks are vacuous; positional checks prove the new stack
-      // is sourced.
+      // Cards are singletons shared across stacks, so only positions prove the
+      // new stack is used.
       for (let i = 0; i < result.current.puzzleCards.length; i += 1) {
         const aronsonIndex = i < ps.puzzle.missingIndex ? i : i + 1;
         expect(result.current.puzzleCards[i]).toBe(
@@ -584,7 +573,6 @@ describe("useSpotCheckGame", () => {
         useSpotCheckGame(testStack, testStackName, "missing", timerOff, limits)
       );
 
-      // Missing mode removes one card, so puzzle should have 51 cards
       expect(result.current.puzzleCards).toHaveLength(DECK_SIZE - 1);
     });
 
@@ -610,13 +598,12 @@ describe("useSpotCheckGame", () => {
         end: createDeckPosition(10),
         start: createDeckPosition(5),
       };
-      const rangeSize = 10 - 5 + 1; // 6 cards in range
+      const rangeSize = 10 - 5 + 1;
 
       const { result } = renderHook(() =>
         useSpotCheckGame(testStack, testStackName, "missing", timerOff, limits)
       );
 
-      // Missing mode removes one card from the range
       expect(result.current.puzzleCards).toHaveLength(rangeSize - 1);
     });
 
@@ -643,13 +630,11 @@ describe("useSpotCheckGame", () => {
         { initialProps: { limits: initialLimits } }
       );
 
-      // Score something first
       act(() => {
         result.current.revealAnswer();
       });
       expect(result.current.score.fails).toBe(1);
 
-      // Change limits
       rerender({ limits: newLimits });
 
       expect(result.current.score).toEqual({ fails: 0, successes: 0 });
@@ -680,13 +665,10 @@ describe("useSpotCheckGame", () => {
 
       const initialPuzzle = result.current.puzzleState;
 
-      // Change to a smaller range
       rerender({ limits: newLimits });
 
-      // Puzzle state should be regenerated
       expect(result.current.puzzleState).not.toBe(initialPuzzle);
 
-      // All puzzle cards must be within the new range (positions 1-10)
       const rangeCards = testStack.slice(0, 10);
       for (const card of result.current.puzzleCards) {
         expect(rangeCards).toContain(card);
@@ -712,7 +694,6 @@ describe("useSpotCheckGame", () => {
 
       const initialPuzzle = result.current.puzzleState;
 
-      // Simulate timeout by dispatching the timeout action created by the hook
       act(() => {
         if (capturedTimerOptions) {
           const action = capturedTimerOptions.createTimeoutAction();

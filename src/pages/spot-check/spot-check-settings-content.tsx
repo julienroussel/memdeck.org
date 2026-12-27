@@ -33,9 +33,8 @@ export const SpotCheckSettingsContent = ({
 
   return (
     <Stack gap="md" p="xs">
-      {/* A hidden label names the radiogroup: Mantine sets it as the group's aria-labelledby,
-          while an aria-label on Radio.Group lands on the wrapper. labelProps makes it a block,
-          so Mantine's inline-block label adds no line of height above the radios. */}
+      {/* Mantine makes the label the radiogroup's aria-labelledby (an aria-label lands on
+          the wrapper); display block stops its inline-block label adding a line of height. */}
       <Radio.Group
         label={<VisuallyHidden>{t("spotCheck.modeAriaLabel")}</VisuallyHidden>}
         labelProps={{ display: "block" }}

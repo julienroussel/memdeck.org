@@ -15,10 +15,7 @@ export const NextChallengeCard = ({ surface }: NextChallengeCardProps) => {
   const { t } = useTranslation();
   const { nextSuggestion, accept, dismiss, exploredCount, totalCount } =
     useFeatureDiscovery();
-  // `eyebrowId` names the region landmark ("New challenge"); `titleId`
-  // associates the generic "Try it" CTA with the suggestion title so the
-  // link's purpose is unambiguous out of context (WCAG 2.4.4). `useId` keeps
-  // both unique even if two cards mount (e.g. different `surface`s).
+  // `titleId` describes the generic "Try it" CTA by its suggestion (WCAG 2.4.4).
   const eyebrowId = useId();
   const titleId = useId();
   const suggestionId = nextSuggestion?.id;

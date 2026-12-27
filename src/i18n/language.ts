@@ -61,10 +61,6 @@ export const languageLoaders: Record<
   pt: () => import("./locales/pt.json"),
 };
 
-/**
- * Force-update the service worker so the next page load serves fresh assets.
- * Waits for the new worker to activate before returning.
- */
 async function updateServiceWorker(): Promise<void> {
   const registration = await navigator.serviceWorker?.getRegistration();
   if (!registration) {
@@ -78,8 +74,7 @@ async function updateServiceWorker(): Promise<void> {
     return;
   }
 
-  // Wait for the new worker to take over before reloading.
-  // Race against a timeout so a stuck worker cannot hang the recovery.
+  // The timeout keeps a stuck worker from hanging the recovery.
   await Promise.race([
     new Promise<void>((resolve) => {
       waiting.addEventListener("statechange", () => {
@@ -96,13 +91,6 @@ async function updateServiceWorker(): Promise<void> {
   ]);
 }
 
-/**
- * If the locale chunk 404s due to a stale deployment, update the service
- * worker and reload the page once to pick up the new assets. A sessionStorage
- * guard prevents infinite reload loops.
- *
- * @returns `true` if a reload was triggered (caller should bail out).
- */
 async function reloadOnStaleChunk(error: unknown): Promise<boolean> {
   if (!isStaleChunkError(error)) {
     return false;
@@ -129,9 +117,6 @@ function clearReloadGuard(): void {
   try {
     sessionStorage.removeItem(LOCALE_RELOAD_SSK);
   } catch {
-    // sessionStorage unavailable — report once so we can observe the rate of
-    // this fallback in GA. Wrapped in its own try/catch because telemetry
-    // MUST NOT break the recovery path.
     try {
       const wrapped = new Error("sessionStorage.removeItem failed");
       wrapped.name = "ReloadGuardClearFailed";

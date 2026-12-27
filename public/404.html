@@ -195,8 +195,6 @@
       s.src = "https://www.googletagmanager.com/gtag/js?id=G-36CZ6GEMKQ";
       document.head.appendChild(s);
       window.dataLayer = window.dataLayer || [];
-      // gtag.js only treats an Arguments object as a command, so this must
-      // push `arguments` rather than spread values, as Google's snippet does.
       function gtag() {
         // biome-ignore lint/complexity/noArguments: gtag.js only processes an Arguments object as a command
         window.dataLayer.push(arguments);

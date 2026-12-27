@@ -28,7 +28,6 @@ let mockLocalStorage: Storage;
 beforeEach(() => {
   ({ mockLocalStorage, storage } = createMockLocalStorage());
   vi.stubGlobal("localStorage", mockLocalStorage);
-  // Run the idle callback synchronously so initialisation is observable.
   vi.stubGlobal("requestIdleCallback", (callback: () => void) => {
     callback();
     return 0;

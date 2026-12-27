@@ -15,14 +15,12 @@ const { handleLocalDbWriteFailed, reportLocalDbCorruption } = await import(
 const mockHandleWriteFailed = vi.mocked(handleLocalDbWriteFailed);
 const mockReportCorruption = vi.mocked(reportLocalDbCorruption);
 
-// Non-empty by construction (see whats-new.test.ts); derive rather than
-// hardcode so this suite survives every new changelog entry.
+// Non-empty by construction (see whats-new.test.ts).
 const latestId = WHATS_NEW_ENTRIES[0]?.id ?? "";
 const staleId = `${latestId}-stale`;
 
 // happy-dom@20 + vitest@4 expose `window.localStorage` as a plain object
-// without the Storage API, so install a hand-rolled in-memory mock — mirrors
-// `src/utils/localstorage.test.ts`. Write-failure tests override `setItemMock`.
+// without the Storage API, so the suite installs an in-memory one.
 describe("useUnseenWhatsNew", () => {
   let store: Record<string, string>;
   let setItemMock: ReturnType<typeof vi.fn>;

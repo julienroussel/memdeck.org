@@ -4,10 +4,7 @@ import { reportSessionPersistenceFailed } from "./localstorage-telemetry";
 import { clearLastSaveFailedBreadcrumbForSession } from "./session-breadcrumbs";
 import type { FinalizeFailureReason } from "./session-persistence";
 
-/**
- * Reports a failed save of a session that is dropped anyway, so no Stop can
- * retry it: telemetry under `context`, then a toast saying it was discarded.
- */
+/** For a session dropped after its save failed, so no Stop can retry it. */
 export const reportDroppedSessionSaveFailure = (
   reason: FinalizeFailureReason,
   sessionId: string,

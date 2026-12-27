@@ -110,42 +110,35 @@ describe("moveCard", () => {
   });
 
   it("places the card at the correct index for edge cases with mocked Math.random", () => {
-    // Mock specific edge cases to verify the bump logic and final landing position.
-    // Algorithm: fromIndex = floor(r1 * size), toIndex = floor(r2 * (size-1)),
-    // then if toIndex >= fromIndex, toIndex += 1. The card is spliced out at
-    // fromIndex and inserted at toIndex, so result.newIndex === toIndex.
-
-    // Edge case: first card (fromIndex=0), toIndex=0 bumped to 1
-    vi.spyOn(Math, "random")
-      .mockReturnValueOnce(0) // fromIndex = floor(0 * 52) = 0
-      .mockReturnValueOnce(0); // toIndex = floor(0 * 51) = 0, bumped to 1
+    // First card (fromIndex=0), toIndex=0 bumped to 1
+    vi.spyOn(Math, "random").mockReturnValueOnce(0).mockReturnValueOnce(0);
     let result = moveCard(testStack);
     expect(result.newIndex).toBe(1);
     expect(result.cards[result.newIndex]).toBe(result.movedCard);
     vi.restoreAllMocks();
 
-    // Edge case: last card (fromIndex=51), toIndex=0 stays (0 < 51)
+    // Last card (fromIndex=51), toIndex=0 stays (0 < 51)
     vi.spyOn(Math, "random")
-      .mockReturnValueOnce(51 / DECK_SIZE) // fromIndex = floor(51/52 * 52) = 51
-      .mockReturnValueOnce(0); // toIndex = floor(0 * 51) = 0, stays 0
+      .mockReturnValueOnce(51 / DECK_SIZE)
+      .mockReturnValueOnce(0);
     result = moveCard(testStack);
     expect(result.newIndex).toBe(0);
     expect(result.cards[result.newIndex]).toBe(result.movedCard);
     vi.restoreAllMocks();
 
-    // Edge case: adjacent indices, toIndex=24 stays (24 < 25)
+    // Adjacent indices, toIndex=24 stays (24 < 25)
     vi.spyOn(Math, "random")
-      .mockReturnValueOnce(25 / DECK_SIZE) // fromIndex = floor(25/52 * 52) = 25
-      .mockReturnValueOnce(24 / (DECK_SIZE - 1)); // toIndex = floor(24/51 * 51) = 24, stays 24
+      .mockReturnValueOnce(25 / DECK_SIZE)
+      .mockReturnValueOnce(24 / (DECK_SIZE - 1));
     result = moveCard(testStack);
     expect(result.newIndex).toBe(24);
     expect(result.cards[result.newIndex]).toBe(result.movedCard);
     vi.restoreAllMocks();
 
-    // Edge case: toIndex equals fromIndex (gets bumped to 26)
+    // toIndex equals fromIndex (25), bumped to 26
     vi.spyOn(Math, "random")
-      .mockReturnValueOnce(25 / DECK_SIZE) // fromIndex = floor(25/52 * 52) = 25
-      .mockReturnValueOnce(25 / (DECK_SIZE - 1)); // toIndex = floor(25/51 * 51) = 25, bumped to 26
+      .mockReturnValueOnce(25 / DECK_SIZE)
+      .mockReturnValueOnce(25 / (DECK_SIZE - 1));
     result = moveCard(testStack);
     expect(result.newIndex).toBe(26);
     expect(result.cards[result.newIndex]).toBe(result.movedCard);
@@ -221,7 +214,6 @@ describe("isSpotCheckAnswerCorrect", () => {
     it("accepts tap on card adjacent before the gap", () => {
       const puzzle = removeSingleCard(testStack);
       const puzzleState = { mode: "missing" as const, puzzle };
-      // Card before the gap is at index (missingIndex - 1 + len) % len
       const len = puzzle.cards.length;
       const beforeIdx = (puzzle.missingIndex - 1 + len) % len;
       const card = puzzle.cards[beforeIdx];
@@ -247,13 +239,12 @@ describe("isSpotCheckAnswerCorrect", () => {
     });
 
     it("rejects tap on card not adjacent to the gap", () => {
-      // Use a deterministic missing index in the middle so we can pick a far-away card
+      // Gap at 25, far from index 0.
       vi.spyOn(Math, "random").mockReturnValueOnce(25 / DECK_SIZE);
       const puzzle = removeSingleCard(testStack);
       vi.restoreAllMocks();
 
       const puzzleState = { mode: "missing" as const, puzzle };
-      // Pick a card far from index 25
       const farIdx = 0;
       const card = puzzle.cards[farIdx];
       if (!card) {
@@ -269,7 +260,6 @@ describe("isSpotCheckAnswerCorrect", () => {
     it("accepts tap on either swapped card", () => {
       const puzzle = swapTwoCards(testStack);
       const puzzleState = { mode: "swapped" as const, puzzle };
-      // Tapping the card at indexA (which is the original card from indexB)
       const cardA = puzzle.cards[puzzle.indexA];
       if (!cardA) {
         throw new Error("Card not found");
@@ -290,7 +280,6 @@ describe("isSpotCheckAnswerCorrect", () => {
     it("rejects tap on an unswapped card", () => {
       const puzzle = swapTwoCards(testStack);
       const puzzleState = { mode: "swapped" as const, puzzle };
-      // Find an index that wasn't swapped
       let otherIdx = 0;
       while (otherIdx === puzzle.indexA || otherIdx === puzzle.indexB) {
         otherIdx += 1;

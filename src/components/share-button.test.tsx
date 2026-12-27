@@ -127,8 +127,6 @@ describe("ShareButton", () => {
     await waitFor(() => {
       expect(mockNotificationsShow).toHaveBeenCalledOnce();
     });
-    // Assertion checks the rendered en translation. If the i18n key changes, update both
-    // this assertion and the locale file in lockstep — there's no compile-time link.
     expect(mockNotificationsShow).toHaveBeenCalledWith(
       expect.objectContaining({
         color: "red",

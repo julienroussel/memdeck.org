@@ -350,25 +350,16 @@ describe("analytics", () => {
     });
 
     it("reports a listener exception via trackError without re-entering the safeListener guard", async () => {
-      // First emit makes mockEvent throw on the trackStackSelected call;
-      // safeListener catches it and queues a trackError via queueMicrotask
-      // (which itself ends up calling mockEvent again).
       mockEvent.mockImplementationOnce(() => {
         throw new Error("ga-down");
       });
 
       eventBus.emit.STACK_SELECTED({ stackName: "Mnemonica" });
 
-      // Flush the queueMicrotask scheduled inside safeListener's catch block.
       await new Promise<void>((resolve) => {
         queueMicrotask(resolve);
       });
 
-      // The first call threw; the second call is the trackError emit.
-      // trackError serialises as { category: "Error", action: error.name,
-      // label: error.message } — see analytics.trackError. The original
-      // listener error was `new Error("ga-down")`, so action = "Error" and
-      // label = "ga-down".
       expect(mockEvent).toHaveBeenCalledTimes(2);
       expect(mockEvent).toHaveBeenLastCalledWith(
         expect.objectContaining({
@@ -380,12 +371,8 @@ describe("analytics", () => {
     });
 
     it("does not suppress subsequent listener errors when a microtask is never drained (page-unload regression)", () => {
-      // Capture queued callbacks instead of running them — simulates the
-      // page-unload scenario where the microtask queue never drains. Under
-      // the pre-fix latch, `isReportingListenerError` would stay true after
-      // the first throw and silently swallow every subsequent listener error
-      // for the document's lifetime; under the fix every throw must queue
-      // its own trackError microtask independently.
+      // Queued callbacks never run, as on page unload: each throw must still
+      // queue its own report rather than wait on the previous one.
       const captured: Array<() => void> = [];
       const queueSpy = vi
         .spyOn(globalThis, "queueMicrotask")
@@ -404,14 +391,8 @@ describe("analytics", () => {
           throw new Error("second-throw");
         });
         eventBus.emit.STACK_SELECTED({ stackName: "Aronson" });
-        // Pre-fix this stays at 1 — the latch is still set. Post-fix it must
-        // be 2 because the latch reset is no longer gated on the microtask
-        // running.
         expect(queueSpy).toHaveBeenCalledTimes(2);
 
-        // Drain the captured callbacks manually and verify each closed over
-        // the correct error — proves they aren't accidentally one queued
-        // callback fired twice with stale data.
         const [firstCallback, secondCallback] = captured;
         if (!(firstCallback && secondCallback)) {
           throw new Error("Expected two queued callbacks");
@@ -433,9 +414,7 @@ describe("analytics", () => {
           })
         );
       } finally {
-        // The file's `afterEach` calls `vi.clearAllMocks()`, which clears
-        // call history but does NOT restore spies. Restoring explicitly
-        // keeps real `queueMicrotask` available for sibling tests.
+        // afterEach's `vi.clearAllMocks()` does not restore spies.
         queueSpy.mockRestore();
       }
     });

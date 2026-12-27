@@ -42,9 +42,7 @@ describe("DistancePromptDisplay — compute mode", () => {
         targetCard={targetCard}
       />
     );
-    // Card images are decorative — the joint compute task description is
-    // announced once via a visually-hidden span on the wrapper, so the
-    // images carry empty alt to avoid duplicate announcements by AT.
+    // Decorative: the task is announced once by a visually-hidden span.
     expect(screen.getByTestId("distance-prompt-card")).toHaveAttribute(
       "alt",
       ""
@@ -70,7 +68,6 @@ describe("DistancePromptDisplay — compute mode", () => {
   });
 });
 
-// offset=null is unreachable — DistanceRound discriminated union enforces offset: number when display === "apply".
 describe("DistancePromptDisplay — apply mode", () => {
   it("renders only the prompt card and the offset badge", () => {
     render(
@@ -97,9 +94,8 @@ describe("DistancePromptDisplay — apply mode", () => {
         promptCard={promptCard}
       />
     );
-    // The image is decorative — the apply task description is announced once
-    // via a visually-hidden span so AT doesn't read the card name twice or
-    // read the badge's number in isolation.
+    // Decorative: the task is announced once by a visually-hidden span, so AT
+    // reads neither the card name twice nor the badge's number alone.
     expect(screen.getByTestId("distance-prompt-card")).toHaveAttribute(
       "alt",
       ""

@@ -2,7 +2,6 @@ const DISPLAY_MODES = ["card", "index"] as const;
 
 export type DisplayMode = (typeof DISPLAY_MODES)[number];
 
-/** Randomly selects between "card" and "index" display modes for both-modes flashcard game. */
 export const getRandomDisplayMode = (): DisplayMode => {
   const randomIndex = Math.floor(Math.random() * DISPLAY_MODES.length);
   const mode = DISPLAY_MODES[randomIndex];

@@ -195,7 +195,7 @@ describe("useDistanceGame submitAnswer", () => {
       throw new Error("expected a compute round");
     }
     const cardBefore = result.current.card;
-    // Submit a value far outside the distance set: 9999 is never a valid distance
+    // 9999 is never a valid distance.
     act(() => {
       result.current.submitAnswer({ kind: "compute", value: 9999 });
     });
@@ -268,9 +268,6 @@ describe("useDistanceGame submitAnswer", () => {
     if (round.display !== "apply") {
       throw new Error("expected an apply round in apply mode");
     }
-    // Round generation requires MIN_DISTANCE_RANGE (6) cards in scope, so
-    // distinct distractors are guaranteed by construction. Assert it
-    // explicitly so this test fails loudly if that invariant breaks.
     expect(round.choices.data.length).toBeGreaterThanOrEqual(2);
     const cardBefore = result.current.card;
     const correctCard = round.answerCard.card;
@@ -474,8 +471,6 @@ describe("useDistanceGame reset on prop change", () => {
 
     expect(result.current.convention).toBe("cyclic");
 
-    // Cyclic convention only generates positive distances (1..N-1) — sample
-    // a handful of cyclic rounds to anchor the invariant.
     for (let i = 0; i < 20; i += 1) {
       const { round } = result.current;
       if (round.display === "compute") {
@@ -489,9 +484,6 @@ describe("useDistanceGame reset on prop change", () => {
     rerender({ convention: "signed" });
     expect(result.current.convention).toBe("signed");
 
-    // After switching to signed, generate enough rounds to reliably
-    // observe the convention's distinguishing feature: at least one
-    // round must surface a negative value in its numeric choices.
     let sawNegative = false;
     for (let i = 0; i < 30; i += 1) {
       const { round } = result.current;
@@ -502,7 +494,6 @@ describe("useDistanceGame reset on prop change", () => {
         sawNegative = true;
         break;
       }
-      // Force a fresh round under the same signed convention.
       act(() => {
         result.current.revealAnswer();
       });
@@ -565,15 +556,8 @@ describe("useDistanceGame reset on prop change", () => {
     const { index, card } = result.current.card;
     expect(stacks.aronson.order[index - 1]).toBe(card);
 
-    // The new card is drawn from the aronson stack. Mnemonica and aronson
-    // share the same 52 cards, so the prompt card *could* coincidentally
-    // be the same object identity as before — but the card should be
-    // resolvable from the new stack at its index, and across multiple
-    // re-resets we should observe at least one differing card. Pin the
-    // stronger property: across many advances under the new stack the
-    // hook should surface multiple distinct prompt cards (proving the
-    // generator is actually re-running against the new stack and not
-    // sticky on the old prompt).
+    // Mnemonica and Aronson share the 52 cards, so the prompt may match the old
+    // one by chance: assert that prompts vary instead.
     const observedCards = new Set<string>();
     observedCards.add(`${card.suit}-${card.rank}`);
     for (let i = 0; i < 40 && observedCards.size < 2; i += 1) {
@@ -584,10 +568,6 @@ describe("useDistanceGame reset on prop change", () => {
       observedCards.add(`${next.suit}-${next.rank}`);
     }
     expect(observedCards.size).toBeGreaterThanOrEqual(2);
-    // Sanity: the previous-stack prompt card identity is recorded so a
-    // future regression that froze prompts across stack changes would be
-    // visible in test output. Not asserted directly because mnemonica and
-    // aronson share the deck, so the same card could legitimately appear.
     expect(cardBeforeStackChange).toBeDefined();
   });
 });

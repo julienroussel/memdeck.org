@@ -1,12 +1,3 @@
-/**
- * Integration tests for the `useSession` hook driven against real React via
- * `@testing-library/react`. Only collaborators (persistence, analytics,
- * notifications, breadcrumbs, i18n) are mocked; React's lifecycle (state,
- * effects, refs, batching) is the genuine article.
- *
- * Pure function tests for deriveActiveSession, deriveIsStructuredSession,
- * and applyAnswerOutcome live in their colocated file session-phase.test.ts.
- */
 import { act, renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { createElement, StrictMode } from "react";
@@ -32,16 +23,9 @@ import type { DeckPosition, StackKey } from "../types/stacks";
 import { createDeckPosition } from "../types/stacks";
 import { announceAppReset } from "../utils/app-reset";
 import type { SessionCheckpoint } from "../utils/session-persistence";
-// Imported via the `use-session` re-export — pins the public type surface of
-// the hook (status phase) as the contract these tests assert against.
 import type { SessionPhase } from "./use-session";
 import { tryHandler, useSuggestionDeepLink } from "./use-suggestion-deep-link";
 
-/**
- * Narrowing helper for `status` reads in this file. Mirrors the `assertActive`
- * pattern in `use-session-recording.test.ts`. Centralized so tests can assert
- * on `status.session` without an `as` cast.
- */
 function assertPhase<P extends SessionPhase["phase"]>(
   status: SessionPhase,
   phase: P
@@ -50,10 +34,6 @@ function assertPhase<P extends SessionPhase["phase"]>(
     throw new Error(`expected phase "${phase}", got "${status.phase}"`);
   }
 }
-
-// ---------------------------------------------------------------------------
-// Collaborator mocks (vi.mock is hoisted above the dynamic imports below)
-// ---------------------------------------------------------------------------
 
 const mockBuildSessionRecord = vi.fn();
 const mockSaveSessionRecord = vi.fn();
@@ -69,12 +49,8 @@ const mockEventBusEmit = {
   STACK_SELECTED: vi.fn(),
 };
 
-// Mock finalizeSession to delegate to the mocked persistence functions.
-// This is needed because finalizeSession now lives in ../utils/session-persistence alongside
-// the functions it calls, so vi.mock cannot intercept its internal references.
-// Typed loosely as the union of success and failure shapes so individual
-// tests can `mockReturnValueOnce` a specific failure reason without TS
-// narrowing the inferred return type to the success branch.
+// vi.mock cannot intercept finalizeSession's calls inside its own module, so
+// this stand-in calls the mocks. The union lets a test return a failure.
 type MockFinalizeResult =
   | { ok: true; summary: unknown }
   | {
@@ -157,7 +133,6 @@ vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 
-// Dynamic imports after mocks are wired up (vi.mock is hoisted above these)
 const { useSession } = await import("./use-session");
 const { buildSessionRecord } = await import("../utils/session-persistence");
 const { finalizeSession: actualFinalizeSession } = await vi.importActual<
@@ -186,10 +161,7 @@ describe("useSession hook", () => {
     vi.clearAllMocks();
     uuidCounter = 0;
 
-    // Default the breadcrumb mocks to a "no prior failure" state so tests
-    // that don't care about the breadcrumb (the vast majority) don't crash
-    // when the mount effect dereferences `breadcrumb.failedAt`. The
-    // dedicated breadcrumb describe block overrides these per-test.
+    // Otherwise the mount effect dereferences `failedAt` on undefined.
     mockReadBreadcrumb.mockReturnValue(null);
     mockHasNotifShown.mockReturnValue(false);
 
@@ -201,7 +173,6 @@ describe("useSession hook", () => {
       },
     });
 
-    // Default mock return values for finalization helpers
     mockBuildSessionRecord.mockImplementation((session: ActiveSession) => ({
       accuracy:
         session.successes + session.fails > 0
@@ -233,10 +204,6 @@ describe("useSession hook", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
-
-  // -----------------------------------------------------------------------
-  // Phase transitions
-  // -----------------------------------------------------------------------
 
   it("starts in idle phase", () => {
     const { result } = renderHook(() =>
@@ -290,11 +257,6 @@ describe("useSession hook", () => {
   });
 
   it("auto-starts when autoStart flips false to true (deep-link consumed on an already-mounted page)", () => {
-    // The post-session "Try it" (#698): the page is already mounted, the user
-    // dismisses the summary (back to idle), then a fresh ?try= arrives
-    // (autoStart false while pending) and is stripped (autoStart true). The flip
-    // must start a session in the now-preselected variant — initialMountRef has
-    // long since been consumed, so it alone would never re-fire.
     const { result, rerender } = renderHook(
       ({ autoStart }: { autoStart: boolean }) =>
         useSession({ autoStart, mode: "flashcard", stackKey: "mnemonica" }),
@@ -313,9 +275,6 @@ describe("useSession hook", () => {
     );
     assertPhase(result.current.status, "active");
 
-    // Stop an open session with fewer than 3 questions: discards and returns to
-    // idle. autoStart stays true, but with no false→true flip the session must
-    // NOT auto-restart — otherwise Stop would be unusable on an auto-start page.
     act(() => {
       result.current.stopSession();
     });
@@ -324,24 +283,13 @@ describe("useSession hook", () => {
   });
 
   it("re-arms auto-start across the real deep-link cascade (summary 'Try it', #698)", () => {
-    // The rerender test above flushes effects between renders, which can mask the
-    // production timing: the summary "Try it" batches the idle transition
-    // (dismiss) AND the ?try= navigation into ONE commit (autoStart → false),
-    // then useSuggestionDeepLink's layout effect strips the param (autoStart →
-    // true) before paint. `justArmed` only fires if React flushes the
-    // autoStart=false commit's passive effect before the strip's re-render. This
-    // composes the REAL useSession + useSuggestionDeepLink (exactly as a mode
-    // page wires them) and drives the whole cascade inside a SINGLE act() — one
-    // user click — so React's real effect ordering, not the test harness,
-    // decides the outcome.
+    // The rerender test flushes effects between renders. Here one act() drives
+    // the real cascade (dismiss and ?try= in one commit, then the strip), so
+    // React's own effect order decides whether `justArmed` fires.
     const noop = () => {
-      // Mode application itself is covered in use-suggestion-deep-link.test.tsx;
-      // here we only assert the autoStart edge restarts the session.
+      // Mode application is covered in use-suggestion-deep-link.test.tsx.
     };
-    // StrictMode mirrors main.tsx (the app's real root) so the effect
-    // double-invoke is exercised, not just assumed: the re-arm must stay
-    // idempotent even though the auto-start effect has no cleanup and runs twice
-    // on mount under StrictMode.
+    // StrictMode as in main.tsx, so the effect's double run on mount is exercised.
     const wrapper = ({ children }: { children: ReactNode }) =>
       createElement(
         StrictMode,
@@ -369,19 +317,15 @@ describe("useSession hook", () => {
       { wrapper }
     );
 
-    // Mount auto-starts (autoStart true, no params on the URL).
     assertPhase(result.current.sessionApi.status, "active");
     const firstId = result.current.sessionApi.status.session.id;
 
-    // One click: stop the current session (→ idle; < 3 questions is discarded)
-    // AND navigate to the same-page deep link — exactly handleTryIt's batched
-    // dismiss + Link navigation.
+    // handleTryIt's batched dismiss and navigation, as one click.
     act(() => {
       result.current.sessionApi.stopSession();
       result.current.navigate("/flashcard/?try=neighbor");
     });
 
-    // The autoStart false→true edge must have started a *new* open session.
     assertPhase(result.current.sessionApi.status, "active");
     expect(result.current.sessionApi.status.session.id).not.toBe(firstId);
   });
@@ -448,7 +392,6 @@ describe("useSession hook", () => {
     act(() => {
       result.current.startSession({ type: "open" });
     });
-    // Build a streak first
     act(() => {
       result.current.handleAnswer({ correct: true, questionAdvanced: true });
     });
@@ -458,7 +401,6 @@ describe("useSession hook", () => {
     expect(result.current.activeSession?.currentStreak).toBe(2);
     expect(result.current.activeSession?.bestStreak).toBe(2);
 
-    // Incorrect answer resets current streak but preserves best streak
     act(() => {
       result.current.handleAnswer({ correct: false, questionAdvanced: true });
     });
@@ -481,13 +423,11 @@ describe("useSession hook", () => {
     });
     expect(result.current.activeSession?.questionsCompleted).toBe(1);
 
-    // Answer that does NOT advance the question (e.g. partial answer)
     act(() => {
       result.current.handleAnswer({ correct: false, questionAdvanced: false });
     });
     expect(result.current.activeSession?.questionsCompleted).toBe(1);
 
-    // Another advancing answer
     act(() => {
       result.current.handleAnswer({ correct: true, questionAdvanced: true });
     });
@@ -503,7 +443,6 @@ describe("useSession hook", () => {
       result.current.startSession({ totalQuestions: 10, type: "structured" });
     });
 
-    // Answer 9 questions (one short of completion)
     for (let i = 0; i < 9; i += 1) {
       act(() => {
         result.current.handleAnswer({ correct: true, questionAdvanced: true });
@@ -513,9 +452,6 @@ describe("useSession hook", () => {
     expect(result.current.activeSession?.questionsCompleted).toBe(9);
     expect(result.current.status.phase).toBe("active");
 
-    // The 10th answer triggers auto-completion via the auto-finalize useEffect
-    // on `status` → flush effect drains the queue → setStatus({phase:"summary"}).
-    // Real React batching + act() flushes the entire effect chain in one go.
     act(() => {
       result.current.handleAnswer({ correct: true, questionAdvanced: true });
     });
@@ -558,13 +494,6 @@ describe("useSession hook", () => {
   });
 
   it("auto-finalize persists same-event sibling increments alongside the question advance", () => {
-    // The auto-finalize effect observes the COMMITTED status and passes it to
-    // requestFinalization, so increments produced earlier in the same event
-    // handler (recordCorrect's successes/streak bump from applyAnswerOutcome,
-    // session-phase.ts) reach the persisted record alongside the
-    // questionsCompleted bump. Under real React batching, both updaters apply
-    // before the auto-finalize useEffect observes the new status, so the
-    // record built from `status.session` has both increments.
     const { result } = renderHook(() =>
       useSession({ mode: "flashcard", stackKey: "mnemonica" })
     );
@@ -573,9 +502,6 @@ describe("useSession hook", () => {
       result.current.startSession({ totalQuestions: 1, type: "structured" });
     });
 
-    // The single answer triggers both:
-    //   - recordCorrect (successes/currentStreak/bestStreak ++)
-    //   - recordQuestionAdvanced (questionsCompleted ++ to 1, hits limit)
     act(() => {
       result.current.handleAnswer({ correct: true, questionAdvanced: true });
     });
@@ -593,13 +519,8 @@ describe("useSession hook", () => {
   });
 
   it("auto-finalize requests at most once per session id even if the threshold remains met across multiple renders", () => {
-    // Simulates a persistence failure so the phase stays "active" with
-    // questionsCompleted >= totalQuestions across multiple subsequent
-    // renders. The auto-finalize effect must short-circuit on its dedupe ref
-    // and not request a second finalization. The persistence-layer dedupe in
-    // finalizedIdsRef wouldn't help here because that ref is only populated
-    // on a successful write — the auto-finalize-layer ref is what holds the
-    // line on a failure.
+    // A failed write keeps the target met, and finalizedIdsRef records only
+    // successes, so only the auto-finalize ref stops a second request.
     mockFinalizeSession.mockReturnValueOnce({
       ok: false,
       reason: "write-failed",
@@ -621,17 +542,12 @@ describe("useSession hook", () => {
     act(() => {
       result.current.handleAnswer({ correct: true, questionAdvanced: true });
     });
-    // Drive several rerenders past threshold; auto-finalize must only
-    // request finalize on the first one.
     rerender({});
     rerender({});
     rerender({});
     rerender({});
 
-    // Phase remained active because the write failed.
     expect(result.current.status.phase).toBe("active");
-    // Despite the threshold staying met across multiple renders,
-    // finalizeSession was attempted exactly once.
     expect(mockFinalizeSession).toHaveBeenCalledOnce();
   });
 
@@ -644,7 +560,6 @@ describe("useSession hook", () => {
       result.current.startSession({ type: "open" });
     });
 
-    // Answer only 2 questions (below threshold of 3 for open sessions)
     act(() => {
       result.current.handleAnswer({ correct: true, questionAdvanced: true });
     });
@@ -653,7 +568,6 @@ describe("useSession hook", () => {
     });
     expect(result.current.activeSession?.questionsCompleted).toBe(2);
 
-    // Stop the session -- should discard and return to idle
     act(() => {
       result.current.stopSession();
     });
@@ -672,7 +586,6 @@ describe("useSession hook", () => {
       result.current.startSession({ type: "open" });
     });
 
-    // Answer 3 questions (meets minimum threshold for open sessions)
     for (let i = 0; i < 3; i += 1) {
       act(() => {
         result.current.handleAnswer({ correct: true, questionAdvanced: true });
@@ -701,7 +614,6 @@ describe("useSession hook", () => {
       result.current.startSession({ totalQuestions: 10, type: "structured" });
     });
 
-    // Complete a structured session to reach summary phase
     for (let i = 0; i < 10; i += 1) {
       act(() => {
         result.current.handleAnswer({ correct: true, questionAdvanced: true });
@@ -727,7 +639,6 @@ describe("useSession hook", () => {
       result.current.startSession({ totalQuestions: 10, type: "structured" });
     });
 
-    // Complete a structured session to reach summary phase
     for (let i = 0; i < 10; i += 1) {
       act(() => {
         result.current.handleAnswer({ correct: true, questionAdvanced: true });
@@ -746,15 +657,10 @@ describe("useSession hook", () => {
       totalQuestions: 10,
       type: "structured",
     });
-    // Should be a fresh session with zero counters
     expect(result.current.activeSession?.successes).toBe(0);
     expect(result.current.activeSession?.fails).toBe(0);
     expect(result.current.activeSession?.questionsCompleted).toBe(0);
   });
-
-  // -----------------------------------------------------------------------
-  // Distance mode
-  // -----------------------------------------------------------------------
 
   it("starts a distance session with explicit distanceMode and distanceConvention", () => {
     const { result } = renderHook(
@@ -848,10 +754,6 @@ describe("useSession hook", () => {
     });
   });
 
-  // -----------------------------------------------------------------------
-  // Mid-session stackLimits re-snapshot
-  // -----------------------------------------------------------------------
-
   it("re-snapshots stackLimits in the active session when limits change mid-session", () => {
     const limitsA = DEFAULT_STACK_LIMITS;
     const limitsB: StackLimits = {
@@ -905,8 +807,6 @@ describe("useSession hook", () => {
     const sessionBefore = result.current.activeSession;
     expect(sessionBefore?.stackLimits).toEqual(limits);
 
-    // Re-render with a DIFFERENT object identity but identical start/end.
-    // The structural-equality early-return should prevent any setStatus.
     rerender({ stackLimits: sameLimitsNewRef });
 
     expect(result.current.activeSession).toBe(sessionBefore);
@@ -958,31 +858,23 @@ describe("useSession hook", () => {
       result.current.startSession({ type: "open" });
     });
 
-    // Reach the auto-save threshold so stopSession will queue finalization
-    // rather than just returning to idle.
     for (let i = 0; i < 3; i += 1) {
       act(() => {
         result.current.handleAnswer({ correct: true, questionAdvanced: true });
       });
     }
 
-    // Stop and change limits within the same act() so the re-snapshot effect
-    // patches the queued pendingFinalizationRef before the flush effect runs.
+    // One act(), so the re-snapshot patches the queued session before the flush.
     act(() => {
       result.current.stopSession();
       rerender({ stackLimits: limitsB });
     });
 
     expect(result.current.status.phase).toBe("summary");
-    // The persisted record should reflect the new limits, not the old ones.
     const { calls } = mockBuildSessionRecord.mock;
     const finalizedSession = calls.at(-1)?.[0];
     expect(finalizedSession?.stackLimits).toEqual(limitsB);
   });
-
-  // -----------------------------------------------------------------------
-  // Flashcard focus list (replaces the stack range while set)
-  // -----------------------------------------------------------------------
 
   describe("focus positions", () => {
     const focusList = [23, 24, 28, 29, 30, 31, 42].map(createDeckPosition);
@@ -1161,12 +1053,7 @@ describe("useSession hook", () => {
     });
   });
 
-  // -----------------------------------------------------------------------
-  // Flush effect — persistence failure surfacing
-  // -----------------------------------------------------------------------
-
   describe("flush effect — persistence failure surfacing", () => {
-    /** Drive a session through Stop after answering 3 questions. */
     const runStopFlow = (result: {
       current: ReturnType<typeof useSession>;
     }) => {
@@ -1204,14 +1091,8 @@ describe("useSession hook", () => {
           title: "errors.sessionSaveFailed.title",
         })
       );
-      // Phase stays active so the user can retry Stop after clearing storage.
       expect(result.current.status.phase).toBe("active");
-      // Every finalize failure reports to analytics — the auto-save cleanup
-      // path reports unconditionally and asymmetry here was undercounting
-      // user-Stop quota failures in GA.
-      // write-failed shares the LocalDbWriteFailed GA bucket with useLocalDb's
-      // write path — see reportSessionPersistenceFailed. `name` IS the GA
-      // `action` dimension, so it's the discriminator the fix exists to set.
+      // `name` is GA's action dimension, shared with useLocalDb's write path.
       expect(mockTrackError).toHaveBeenCalledWith(
         expect.objectContaining({
           message: "reason=write-failed",
@@ -1239,8 +1120,7 @@ describe("useSession hook", () => {
           title: "errors.sessionStorageCorrupt.title",
         })
       );
-      // corrupt = two failed writes (stats write + history rollback), so it
-      // also lands in the LocalDbWriteFailed bucket.
+      // corrupt is two failed writes (stats, then the history rollback).
       expect(mockTrackError).toHaveBeenCalledWith(
         expect.objectContaining({
           message: "reason=corrupt",
@@ -1248,8 +1128,6 @@ describe("useSession hook", () => {
         }),
         "useSession:flush"
       );
-      // Retry cannot help, so the session ends rather than leaving a Stop
-      // control that silently does nothing.
       expect(result.current.status.phase).toBe("idle");
     });
 
@@ -1270,9 +1148,7 @@ describe("useSession hook", () => {
           title: "errors.sessionStorageCorrupt.title",
         })
       );
-      // corrupt-prior-state involved no failed write (we refused to overwrite),
-      // so it gets the distinct LocalDbPersistenceFailed name rather than
-      // inflating the write-failure bucket.
+      // No write failed (it refused to overwrite), so not the write bucket.
       expect(mockTrackError).toHaveBeenCalledWith(
         expect.objectContaining({
           message: "reason=corrupt-prior-state",
@@ -1297,8 +1173,6 @@ describe("useSession hook", () => {
       expect(result.current.activeSession).toBeNull();
       expect(mockNotificationsShow).toHaveBeenCalledOnce();
 
-      // A second Stop has no active session to act on and must not retry the
-      // corrupt write.
       act(() => {
         result.current.stopSession();
       });
@@ -1322,8 +1196,7 @@ describe("useSession hook", () => {
           title: "errors.sessionSaveFailed.title",
         })
       );
-      // serialize-failed is a JSON.stringify failure — no write was attempted,
-      // so it shares the LocalDbPersistenceFailed name, not LocalDbWriteFailed.
+      // serialize-failed attempted no write.
       expect(mockTrackError).toHaveBeenCalledWith(
         expect.objectContaining({
           message: "reason=serialize-failed",
@@ -1334,12 +1207,7 @@ describe("useSession hook", () => {
     });
   });
 
-  // -----------------------------------------------------------------------
-  // startSession — prior-session auto-save failure surfacing
-  // -----------------------------------------------------------------------
-
   describe("startSession — prior-session auto-save failure surfacing", () => {
-    /** Start an open session and answer 3 questions so it meets the save threshold. */
     const runSessionPastSaveThreshold = (result: {
       current: ReturnType<typeof useSession>;
     }) => {
@@ -1363,8 +1231,6 @@ describe("useSession hook", () => {
 
       runSessionPastSaveThreshold(result);
 
-      // The SECOND startSession auto-saves the prior active session; force
-      // that finalize to fail.
       mockFinalizeSession.mockReturnValueOnce({
         ok: false,
         reason: "write-failed",
@@ -1380,9 +1246,8 @@ describe("useSession hook", () => {
         }),
         "useSession:startSession"
       );
-      // Unlike the flush effect's red toast, the auto-save path uses yellow
-      // for recoverable reasons — the prior session is dropped either way
-      // (the new one replaces it), so there is no retry to invite.
+      // Yellow, not the flush's red: the prior session is dropped either way,
+      // so there is no retry to invite.
       expect(mockNotificationsShow).toHaveBeenCalledWith(
         expect.objectContaining({
           color: "yellow",
@@ -1390,7 +1255,6 @@ describe("useSession hook", () => {
           title: "errors.lastSaveFailed.title",
         })
       );
-      // The failure must not block the new session from starting.
       const { status } = result.current;
       assertPhase(status, "active");
       expect(status.session.questionsCompleted).toBe(0);
@@ -1411,8 +1275,6 @@ describe("useSession hook", () => {
         result.current.startSession({ type: "open" });
       });
 
-      // corrupt = two failed writes (stats write + history rollback), so it
-      // lands in the LocalDbWriteFailed bucket — same as the flush path.
       expect(mockTrackError).toHaveBeenCalledWith(
         expect.objectContaining({
           message: "reason=corrupt",
@@ -1430,15 +1292,8 @@ describe("useSession hook", () => {
     });
   });
 
-  // -----------------------------------------------------------------------
-  // last-save-failed breadcrumb on mount
-  // -----------------------------------------------------------------------
-
   describe("last-save-failed breadcrumb on mount", () => {
     beforeEach(() => {
-      // Default: no prior sentinel, so the mount effect proceeds through the
-      // legacy clear-and-show path. Tests that exercise the sentinel-match
-      // branch override this with `mockHasNotifShown.mockReturnValueOnce(true)`.
       mockHasNotifShown.mockReturnValue(false);
     });
 
@@ -1474,26 +1329,17 @@ describe("useSession hook", () => {
     });
 
     it("shows the mount-time notification at most once even when clearLastSaveFailedBreadcrumb cannot actually clear the breadcrumb", () => {
-      // Simulate the stuck-breadcrumb scenario: clear is silent (the util
-      // swallows internal errors) but storage still holds the breadcrumb,
-      // so every subsequent `readLastSaveFailedBreadcrumb` returns the same
-      // value. The session-scoped latch (lastSaveBreadcrumbCheckedRef) must
-      // prevent the notification from re-firing across re-renders. The
-      // sessionStorage sentinel is the across-mount layer (covered by
-      // separate tests below); this one pins the within-mount latch.
+      // A stuck breadcrumb: the clear is silent but every read still returns
+      // it. This pins the within-mount latch; the sentinel tests cover mounts.
       mockReadBreadcrumb.mockReturnValue({
         failedAt: "2025-01-01T00:00:00.000Z",
         reason: "write-failed",
       });
-      // clear silently succeeds (does not throw) but in this scenario the
-      // underlying storage write also failed — i.e. the breadcrumb remains.
       mockClearBreadcrumb.mockImplementation(() => undefined);
 
       const { rerender } = renderHook(() =>
         useSession({ mode: "flashcard", stackKey: "mnemonica" })
       );
-      // Re-render multiple times: latch must keep the notification idempotent
-      // even though the breadcrumb read keeps returning a value.
       rerender();
       rerender();
 
@@ -1518,8 +1364,6 @@ describe("useSession hook", () => {
         (call) => call[0]?.title === "errors.lastSaveFailed.title"
       );
       expect(lastSaveFailedShows).toHaveLength(0);
-      // Skipping clear when the sentinel already matches avoids re-firing
-      // analytics.trackError on every reload in the stuck-breadcrumb state.
       expect(mockClearBreadcrumb).not.toHaveBeenCalled();
       expect(mockMarkNotifShown).not.toHaveBeenCalled();
     });
@@ -1562,19 +1406,8 @@ describe("useSession hook", () => {
     });
   });
 
-  // -----------------------------------------------------------------------
-  // Flush effect — language-change isolation (M7)
-  // -----------------------------------------------------------------------
-
   describe("flush effect — language-change isolation (M7)", () => {
     it("does not re-finalize a completed session on a language change re-render", () => {
-      // Run a full Stop flow so finalize succeeds and the session id is in
-      // finalizedIdsRef. A subsequent re-render that would have happened
-      // because `t` changed identity (language change) must not re-fire
-      // finalize. Pre-fix, the flush effect's dep list included `t`, so a
-      // language change would re-run the effect — pendingFinalizationRef is
-      // cleared so it would no-op for the queue, but the test pins the
-      // observable invariant: no extra finalize calls.
       const { result, rerender } = renderHook(() =>
         useSession({ mode: "flashcard", stackKey: "mnemonica" })
       );
@@ -1596,23 +1429,15 @@ describe("useSession hook", () => {
       expect(result.current.status.phase).toBe("summary");
       const finalizeCallsAfterStop = mockFinalizeSession.mock.calls.length;
 
-      // Simulate a language-change re-render (additional rerenders).
+      // Stand-ins for the re-renders a language switch causes.
       rerender();
       rerender();
 
-      // No additional finalize calls — the dep-list fix means the flush
-      // effect doesn't re-run on `t` identity changes, and the
-      // pendingFinalizationRef-null + finalizedIdsRef guards keep it
-      // idempotent under the harness's flush-everything semantics.
       expect(mockFinalizeSession.mock.calls.length).toBe(
         finalizeCallsAfterStop
       );
     });
   });
-
-  // -----------------------------------------------------------------------
-  // Variant change mid-session (sub-mode, timed)
-  // -----------------------------------------------------------------------
 
   describe("variant change mid-session", () => {
     const answerQuestions = (
@@ -1747,10 +1572,6 @@ describe("useSession hook", () => {
     });
   });
 
-  // -----------------------------------------------------------------------
-  // Save when the page is hidden
-  // -----------------------------------------------------------------------
-
   describe("save when the page is hidden", () => {
     let visibility: DocumentVisibilityState;
     let visibilitySpy: { mockRestore: () => void };
@@ -1792,8 +1613,7 @@ describe("useSession hook", () => {
       }
     };
 
-    // Real persistence for this block: what matters is what lands on disk
-    // (one record, counted once), which a mocked finalizeSession cannot show.
+    // Real persistence: only what lands on disk shows one record, counted once.
     // checkpointSession is already the real one (see the vi.mock above).
     beforeEach(() => {
       localStorage.clear();
@@ -1844,7 +1664,6 @@ describe("useSession hook", () => {
         setVisibility("hidden");
       });
 
-      // Saved, but still the same running session for the user.
       expect(readHistory()).toHaveLength(1);
       const { status } = result.current;
       assertPhase(status, "active");
@@ -1952,7 +1771,6 @@ describe("useSession hook", () => {
       });
 
       expect(mockFinalizeSession).toHaveBeenCalledOnce();
-      // The hide's checkpoint and the exit's final save are one record.
       expect(readHistory()).toHaveLength(1);
       expect(readEntry()).toMatchObject({
         totalQuestions: 3,
@@ -2165,7 +1983,6 @@ describe("useSession hook", () => {
       });
 
       expect(result.current.status.phase).toBe("idle");
-      // Stop can no longer save it, so the toast says it was discarded.
       expect(mockNotificationsShow).toHaveBeenCalledOnce();
       expect(mockNotificationsShow).toHaveBeenCalledWith({
         color: "yellow",

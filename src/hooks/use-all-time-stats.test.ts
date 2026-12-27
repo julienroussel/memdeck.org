@@ -13,10 +13,6 @@ const makeEntry = (
   ...overrides,
 });
 
-// Mock the useLocalDb hook to control returned data. We let real React drive
-// `useState`, `useMemo`, and `useCallback` via `renderHook`, so only
-// collaborator mocks remain — the corruption transition itself is covered
-// by `use-all-time-stats-corruption.test.ts`.
 vi.mock("../utils/localstorage", () => ({
   useLocalDb: vi.fn(),
 }));
@@ -29,7 +25,6 @@ const mockedUseLocalDb = vi.mocked(useLocalDb);
 describe("useAllTimeStats", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    // Default mock returns empty stats
     mockedUseLocalDb.mockReturnValue([{}, vi.fn(), vi.fn()]);
   });
 

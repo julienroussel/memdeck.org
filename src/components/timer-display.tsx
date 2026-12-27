@@ -19,11 +19,6 @@ type TimerDisplayProps = {
   timerDuration: number;
 };
 
-/**
- * Displays a countdown timer with progress bar.
- * Shows time remaining with color-coded urgency indicators.
- * Memoized to prevent unnecessary re-renders from parent components.
- */
 export const TimerDisplay = memo(
   ({ timerDuration, timeRemaining }: TimerDisplayProps) => {
     const timerProgress = calculateTimerProgress(timeRemaining, timerDuration);

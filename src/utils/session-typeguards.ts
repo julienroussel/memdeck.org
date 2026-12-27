@@ -34,8 +34,6 @@ const isISODateString = (v: unknown): v is string => {
 };
 const VALID_TRAINING_MODES: ReadonlySet<string> = new Set(TRAINING_MODES);
 
-/** Validates that `value.stackLimits` is either absent/undefined or a valid {start, end} object.
- * Returns boolean (not a type guard) because the outer `isSessionRecord` handles full narrowing. */
 const isOptionalStackLimits = (value: object): boolean => {
   if (!("stackLimits" in value) || value.stackLimits === undefined) {
     return true;
@@ -58,8 +56,6 @@ const isOptionalStackLimits = (value: object): boolean => {
   );
 };
 
-/** Validates that `value.timed` is either absent/undefined or a boolean.
- * Returns boolean (not a type guard) because the outer `isSessionRecord` handles full narrowing. */
 const isOptionalTimed = (value: object): boolean =>
   !("timed" in value) ||
   value.timed === undefined ||
@@ -75,8 +71,7 @@ const isSessionConfig = (value: unknown): value is SessionConfig => {
   if (value.type === "open") {
     return true;
   }
-  // totalQuestions is checked as `number` (not against SESSION_PRESETS) for
-  // localStorage resilience — old data may contain presets that no longer exist.
+  // Not checked against SESSION_PRESETS: stored records may use a retired preset.
   return (
     value.type === "structured" &&
     "totalQuestions" in value &&
@@ -133,23 +128,13 @@ export const isSessionRecord = (value: unknown): value is SessionRecord => {
   if (!isOptionalTimed(value)) {
     return false;
   }
-  // System boundary: value has been validated structurally above (all required
-  // keys present with correct primitive types); cast is needed because
-  // `validatePerModeFields` indexes the per-mode optional fields generically
-  // and TS can't widen `object` to a string-indexable record.
+  // `as` justified: system boundary, validated structurally above; TS cannot
+  // widen `object` to the string-indexable record the per-mode checks index.
   return validatePerModeFields(value as Record<string, unknown>);
 };
 
-// Per-mode optional-field validation extracted to keep `isSessionRecord` under
-// the cognitive-complexity ceiling. `value` has already been narrowed to an
-// object with a valid TrainingMode string at `mode` (verified by the
-// `includes(TRAINING_MODES, value.mode)` check at the call site). Typed as
-// `Record<string, unknown>` so per-field lookups don't require a cast inside
-// `isOptionalEnumField`.
-// Foreign-mode field names per discriminator. A record's value at any of
-// these keys must be undefined for that variant — extra mode-specific fields
-// from other modes are a sign of corrupt persisted state, not just type-
-// system slack from structural typing.
+// Fields of other modes: a record carrying one is corrupt, not just
+// structurally wider.
 const FOREIGN_MODE_FIELDS = {
   acaan: [
     "flashcardMode",
@@ -168,10 +153,8 @@ const FOREIGN_MODE_FIELDS = {
   ],
 } as const satisfies Record<TrainingMode, readonly string[]>;
 
-// A foreign-mode field is treated as "absent" only when the key is missing
-// entirely OR explicitly `undefined`. An explicit `null` (or any other value)
-// is corrupt — a record carrying `"flashcardMode": null` on an acaan session
-// would otherwise pass this guard and reach reducers that don't expect it.
+// Only a missing key or `undefined` counts as absent: an explicit `null` is
+// corrupt and would otherwise reach reducers that do not expect it.
 const hasOwn = (obj: object, key: string): boolean => Object.hasOwn(obj, key);
 
 const hasNoForeignModeFields = (
@@ -192,7 +175,6 @@ const validatePerModeFields = (value: Record<string, unknown>): boolean => {
           "focusPositions",
           isRecordedFocusPositions
         ) &&
-        // A focus list replaces the range, so a record never carries both.
         !(
           value.focusPositions !== undefined && value.stackLimits !== undefined
         ) &&
@@ -220,9 +202,6 @@ const validatePerModeFields = (value: Record<string, unknown>): boolean => {
   }
 };
 
-// Helper: a field is valid if absent, undefined, or passes the type guard.
-// Takes `Record<string, unknown>` so the `value[field]` lookup is type-safe
-// without a cast at the access site.
 const isOptionalEnumField = <T>(
   value: Record<string, unknown>,
   field: string,
@@ -237,7 +216,6 @@ export const isSessionRecordArray = (
 ): value is SessionRecord[] =>
   Array.isArray(value) && value.every(isSessionRecord);
 
-/** Validates that a string matches the `{TrainingMode}:{StackKey}` format */
 export const isStatsKey = (key: string): key is StatsKey => {
   const separatorIndex = key.indexOf(":");
   if (separatorIndex === -1) {
@@ -252,8 +230,8 @@ export const isAllTimeStats = (value: unknown): value is AllTimeStats => {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     return false;
   }
-  // System boundary: value is validated structurally below; cast is needed because
-  // Object.entries() requires Record<string, unknown> but value is typed as object.
+  // `as` justified: system boundary, validated below; `Object.entries` needs a
+  // `Record<string, unknown>` and `value` is only `object`.
   const record = value as Record<string, unknown>;
   return Object.entries(record).every(([key, entry]) => {
     if (!isStatsKey(key)) {

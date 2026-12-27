@@ -57,15 +57,9 @@ test.describe("Distance Number Training", () => {
   });
 
   test("renders prompt cards and choices on first load", async ({ page }) => {
-    // Default mode is 'both' which alternates between compute and apply
-    // rounds. Either variant must produce a prompt card; a regression that
-    // mounts the wrong prompt shape (e.g. silently empty) would otherwise
-    // pass a generic spread-count assertion. We assert the prompt-card
-    // testid AND a choice spread of at least 5 items, which is the minimum
-    // produced by either compute or apply rounds.
     await expect(page.getByTestId("distance-prompt-card")).toBeVisible();
     await expect(page.locator(".cardSpreadCard").first()).toBeVisible();
-    // A fifth item exists only if the spread has at least 5 choices
+    // Compute and apply rounds both produce at least 5 choices.
     await expect(page.locator(".cardSpreadCard").nth(4)).toBeAttached();
   });
 
@@ -77,7 +71,7 @@ test.describe("Distance Number Training", () => {
       name: "Distance mode",
     });
     await modeSelector.getByText("Compute").click();
-    // Close the popover (click outside)
+    // Clicking outside closes the popover.
     await page.locator("body").click({ position: { x: 10, y: 10 } });
 
     await expect(page.getByTestId("distance-prompt-card")).toBeVisible();
@@ -102,52 +96,31 @@ test.describe("Distance Number Training", () => {
   test("clicking choices exercises both correct and incorrect score paths", async ({
     page,
   }) => {
-    // Click multiple choices across rounds so we observe BOTH the success
-    // and fail badges incrementing at least once. The previous assertion
-    // (any single counter changed) would silently pass even if every click
-    // registered as the same outcome, hiding a regression where one of the
-    // two paths is broken (e.g. isCorrectAnswer always returns true/false).
     await expect(page.locator(".cardSpreadCard").first()).toBeVisible();
 
     const successBadge = page.getByText(CORRECT_ANSWERS_PATTERN);
     const failBadge = page.getByText(INCORRECT_ANSWERS_PATTERN);
     const cardSpreadItems = page.locator(".cardSpreadCard");
 
-    // The correct-answer position is at some index in [0, itemCount-1].
-    // Cycling through every position guarantees at least one correct hit
-    // per round, which deterministically advances the round counter and
-    // accumulates fails on the same-round wrong clicks. ATTEMPTS must be
-    // >= itemCount for the cycle to cover every position; the explicit
-    // assertion below guards against a future change to the spread size
-    // breaking that guarantee.
+    // Cycling every position guarantees a correct hit per round, so ATTEMPTS
+    // must be at least the spread size.
     const itemCount = await cardSpreadItems.count();
     expect(itemCount).toBeGreaterThan(0);
     const ATTEMPTS = 8;
     expect(itemCount).toBeLessThanOrEqual(ATTEMPTS);
 
     for (let i = 0; i < ATTEMPTS; i += 1) {
-      // Capture the score total before clicking. Every click submits an
-      // answer that dispatches either CORRECT_ANSWER (successes+1) or
-      // WRONG_ANSWER (fails+1), so successes+fails is monotonic per click.
+      // Every click scores a success or a fail, so the total rises per click.
       const beforeTotal =
         (await readCount(successBadge)) + (await readCount(failBadge));
 
-      // dispatchEvent fires the click directly on the button regardless of
-      // what's visually on top. Two overlays can intercept a coordinate-
-      // based click here: (1) sibling spread cards overlap each other in
-      // the fan-out (the original reason for force:true), and (2) the
-      // wrong-answer notification toasts accumulate over the loop and can
-      // sit over the spread. force:true bypassed Playwright's actionability
-      // check but the click event still went to whatever element was at the
-      // click coordinates; dispatchEvent bypasses hit-testing entirely.
+      // dispatchEvent bypasses hit-testing: overlapping spread cards and the
+      // accumulating wrong-answer toasts intercept a coordinate click, even
+      // with force:true.
       await cardSpreadItems.nth(i % itemCount).dispatchEvent("click");
 
-      // Positive render signal: wait for the next render's commit to flush
-      // by observing the score badges advance. The Score component shares
-      // useDistanceGame state with the prompt/spread, so once the badge
-      // text reflects the new total the resulting state (whether the round
-      // advanced or not) is already mounted. Replaces a flaky fixed 120ms
-      // wait that let the next click race the React re-render under CI load.
+      // The badges share the game state: once they advance, the click's result
+      // is committed (round advanced or not), so the next click cannot race it.
       await expect
         .poll(
           async () =>
@@ -159,8 +132,6 @@ test.describe("Distance Number Training", () => {
     await expect(async () => {
       const successCount = await readCount(successBadge);
       const failCount = await readCount(failBadge);
-      // At least one of each path must have happened. If a regression makes
-      // every click score the same way, this fails loudly.
       expect(successCount).toBeGreaterThan(0);
       expect(failCount).toBeGreaterThan(0);
     }).toPass();
@@ -169,8 +140,7 @@ test.describe("Distance Number Training", () => {
   test("shows the range-too-small banner when limits are set to fewer than 6 cards", async ({
     page,
   }) => {
-    // Set the stack range to 1..5 directly via localStorage. The Stack Range
-    // slider has no preset for under 6 cards, so this is the simplest path.
+    // The Stack Range slider has no preset under 6 cards, so set it directly.
     await page.evaluate(
       ([key, value]) => {
         window.localStorage.setItem(key, value);

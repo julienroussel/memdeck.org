@@ -8,8 +8,6 @@ import type { SessionRecord } from "../types/session";
 import type { SpotCheckMode } from "../types/spot-check";
 import { useFeatureDiscovery } from "./use-feature-discovery";
 
-// --- Session-record builders ------------------------------------------------
-
 type BaseFields = Omit<Extract<SessionRecord, { mode: "acaan" }>, "mode">;
 
 const base = (id: string): BaseFields => ({
@@ -53,8 +51,6 @@ const distance = (id: string): SessionRecord => ({
 
 const acaan = (id: string): SessionRecord => ({ ...base(id), mode: "acaan" });
 
-// --- Mocks ------------------------------------------------------------------
-
 let mockHistory: SessionRecord[] = [];
 vi.mock("./use-session-history", () => ({
   useSessionHistory: () => ({ history: mockHistory }),
@@ -84,9 +80,8 @@ vi.mock("../utils/localstorage-telemetry", () => ({
 let discoveryState: FeatureDiscoveryState = { dismissed: [], snoozedUntil: 0 };
 let shareDismissed = false;
 let setterSucceeds = true;
-// Typed with `unknown` so the mock setter is assignable to `useLocalDb`'s
-// `UseLocalDbSetter<unknown>` slot, and so a recorded updater argument narrows
-// to a callable via `typeof === "function"`.
+// `unknown` so the mock fits `useLocalDb`'s `UseLocalDbSetter<unknown>` slot and
+// a recorded updater narrows via `typeof === "function"`.
 const mockSetState = createGatedSetterMock<unknown>(() => setterSucceeds);
 
 vi.mock("../utils/localstorage", () => ({ useLocalDb: vi.fn() }));
@@ -109,8 +104,7 @@ beforeEach(() => {
   mockTrackAccepted.mockReset();
   mockTrackDismissed.mockReset();
   mockSetState.mockClear();
-  // 4 sessions: ≥ DISCOVERY_MIN_SESSIONS (3) but < SHARE_NUDGE_MIN_SESSIONS (5),
-  // so discovery is eligible and the share nudge is not pending.
+  // ≥ DISCOVERY_MIN_SESSIONS (3) but < SHARE_NUDGE_MIN_SESSIONS (5).
   mockGetGlobalStats.mockReturnValue(stats(4));
   mockedUseLocalDb.mockImplementation((key) =>
     key === FEATURE_DISCOVERY_LSK
@@ -139,7 +133,6 @@ describe("useFeatureDiscovery", () => {
   });
 
   it("prioritizes a variant of the most-used mode once whole modes are tried", () => {
-    // Distance is the most-used mode; all whole modes have been tried.
     mockHistory = [
       flashcard("1", "cardonly"),
       spotcheck("2", "missing"),
@@ -155,10 +148,7 @@ describe("useFeatureDiscovery", () => {
   });
 
   it("surfaces a timed suggestion once whole modes and variants are exhausted", () => {
-    // Every whole mode and every sub-variant tried, all untimed: the only
-    // candidates left are the priority-3 timed items. flashcard is most-used
-    // (the flashcard/spotcheck tie breaks to TRAINING_MODES order), so its
-    // timed nudge surfaces first.
+    // The flashcard/spotcheck most-used tie breaks to TRAINING_MODES order.
     mockHistory = [
       flashcard("1", "numberonly"),
       flashcard("2", "neighbor"),
@@ -240,10 +230,8 @@ describe("useFeatureDiscovery", () => {
   });
 
   it("orders by catalog index when there is no most-used mode", () => {
-    // history (session-history) and totalSessions (all-time-stats) are separate
-    // stores; an empty history with a non-zero session count leaves
-    // mostUsedMode null, so the comparator must fall through to catalog order
-    // without throwing on the null comparison.
+    // History and totalSessions are separate stores, so this leaves
+    // mostUsedMode null with a non-zero session count.
     mockHistory = [];
 
     const { result } = renderHook(() => useFeatureDiscovery());
@@ -252,9 +240,7 @@ describe("useFeatureDiscovery", () => {
   });
 
   it("restricts to the completed record's mode on the post-session surface", () => {
-    // Default history is flashcard-only, so the unrestricted pick is the untried
-    // whole mode "mode-spotcheck" (priority 1). With a completed flashcard
-    // record, the summary surface must instead surface a *flashcard* variant.
+    // Unrestricted, the pick would be "mode-spotcheck".
     const { result } = renderHook(() =>
       useFeatureDiscovery({ completedRecord: flashcard("done", "cardonly") })
     );
@@ -263,11 +249,6 @@ describe("useFeatureDiscovery", () => {
   });
 
   it("does not re-suggest the variant just completed (fresh usage via completedRecord)", () => {
-    // The user just finished their first *number-only* session. The same-tab
-    // history snapshot hasn't recorded it yet, so without folding the completed
-    // record into usage the summary would re-suggest "flashcard-numberonly" —
-    // exactly what they just did (it outranks the other flashcard variants by
-    // catalog order). completedRecord must mark it used so the next variant wins.
     mockHistory = [flashcard("1", "cardonly")];
 
     const { result } = renderHook(() =>
@@ -279,8 +260,6 @@ describe("useFeatureDiscovery", () => {
   });
 
   it("suggests the timed nudge for a completed mode with no sub-variants (ACAAN)", () => {
-    // ACAAN has no sub-variants, so after an untimed ACAAN session the only
-    // same-mode candidate left is its timed nudge.
     const { result } = renderHook(() =>
       useFeatureDiscovery({ completedRecord: acaan("done") })
     );
@@ -289,8 +268,6 @@ describe("useFeatureDiscovery", () => {
   });
 
   it("returns null when the completed mode has no remaining same-mode suggestion", () => {
-    // A timed ACAAN session exhausts ACAAN's same-mode catalog (whole mode used,
-    // timed used), so the post-session surface shows nothing.
     const { result } = renderHook(() =>
       useFeatureDiscovery({
         completedRecord: { ...acaan("done"), timed: true },
@@ -369,8 +346,6 @@ describe("useFeatureDiscovery", () => {
     if (typeof updater !== "function") {
       throw new Error("expected an updater function");
     }
-    // Re-running over a state that already holds the id keeps a single entry
-    // but still refreshes the snooze gate.
     expect(updater({ dismissed: ["mode-spotcheck"], snoozedUntil: 0 })).toEqual(
       {
         dismissed: ["mode-spotcheck"],
@@ -408,8 +383,8 @@ describe("useFeatureDiscovery", () => {
 
     const { result } = renderHook(() => useFeatureDiscovery());
 
-    // Used catalog items: mode-spotcheck, flashcard-neighbor, spotcheck-swapped.
-    // Both seeded sessions are untimed, so no timed item counts as explored.
+    // mode-spotcheck, flashcard-neighbor and spotcheck-swapped; both sessions
+    // are untimed.
     expect(result.current.exploredCount).toBe(3);
     expect(result.current.totalCount).toBe(13);
   });

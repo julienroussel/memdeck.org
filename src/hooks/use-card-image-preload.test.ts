@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ALL_CARDS } from "../types/playingcard";
 import { useCardImagePreload } from "./use-card-image-preload";
 
-// Instances created by the hook's `new Image()` calls, in creation order.
 let createdImages: FakeImage[] = [];
 
 class FakeImage {
@@ -27,10 +26,8 @@ const stubIdleCallbacks = (): void => {
   vi.stubGlobal("cancelIdleCallback", cancelIdleCallbackMock);
 };
 
-// Drive the hook's setTimeout fallback branch. `stubGlobal` first so
-// `unstubAllGlobals` restores any native happy-dom implementation, then
-// delete the property so the hook's `"requestIdleCallback" in window`
-// check is false (a stubbed `undefined` value would still pass `in`).
+// `stubGlobal` first so `unstubAllGlobals` restores the native one, then delete:
+// a stubbed `undefined` would still pass the hook's `in window` check.
 const removeRequestIdleCallback = (): void => {
   vi.stubGlobal("requestIdleCallback", undefined);
   Reflect.deleteProperty(window, "requestIdleCallback");
@@ -46,8 +43,7 @@ const defineServiceWorker = (descriptor: PropertyDescriptor): void => {
 
 afterEach(() => {
   Reflect.deleteProperty(navigator, "serviceWorker");
-  // Unmount before unstubbing so the hook's effect cleanup still sees the
-  // stubbed cancelIdleCallback/clearTimeout globals it captured.
+  // Unmount before unstubbing so the effect cleanup still sees the stubbed globals.
   cleanup();
   vi.unstubAllGlobals();
   vi.useRealTimers();
@@ -64,7 +60,6 @@ describe("useCardImagePreload", () => {
     renderHook(() => useCardImagePreload());
 
     expect(requestIdleCallbackMock).toHaveBeenCalledTimes(1);
-    // Nothing is fetched until the browser grants idle time.
     expect(createdImages).toHaveLength(0);
 
     capturedIdleCallback?.();
@@ -125,7 +120,6 @@ describe("useCardImagePreload", () => {
     };
 
     it("skips the preload on a first visit, when the page is not SW-controlled", () => {
-      // The SW install precaches every face; preloading too would fetch twice.
       defineServiceWorker({ value: { controller: null } });
 
       runPreload();

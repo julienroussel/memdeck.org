@@ -122,8 +122,6 @@ describe("SessionSummarySuggestion", () => {
     const onClose = vi.fn();
     render(<SessionSummarySuggestion onClose={onClose} record={record} />);
 
-    // The X snoozes the discovery surface (shared with the home card) but leaves
-    // the modal open so the user keeps reading their stats.
     await user.click(screen.getByRole("button", { name: "Dismiss" }));
 
     expect(mockDismiss).toHaveBeenCalledWith("flashcard-neighbor", "summary");
@@ -133,8 +131,6 @@ describe("SessionSummarySuggestion", () => {
   it("feeds the just-finished record to the discovery hook", () => {
     render(<SessionSummarySuggestion onClose={vi.fn()} record={record} />);
 
-    // #698's same-mode + fresh-usage behavior hinges on the component passing
-    // the completed record through to useFeatureDiscovery.
     expect(lastOptions?.completedRecord).toBe(record);
   });
 });

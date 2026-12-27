@@ -12,10 +12,6 @@ import {
 } from "../utils/localstorage-telemetry";
 import { useStackLimits } from "./use-stack-limits";
 
-// Mantine-mirroring setter: invoke `options.onSuccess` so the emit gating
-// in `useStackLimits` (which depends on a successful persisted write)
-// fires by default. Tests that need to simulate a write failure set
-// `mockSetValueSucceeds` to `false` before calling `setLimits`.
 let mockSetValueSucceeds = true;
 const mockSetValue = vi.fn(
   (_next: unknown, options?: { onSuccess?: () => void }) => {
@@ -137,7 +133,6 @@ describe("useStackLimits", () => {
 
     expect(mockSetValue).toHaveBeenCalledTimes(1);
 
-    // The setter is called with a function; invoke it to verify the result
     const setterFn = mockSetValue.mock.calls[0]?.[0];
     if (typeof setterFn !== "function") {
       throw new Error("Expected setLimits to pass an updater function");
@@ -250,9 +245,8 @@ describe("useStackLimits", () => {
     expect(mockedTrackError).not.toHaveBeenCalled();
   });
 
-  // Parametrized over two stacks so a regression in the `stacks[stackKey].name`
-  // lookup (e.g. swapping the indexer with `stackKey` itself) can't survive by
-  // coincidentally matching the hardcoded literal.
+  // Two stacks, so a wrong `stacks[stackKey].name` lookup cannot pass by
+  // matching one hardcoded name.
   it.each(["mnemonica", "aronson"] as const)(
     "emits STACK_LIMITS_CHANGED with the correct payload when setLimits succeeds (%s)",
     (stackKey) => {
@@ -281,7 +275,6 @@ describe("useStackLimits", () => {
 
     const { result } = renderHook(() => useStackLimits("mnemonica"));
 
-    // The mount effect shows the notice once with the dedupe id.
     expect(mockNotificationsShow).toHaveBeenCalledTimes(1);
     expect(mockNotificationsShow).toHaveBeenCalledWith(
       expect.objectContaining({ id: "stack-limits-corrupt" })
@@ -345,10 +338,6 @@ describe("useStackLimits", () => {
   });
 
   it("does not emit STACK_LIMITS_CHANGED when the wrapped setter's write fails", () => {
-    // Quota exceeded / Safari private mode / ITP eviction path: Mantine
-    // swallows the IO error and `useLocalDb` skips the onSuccess callback
-    // it received. The analytics emit must not fire — we shouldn't pretend
-    // the user's range change persisted.
     mockSetValueSucceeds = false;
 
     const { result } = renderHook(() => useStackLimits("mnemonica"));

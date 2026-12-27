@@ -6,7 +6,6 @@ import { createDeckPosition, getCardAt } from "../types/stacks";
 
 export type ResolvedDirection = "before" | "after";
 
-/** Resolves a neighbor direction, converting "random" to a concrete direction. */
 export const resolveDirection = (
   direction: NeighborDirection
 ): ResolvedDirection => {
@@ -16,11 +15,7 @@ export const resolveDirection = (
   return direction;
 };
 
-/**
- * Returns the neighboring card within a range with wrap-around at range boundaries.
- * "before" returns the card at position - 1 (wrapping range start → range end).
- * "after" returns the card at position + 1 (wrapping range end → range start).
- */
+/** Wraps around at the range ends, not the deck ends. */
 export const getNeighborCard = (
   stack: Stack,
   questionCard: PlayingCardPosition,
@@ -35,7 +30,6 @@ export const getNeighborCard = (
     );
   }
   const offset = resolvedDirection === "before" ? -1 : 1;
-  // Convert to 0-based offset within range, apply wrap-around, convert back
   const positionInRange = currentIndex - limits.start;
   const neighborInRange = (positionInRange + offset + rangeSize) % rangeSize;
   const neighborZeroBased = limits.start - 1 + neighborInRange;

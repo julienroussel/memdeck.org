@@ -12,11 +12,6 @@ vi.mock("../hooks/use-all-time-stats", () => ({
   }),
 }));
 
-// `useLocalDb` is mocked to invoke `options.onSuccess` synchronously so the
-// analytics callback wired through `handleDismiss` runs — mirrors the pattern
-// in `use-timer-settings.test.ts` (`setSettingsSucceeding`). Per-test
-// overrides via `mockReturnValueOnce` simulate the "previously dismissed"
-// branch.
 const mockSetDismissed = vi.fn(
   (_value: unknown, opts?: { onSuccess?: () => void }) => {
     opts?.onSuccess?.();
@@ -75,8 +70,6 @@ beforeEach(() => {
   mockTrackShareNudgeDismissed.mockReset();
   mockNotificationsShow.mockReset();
   mockSetDismissed.mockClear();
-  // Reset the default `useLocalDb` mock implementation so per-test
-  // `mockReturnValueOnce` overrides apply to only one render.
   mockedUseLocalDb.mockImplementation((_key, defaultValue) => [
     defaultValue,
     mockSetDismissed,

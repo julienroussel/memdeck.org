@@ -2,8 +2,7 @@ import { describe, expect, it } from "vitest";
 import { SUPPORTED_LANGUAGES } from "../i18n/supported-languages";
 import { formatReleaseDate } from "./format-release-date";
 
-// A fixed mid-year, mid-day instant. Assertions stay timezone-independent (no
-// exact ICU output is checked) so the test passes regardless of the machine's TZ.
+// No exact ICU output is asserted, so the test passes in any machine timezone.
 const ISO = "2026-06-05T13:30:00Z";
 const TIME_PATTERN = /\d{1,2}:\d{2}/u;
 

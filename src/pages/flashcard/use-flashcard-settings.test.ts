@@ -8,8 +8,6 @@ import { isFlashcardMode, isNeighborDirection } from "../../types/flashcard";
 let currentMode: FlashcardMode = "bothmodes";
 let currentDirection: NeighborDirection = "random";
 
-// `mockSetValueSucceeds` gates all three setters together — flip to false
-// before a handler call to simulate a Mantine-swallowed quota-exceeded write.
 let mockSetValueSucceeds = true;
 const succeeds = () => mockSetValueSucceeds;
 

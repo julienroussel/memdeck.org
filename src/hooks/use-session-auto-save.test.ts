@@ -39,11 +39,6 @@ vi.mock("@mantine/notifications", () => ({
   },
 }));
 
-// ---------------------------------------------------------------------------
-// Test harness — wraps useSessionAutoSave with real React state/refs so we
-// can inspect phase transitions from the outside.
-// ---------------------------------------------------------------------------
-
 type HarnessProps = {
   stackKey: StackKey;
   initialPhase: SessionPhase;
@@ -116,10 +111,6 @@ describe("useSessionAutoSave", () => {
     vi.restoreAllMocks();
   });
 
-  // -----------------------------------------------------------------------
-  // Auto-save on stack change
-  // -----------------------------------------------------------------------
-
   describe("auto-save on stack change", () => {
     it("requests finalization when stack changes and session meets minimum threshold", () => {
       const activeSession = makeActiveSession({ questionsCompleted: 5 });
@@ -138,15 +129,11 @@ describe("useSessionAutoSave", () => {
 
       rerender({ stackKey: "aronson" });
 
-      // Stack-change auto-save routes through requestFinalization so the
-      // flush effect can surface save failures as a Mantine notification.
       expect(mockRequestFinalization).toHaveBeenCalledWith(
         activeSession,
         "end"
       );
       expect(mockTryFinalizeSession).not.toHaveBeenCalled();
-      // The hook itself does not transition to "summary" — the parent's flush
-      // effect does that. Phase stays active here.
       expect(result.current.status.phase).toBe("active");
     });
 
@@ -246,8 +233,6 @@ describe("useSessionAutoSave", () => {
         activeSession,
         "end"
       );
-      // The hook does not flip phase away from active; that is the parent's
-      // flush effect's job (which also handles persistence-failure rollback).
       expect(result.current.status.phase).toBe("active");
     });
 
@@ -325,10 +310,6 @@ describe("useSessionAutoSave", () => {
       );
     });
   });
-
-  // -----------------------------------------------------------------------
-  // Auto-save on a pagehide that leaves the page
-  // -----------------------------------------------------------------------
 
   describe("auto-save on a pagehide that leaves the page", () => {
     it("does not save on beforeunload, which also fires before the page enters bfcache", () => {
@@ -432,32 +413,13 @@ describe("useSessionAutoSave", () => {
     });
 
     it("finalizes the session at most once when leaving races a queued stack-change finalization", () => {
-      // Realistic interleaving:
-      //   1. User changes stackKey → `requestFinalization` is queued for the
-      //      parent's flush effect.
-      //   2. User closes the tab BEFORE that flush effect runs → `pagehide`
-      //      fires and the synchronous `tryFinalizeSession` path runs.
-      //   3. In production, `use-session.ts`'s `finalizedIdsRef` dedupes and
-      //      the second attempt returns `{ status: "duplicate" }` so the
-      //      session is finalized exactly once and no double observability
-      //      fires (no double trackError, no double breadcrumb).
-      //
-      // The harness can't reproduce React's effect/microtask scheduling
-      // verbatim — `renderHook` flushes effects synchronously on rerender, so
-      // step 2 unavoidably runs AFTER `requestFinalization` has been observed.
-      // What we CAN verify is the contract: across both events combined, the
-      // hook routes through the dedup-aware persistence layer such that the
-      // second call is observed as a no-op (`duplicate`) and no spurious
-      // error tracking / breadcrumb / notification fires. A regression that
-      // decoupled the two refs (e.g., per-path id tracking) would either
-      // double-finalize (trackError fires) or surface a write-failed on the
-      // duplicate (breadcrumb fires) — both are asserted against here.
+      // `renderHook` flushes effects on rerender, so the pagehide cannot land
+      // before the queued flush; this pins the contract instead: no second
+      // fresh finalize, and no error or breadcrumb for the duplicate.
       const activeSession = makeActiveSession({ questionsCompleted: 5 });
       const finalizedIds = new Set<string>();
       const mockRequestFinalization = vi.fn((session: ActiveSession) => {
-        // Mirror production: requestFinalization eventually persists via the
-        // same path that updates `finalizedIdsRef`, so a subsequent
-        // tryFinalizeSession on the same id sees it as already finalized.
+        // As in production, the queued save marks the id finalized.
         finalizedIds.add(session.id);
       });
       mockTryFinalizeSession.mockImplementation((session: ActiveSession) => {
@@ -479,7 +441,6 @@ describe("useSessionAutoSave", () => {
         { initialProps: { stackKey: "mnemonica" } }
       );
 
-      // Step 1: stack change queues requestFinalization.
       rerender({ stackKey: "aronson" });
       expect(mockRequestFinalization).toHaveBeenCalledTimes(1);
       expect(mockRequestFinalization).toHaveBeenCalledWith(
@@ -487,16 +448,10 @@ describe("useSessionAutoSave", () => {
         "end"
       );
 
-      // Step 2: the page leaves before any further flush.
       act(() => {
         window.dispatchEvent(pageHideEvent(false));
       });
 
-      // Contract: across both paths the session is finalized at most once.
-      // The synchronous page-exit path may or may not invoke
-      // tryFinalizeSession (depending on internal ordering), but if it does,
-      // the second invocation must observe a `duplicate` status — never a
-      // fresh `finalized` and never a `write-failed`.
       const finalizeCalls = mockTryFinalizeSession.mock.calls.length;
       expect(finalizeCalls).toBeLessThanOrEqual(1);
       const finalizedResults = mockTryFinalizeSession.mock.results;
@@ -504,17 +459,11 @@ describe("useSessionAutoSave", () => {
         (r) => r.type === "return" && r.value.status === "finalized"
       );
       expect(freshFinalizes).toHaveLength(0);
-      // No double observability: no error tracked, no breadcrumb written.
       expect(analytics.trackError).not.toHaveBeenCalled();
       expect(writeLastSaveFailedBreadcrumb).not.toHaveBeenCalled();
-      // The session id was recorded exactly once across both paths.
       expect(finalizedIds.size).toBe(1);
     });
   });
-
-  // -----------------------------------------------------------------------
-  // Auto-save on unmount
-  // -----------------------------------------------------------------------
 
   describe("auto-save on unmount", () => {
     it("finalizes session on unmount when session meets threshold", () => {
@@ -567,10 +516,6 @@ describe("useSessionAutoSave", () => {
     });
   });
 
-  // -----------------------------------------------------------------------
-  // Observability for unmount and page-exit write failures
-  // -----------------------------------------------------------------------
-
   describe("observability on unmount and page exit", () => {
     it("emits analytics.trackError when tryFinalizeSession returns write-failed on unmount", () => {
       mockTryFinalizeSession.mockReturnValue({
@@ -596,13 +541,9 @@ describe("useSessionAutoSave", () => {
       }
       const [error, context] = trackErrorCall;
       expect(error).toBeInstanceOf(Error);
-      // `name` IS GA's `action` dimension — the discriminator the consolidation
-      // exists to set. write-failed shares the LocalDbWriteFailed bucket with
-      // useLocalDb's write path.
+      // `name` is GA's action dimension, shared with useLocalDb's write path.
       expect(error.name).toBe("LocalDbWriteFailed");
       expect(error.message).toBe("reason=write-failed");
-      // Cleanup path on internal-navigation unmount uses the :cleanup context
-      // so triage can split it from real page-exit failures.
       expect(context).toBe("useSessionAutoSave:cleanup");
     });
 
@@ -628,8 +569,7 @@ describe("useSessionAutoSave", () => {
       if (!error) {
         throw new Error("Expected trackError to be called with an error");
       }
-      // corrupt = two failed writes (stats write + history rollback), so it
-      // also lands in the LocalDbWriteFailed bucket.
+      // corrupt is two failed writes (stats, then the history rollback).
       expect(error.name).toBe("LocalDbWriteFailed");
       expect(error.message).toBe("reason=corrupt");
     });
@@ -668,8 +608,6 @@ describe("useSessionAutoSave", () => {
     });
 
     it("writes the breadcrumb and reports to GA when the leaving save returns write-failed", () => {
-      // A page that is leaving cannot show a notification, so the hook
-      // persists a breadcrumb for the next session start to surface.
       mockTryFinalizeSession.mockReturnValue({
         reason: "write-failed",
         status: "write-failed",
@@ -693,10 +631,7 @@ describe("useSessionAutoSave", () => {
         "write-failed",
         activeSession.id
       );
-      // The :pageHidden context string is the load-bearing GA discriminator
-      // that splits page-exit failures from the :cleanup path. Assert it here
-      // so a regression that swaps/drops it on this branch fails a test; the
-      // :cleanup path asserts the symmetric thing in the observability suite.
+      // The context splits page-exit failures from the :cleanup path in GA.
       expect(analytics.trackError).toHaveBeenCalledOnce();
       const [trackErrorCall] = vi.mocked(analytics.trackError).mock.calls;
       if (!trackErrorCall) {
@@ -709,10 +644,6 @@ describe("useSessionAutoSave", () => {
     });
 
     it("does NOT write the last-save-failed breadcrumb on the React-cleanup path even on write-failed", () => {
-      // Internal-navigation unmount: the app is still alive and the cleanup
-      // path shows a Mantine notification synchronously instead. Writing the
-      // breadcrumb here would cause useSession's next mount to show a SECOND
-      // notification for the same failure — see the production comment.
       mockTryFinalizeSession.mockReturnValue({
         reason: "write-failed",
         status: "write-failed",
@@ -778,9 +709,7 @@ describe("useSessionAutoSave", () => {
         throw new Error("Expected notifications.show to be called");
       }
       expect(call.color).toBe("yellow");
-      // i18n is initialised in vitest.setup.ts, so `t` returns the resolved
-      // English string for the lastSaveFailed title key: the session is gone,
-      // so the copy must not invite a retry of Stop.
+      // The session is gone, so the copy must not invite a retry of Stop.
       expect(call.title).toBe("Last session wasn't saved");
     });
 
@@ -807,7 +736,6 @@ describe("useSessionAutoSave", () => {
         throw new Error("Expected notifications.show to be called");
       }
       expect(call.color).toBe("red");
-      // i18n-resolved English string for errors.sessionStorageCorrupt.title.
       expect(call.title).toBe("Stored data looks corrupted");
     });
 
@@ -834,14 +762,9 @@ describe("useSessionAutoSave", () => {
         throw new Error("Expected notifications.show to be called");
       }
       expect(call.color).toBe("red");
-      // i18n-resolved English string for errors.sessionStorageCorrupt.title.
       expect(call.title).toBe("Stored data looks corrupted");
     });
   });
-
-  // -----------------------------------------------------------------------
-  // Auto-save when the page is hidden
-  // -----------------------------------------------------------------------
 
   describe("auto-save when the page is hidden", () => {
     let visibility: DocumentVisibilityState;
@@ -894,7 +817,6 @@ describe("useSessionAutoSave", () => {
 
       expect(mockTrySaveCheckpoint).toHaveBeenCalledWith(activeSession);
       expect(mockTryFinalizeSession).not.toHaveBeenCalled();
-      // No continuation session: same id, same counters, no new start event.
       expect(result.current.status).toEqual({
         phase: "active",
         session: activeSession,
@@ -1051,10 +973,6 @@ describe("useSessionAutoSave", () => {
       expect(windowSpy).toHaveBeenCalledWith("pagehide", expect.any(Function));
     });
   });
-
-  // -----------------------------------------------------------------------
-  // "Reset everything", in this tab or another
-  // -----------------------------------------------------------------------
 
   describe("app reset", () => {
     const clearFromOtherTab = () =>

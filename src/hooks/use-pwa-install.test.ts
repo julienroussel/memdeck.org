@@ -21,8 +21,6 @@ vi.mock("../services/analytics", () => ({
 }));
 
 let mockIsMobile: boolean | undefined = true;
-// Partial mock: only `useMediaQuery` is stubbed. Everything else is
-// forwarded to the real `@mantine/hooks`.
 vi.mock("@mantine/hooks", async () => {
   const actual =
     await vi.importActual<typeof import("@mantine/hooks")>("@mantine/hooks");

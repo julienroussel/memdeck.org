@@ -42,19 +42,11 @@ type TimerStorageKey =
   | typeof SPOT_CHECK_TIMER_LSK
   | typeof DISTANCE_TIMER_LSK;
 
-/**
- * Generic hook for managing timer settings.
- * Settings are stored in localStorage and persist across sessions.
- *
- * @param storageKey - The localStorage key to use for persisting settings
- */
 export const useTimerSettings = (
   storageKey: TimerStorageKey
 ): UseTimerSettingsResult => {
-  // Corruption recovery is reset-on-write — the on-disk value is low-stakes
-  // (two timer fields) so we let the next user interaction overwrite it; see
-  // useStackLimits for the locking discipline used when data loss is
-  // unrecoverable.
+  // Low-stakes value, so a corrupt one is left for the next write to overwrite
+  // (unlike useStackLimits, which locks writes).
   const [timerSettings, setTimerSettings] = useLocalDb<TimerSettings>(
     storageKey,
     DEFAULT_TIMER_SETTINGS,

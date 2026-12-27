@@ -7,7 +7,6 @@ const { ROUTES, SITE_URL } = await import("../src/constants.ts");
 
 const DIST_DIR = join(import.meta.dirname, "..", "dist");
 
-/** Priority assigned to each route for sitemap ordering. */
 const ROUTE_PRIORITIES: Record<AppRoute, string> = {
   "/": "1.0",
   "/about/": "0.3",
@@ -23,10 +22,6 @@ const ROUTE_PRIORITIES: Record<AppRoute, string> = {
   "/whats-new/": "0.6",
 };
 
-/**
- * Returns the last git commit date (YYYY-MM-DD) that touched any file
- * related to a given route path. Falls back to today's date.
- */
 const getLastModified = (routePath: AppRoute): string => {
   const sourceMap: Record<AppRoute, string> = {
     "/": "src/pages/home",
@@ -63,9 +58,7 @@ const getLastModified = (routePath: AppRoute): string => {
     );
     return new Date().toISOString().slice(0, 10);
   } catch (error) {
-    // Don't fail the build — sitemap should still publish — but make the
-    // failure noisy so a silently-stuck "today's date" lastmod across many
-    // routes can be diagnosed instead of mistaken for a quiet build.
+    // Warn rather than fail, so the sitemap still publishes.
     const message = error instanceof Error ? error.message : String(error);
     process.stderr.write(
       `[generate-sitemap] git log failed for route "${routePath}" (source "${source}"): ${message}\n`
@@ -74,9 +67,8 @@ const getLastModified = (routePath: AppRoute): string => {
   }
 };
 
-// A shallow clone makes git log report HEAD's date for every path, so every
-// <lastmod> would silently become the build date. Fail instead of warning:
-// the deployed sitemap is built in CI, where a warning goes unread.
+// Fail rather than warn: the deployed sitemap is built in CI, where a warning
+// goes unread.
 const isShallowRepository = (): boolean => {
   try {
     return (

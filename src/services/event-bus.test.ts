@@ -135,7 +135,6 @@ describe("eventBus", () => {
 
     it("supports subscribing the same listener multiple times without duplication", () => {
       const listener = vi.fn();
-      // Set-based listeners means adding the same function reference twice is idempotent
       const unsub1 = eventBus.subscribe.STACK_SELECTED(listener);
       const unsub2 = eventBus.subscribe.STACK_SELECTED(listener);
 
@@ -150,15 +149,10 @@ describe("eventBus", () => {
 
   describe("listener isolation", () => {
     it("logs a listener exception in DEV and continues iterating over remaining subscribers", () => {
-      // Vitest runs with import.meta.env.DEV === true. The bus logs to
-      // console.error and schedules an asynchronous rethrow via
-      // queueMicrotask so DevTools sees the error without aborting iteration
-      // over remaining subscribers.
       const consoleErrorSpy = vi
         .spyOn(console, "error")
         .mockImplementation(() => undefined);
-      // Intercept queueMicrotask so the asynchronous rethrow does not surface
-      // as an uncaught exception in the test runner. We assert it was scheduled.
+      // Catches the DEV rethrow so it does not surface as an uncaught exception.
       const queuedThrows: unknown[] = [];
       const queueSpy = vi
         .spyOn(globalThis, "queueMicrotask")
@@ -197,10 +191,6 @@ describe("eventBus", () => {
     });
 
     it("isolates listener failures in production: a throwing subscriber does not abort iteration over remaining subscribers", async () => {
-      // In production import.meta.env.DEV is false and the bus swallows
-      // listener exceptions so one bad subscriber (e.g. an ad-blocker shim
-      // around analytics) cannot kill all telemetry. Stub DEV=false and
-      // re-import the bus module so we exercise the swallow branch.
       vi.resetModules();
       vi.stubEnv("DEV", false);
       const { eventBus: prodBus } = await import("./event-bus");

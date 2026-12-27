@@ -1,10 +1,8 @@
 import type { WhatsNewEntry } from "../data/whats-new";
 
 /**
- * Renders the most-recent `limit` changelog entries as an English plain-text
- * block for llms-full.txt. Locale-neutral by design: ISO `YYYY-MM-DD` dates and
- * the `en` copy, so crawlers get a stable, timezone-free view. Sorts newest-first
- * defensively, so it doesn't depend on the data module's ordering invariant.
+ * For llms-full.txt: UTC `YYYY-MM-DD` dates and the `en` copy, so crawlers get a
+ * locale- and timezone-free view. Sorts itself rather than trust the data order.
  */
 export const renderWhatsNewForLlms = (
   entries: readonly WhatsNewEntry[],

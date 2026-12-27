@@ -38,12 +38,7 @@ export const Score = memo(({ fails, successes }: GameScore) => {
           {t("score.incorrectAriaLabel", { count: fails })}
         </span>
       </Badge>
-      {/*
-        Aria-live announcement throttled to first answer + every 5th to avoid
-        screen-reader overload during fast-paced training sessions. The visible
-        badges still update every render; only the spoken announcement skips
-        intermediate totals.
-      */}
+      {/* Announces only the first answer and every 5th, so fast drills do not flood screen readers. */}
       <span
         aria-live="polite"
         className="sr-only"
