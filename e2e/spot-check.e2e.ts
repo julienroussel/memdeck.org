@@ -105,11 +105,20 @@ test.describe("Spot Check Training", () => {
       .toBe(1);
   });
 
-  test("can navigate away to home and back to spot-check with state intact", async ({
+  test("starts a fresh session at zero after leaving for home and coming back", async ({
     page,
   }) => {
+    const successBadge = page.getByText(CORRECT_ANSWERS_PATTERN);
+    const failBadge = page.getByText(INCORRECT_ANSWERS_PATTERN);
+
     await expect(page.locator(".cardSpreadCard").first()).toBeVisible();
     await page.locator(".cardSpreadCard").first().dispatchEvent("click");
+    await expect
+      .poll(
+        async () =>
+          (await readCount(successBadge)) + (await readCount(failBadge))
+      )
+      .toBe(1);
 
     await page.locator("#main-nav a:has-text('Home')").click();
     await expect(
@@ -124,12 +133,8 @@ test.describe("Spot Check Training", () => {
     await expect(
       page.getByRole("heading", { name: "Spot Check" })
     ).toBeVisible();
-    await expect(page.getByText(CORRECT_ANSWERS_PATTERN)).toHaveText(
-      "Correct answers: 0"
-    );
-    await expect(page.getByText(INCORRECT_ANSWERS_PATTERN)).toHaveText(
-      "Incorrect answers: 0"
-    );
+    await expect(successBadge).toHaveText("Correct answers: 0");
+    await expect(failBadge).toHaveText("Incorrect answers: 0");
     await expect(page.locator(".cardSpreadCard").first()).toBeVisible();
   });
 

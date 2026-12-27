@@ -4,7 +4,11 @@ import type { PlayingCardPosition } from "../../types/stacks";
 import { createDeckPosition } from "../../types/stacks";
 import { mnemonica } from "../../types/stacks/mnemonica";
 import { FourOfClubs, TwoOfClubs } from "../../types/suits/clubs";
-import { AceOfHearts, TwoOfHearts } from "../../types/suits/hearts";
+import {
+  AceOfHearts,
+  FourOfHearts,
+  TwoOfHearts,
+} from "../../types/suits/hearts";
 import type { GameState } from "./flashcard-game-reducer";
 import {
   createInitialState,
@@ -284,7 +288,7 @@ describe("isCorrectAnswer", () => {
     });
 
     it("returns false when rank matches but suit does not", () => {
-      const wrongCard = TwoOfHearts;
+      const wrongCard = FourOfHearts;
       expect(isCorrectAnswer(wrongCard, cardAtPos1)).toBe(false);
     });
 

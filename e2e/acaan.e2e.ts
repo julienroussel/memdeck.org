@@ -454,7 +454,9 @@ test.describe("ACAAN Training", () => {
     await expect(progressBadge).toBeVisible();
   });
 
-  test("should persist game state across page reload", async ({ page }) => {
+  test("should reset the score on reload, as only settings persist", async ({
+    page,
+  }) => {
     const cutDepthInput = page.getByLabel(CUT_DEPTH_PATTERN);
     const checkButton = page.getByRole("button", { name: CHECK_PATTERN });
     const successBadge = page.getByText(CORRECT_ANSWERS_PATTERN);
@@ -474,7 +476,6 @@ test.describe("ACAAN Training", () => {
     await page.reload();
     await page.waitForLoadState("networkidle");
 
-    // ACAAN persists settings only, so the score resets.
     await expect(successBadge).toHaveText("Correct answers: 0");
     await expect(failBadge).toHaveText("Incorrect answers: 0");
   });
