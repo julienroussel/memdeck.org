@@ -3,16 +3,19 @@ import { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { ANALYTICS_CONSENT_LSK } from "../constants";
 import { analytics, isAnalyticsHost } from "../services/analytics";
+import { includes } from "../utils/includes";
 import { useLocalDb } from "../utils/localstorage";
 import {
   handleLocalDbWriteFailed,
   reportLocalDbCorruption,
 } from "../utils/localstorage-telemetry";
 
-type AnalyticsConsentChoice = "granted" | "denied" | null;
+const CONSENT_CHOICES = ["granted", "denied"] as const;
+
+type AnalyticsConsentChoice = (typeof CONSENT_CHOICES)[number] | null;
 
 const isConsentChoice = (value: unknown): value is AnalyticsConsentChoice =>
-  value === null || value === "granted" || value === "denied";
+  value === null || includes(CONSENT_CHOICES, value);
 
 const scheduleInitialize = () => {
   if ("requestIdleCallback" in window) {

@@ -1,32 +1,34 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { isPwa } from "./is-pwa";
 
+const fakeMediaQueryList = (matches: boolean): MediaQueryList => ({
+  addEventListener: () => undefined,
+  addListener: () => undefined,
+  dispatchEvent: () => false,
+  matches,
+  media: "(display-mode: standalone)",
+  onchange: null,
+  removeEventListener: () => undefined,
+  removeListener: () => undefined,
+});
+
 beforeEach(() => {
   vi.restoreAllMocks();
 });
 
 describe("isPwa", () => {
   it("returns false when not in standalone mode", () => {
-    // Partial mock: isPwa reads only `matches`.
-    vi.spyOn(window, "matchMedia").mockReturnValue({
-      matches: false,
-    } as MediaQueryList);
+    vi.spyOn(window, "matchMedia").mockReturnValue(fakeMediaQueryList(false));
     expect(isPwa()).toBe(false);
   });
 
   it("returns true when display-mode is standalone", () => {
-    // Partial mock: isPwa reads only `matches`.
-    vi.spyOn(window, "matchMedia").mockReturnValue({
-      matches: true,
-    } as MediaQueryList);
+    vi.spyOn(window, "matchMedia").mockReturnValue(fakeMediaQueryList(true));
     expect(isPwa()).toBe(true);
   });
 
   it("returns true when navigator.standalone is true (iOS)", () => {
-    // Partial mock: isPwa reads only `matches`.
-    vi.spyOn(window, "matchMedia").mockReturnValue({
-      matches: false,
-    } as MediaQueryList);
+    vi.spyOn(window, "matchMedia").mockReturnValue(fakeMediaQueryList(false));
     Object.defineProperty(navigator, "standalone", {
       configurable: true,
       value: true,

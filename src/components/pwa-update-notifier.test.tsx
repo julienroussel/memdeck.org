@@ -17,6 +17,38 @@ if (!latestEntry) {
 }
 const latestEntryId = latestEntry.id;
 
+const makeRegistration = (
+  update: ServiceWorkerRegistration["update"]
+): ServiceWorkerRegistration =>
+  Object.assign(new EventTarget(), {
+    active: null,
+    cookies: {
+      getSubscriptions: () => Promise.resolve([]),
+      subscribe: () => Promise.resolve(),
+      unsubscribe: () => Promise.resolve(),
+    },
+    getNotifications: () => Promise.resolve([]),
+    installing: null,
+    navigationPreload: {
+      disable: () => Promise.resolve(),
+      enable: () => Promise.resolve(),
+      getState: () => Promise.resolve({}),
+      setHeaderValue: () => Promise.resolve(),
+    },
+    onupdatefound: null,
+    pushManager: {
+      getSubscription: () => Promise.resolve(null),
+      permissionState: () => Promise.resolve("denied" as const),
+      subscribe: () => Promise.reject(new Error("unsupported in tests")),
+    },
+    scope: "/",
+    showNotification: () => Promise.resolve(),
+    unregister: () => Promise.resolve(true),
+    update,
+    updateViaCache: "imports" as const,
+    waiting: null,
+  });
+
 const mockUseRegisterSW = vi.fn((_options?: RegisterSWOptions) => ({}));
 
 vi.mock("virtual:pwa-register/react", () => ({
@@ -189,10 +221,7 @@ describe("PwaUpdateNotifier", () => {
   it("sets up a periodic update check when SW is registered", () => {
     vi.useFakeTimers();
     const mockUpdate = vi.fn();
-    // Partial mock of browser ServiceWorkerRegistration API
-    const fakeRegistration = {
-      update: mockUpdate,
-    } as unknown as ServiceWorkerRegistration;
+    const fakeRegistration = makeRegistration(mockUpdate);
 
     mockUseRegisterSW.mockImplementation((options?: RegisterSWOptions) => {
       options?.onRegisteredSW?.("", fakeRegistration);
@@ -227,14 +256,8 @@ describe("PwaUpdateNotifier", () => {
     vi.useFakeTimers();
     const mockUpdate1 = vi.fn();
     const mockUpdate2 = vi.fn();
-    // Partial mock of browser ServiceWorkerRegistration API
-    const reg1 = {
-      update: mockUpdate1,
-    } as unknown as ServiceWorkerRegistration;
-    // Partial mock of browser ServiceWorkerRegistration API
-    const reg2 = {
-      update: mockUpdate2,
-    } as unknown as ServiceWorkerRegistration;
+    const reg1 = makeRegistration(mockUpdate1);
+    const reg2 = makeRegistration(mockUpdate2);
 
     mockUseRegisterSW.mockImplementation((options?: RegisterSWOptions) => {
       options?.onRegisteredSW?.("", reg1);
@@ -254,10 +277,7 @@ describe("PwaUpdateNotifier", () => {
   it("clears the periodic update interval on unmount", () => {
     vi.useFakeTimers();
     const mockUpdate = vi.fn();
-    // Partial mock of browser ServiceWorkerRegistration API
-    const fakeRegistration = {
-      update: mockUpdate,
-    } as unknown as ServiceWorkerRegistration;
+    const fakeRegistration = makeRegistration(mockUpdate);
 
     mockUseRegisterSW.mockImplementation((options?: RegisterSWOptions) => {
       options?.onRegisteredSW?.("", fakeRegistration);
@@ -276,10 +296,7 @@ describe("PwaUpdateNotifier", () => {
   it("tracks PwaUpdateCheckFailed analytics error when registration.update() rejects", async () => {
     vi.useFakeTimers();
     const mockUpdate = vi.fn(() => Promise.reject(new Error("network down")));
-    // Partial mock of browser ServiceWorkerRegistration API
-    const fakeRegistration = {
-      update: mockUpdate,
-    } as unknown as ServiceWorkerRegistration;
+    const fakeRegistration = makeRegistration(mockUpdate);
 
     mockUseRegisterSW.mockImplementation((options?: RegisterSWOptions) => {
       options?.onRegisteredSW?.("", fakeRegistration);

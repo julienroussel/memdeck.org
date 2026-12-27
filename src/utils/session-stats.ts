@@ -29,7 +29,7 @@ export const createEmptyStatsEntry = (): AllTimeStatsEntry => ({
 });
 
 export const aggregateStatsEntries = (
-  entries: AllTimeStatsEntry[]
+  entries: readonly AllTimeStatsEntry[]
 ): AllTimeStatsEntry => {
   const result = createEmptyStatsEntry();
   for (const entry of entries) {

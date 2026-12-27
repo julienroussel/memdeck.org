@@ -1,65 +1,81 @@
 import type {
   ActiveSession,
+  ActiveSessionBase,
   SessionRecord,
   SessionSummary,
 } from "../types/session";
 
-// `as SessionRecord` justified: spreading Partial over a discriminated union
-// is a known TS limitation — the compiler cannot verify the variant after spread.
+type FlashcardVariant<T> = Extract<T, { mode: "flashcard" }>;
+
+// Any other variant names its `mode` and the fields only it has; the shared
+// fields come from the defaults.
+type VariantOverrides<T extends { mode: string }, Union> = T extends unknown
+  ? Partial<T> & Pick<T, "mode" | Exclude<keyof T, keyof Union>>
+  : never;
+
+type Overrides<T extends { mode: string }> =
+  Partial<FlashcardVariant<T>> | VariantOverrides<T, T>;
+
+const defaultSessionRecord: FlashcardVariant<SessionRecord> = {
+  accuracy: 0.8,
+  bestStreak: 5,
+  config: { totalQuestions: 10, type: "structured" },
+  durationSeconds: 300,
+  endedAt: "2025-01-01T00:05:00.000Z",
+  fails: 2,
+  id: "test-id",
+  mode: "flashcard",
+  questionsCompleted: 10,
+  stackKey: "mnemonica",
+  startedAt: "2025-01-01T00:00:00.000Z",
+  successes: 8,
+};
+
+const sharedActiveSession: ActiveSessionBase = {
+  bestStreak: 0,
+  config: { type: "open" },
+  currentStreak: 0,
+  fails: 0,
+  id: "test-session",
+  questionsCompleted: 0,
+  stackKey: "mnemonica",
+  startedAt: "2025-01-01T00:00:00.000Z",
+  successes: 0,
+  timed: false,
+};
+
+const defaultActiveSession: FlashcardVariant<ActiveSession> = {
+  ...sharedActiveSession,
+  flashcardMode: "bothmodes",
+  mode: "flashcard",
+};
+
 export const makeSessionRecord = (
-  overrides: Partial<SessionRecord> = {}
-): SessionRecord =>
-  ({
-    accuracy: 0.8,
-    bestStreak: 5,
-    config: { totalQuestions: 10, type: "structured" },
-    durationSeconds: 300,
-    endedAt: "2025-01-01T00:05:00.000Z",
-    fails: 2,
-    id: "test-id",
-    mode: "flashcard",
-    questionsCompleted: 10,
-    stackKey: "mnemonica",
-    startedAt: "2025-01-01T00:00:00.000Z",
-    successes: 8,
-    ...overrides,
-  }) as SessionRecord;
+  overrides: Overrides<SessionRecord> = {}
+): SessionRecord => ({ ...defaultSessionRecord, ...overrides });
 
-// `as ActiveSession` justified: spreading Partial over a discriminated union
-// is a known TS limitation — the compiler cannot verify the variant after spread.
+const isFlashcardOverrides = (
+  overrides: Overrides<ActiveSession>
+): overrides is Partial<FlashcardVariant<ActiveSession>> =>
+  overrides.mode === undefined || overrides.mode === "flashcard";
+
 export const makeActiveSession = (
-  overrides: Partial<ActiveSession> = {}
+  overrides: Overrides<ActiveSession> = {}
 ): ActiveSession =>
-  ({
-    bestStreak: 0,
-    config: { type: "open" },
-    currentStreak: 0,
-    fails: 0,
-    flashcardMode: "bothmodes",
-    id: "test-session",
-    mode: "flashcard",
-    questionsCompleted: 0,
-    stackKey: "mnemonica",
-    startedAt: "2025-01-01T00:00:00.000Z",
-    successes: 0,
-    timed: false,
-    ...overrides,
-  }) as ActiveSession;
+  isFlashcardOverrides(overrides)
+    ? { ...defaultActiveSession, ...overrides }
+    : { ...sharedActiveSession, ...overrides };
 
-// `as SessionSummary` justified: spreading Partial over a type containing a
-// discriminated union (SessionRecord) is a known TS limitation — the compiler
-// cannot verify the variant after spread.
 export const makeSummary = (
   overrides: Partial<SessionSummary> = {}
-): SessionSummary =>
-  ({
-    encouragement: { key: "session.encouragement.consistent" },
-    isAccuracyImprovement: false,
-    isNewGlobalBestStreak: false,
-    previousAverageAccuracy: null,
-    record: makeSessionRecord({
-      config: { type: "open" },
-      id: "test-record",
-    }),
-    ...overrides,
-  }) as SessionSummary;
+): SessionSummary => ({
+  encouragement: { key: "session.encouragement.consistent" },
+  isAccuracyImprovement: false,
+  isNewGlobalBestStreak: false,
+  previousAverageAccuracy: null,
+  record: makeSessionRecord({
+    config: { type: "open" },
+    id: "test-record",
+  }),
+  ...overrides,
+});

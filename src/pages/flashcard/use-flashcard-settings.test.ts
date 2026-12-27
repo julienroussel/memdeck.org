@@ -1,7 +1,11 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FLASHCARD_OPTION_LSK, NEIGHBOR_DIRECTION_LSK } from "../../constants";
-import { createGatedSetterMock } from "../../test-utils/mock-local-db-setter";
+import {
+  createGatedSetterMock,
+  localDbEntry,
+  mockLocalDbByKey,
+} from "../../test-utils/mock-local-db-setter";
 import type { FlashcardMode, NeighborDirection } from "../../types/flashcard";
 import { isFlashcardMode, isNeighborDirection } from "../../types/flashcard";
 
@@ -68,18 +72,19 @@ describe("useFlashcardSettings", () => {
     currentDirection = "random";
     mockSetValueSucceeds = true;
 
-    // Cast intentional: mockImplementation cannot satisfy the generic useLocalDb<T> signature
-    // for multiple T values. Argument matching by key avoids fragile call-order dependency.
-    (mockedUseLocalDb.mockImplementation as (fn: unknown) => unknown)(
-      (key: string) => {
-        if (key === FLASHCARD_OPTION_LSK) {
-          return [currentMode, mockSetMode, vi.fn()];
-        }
-        if (key === NEIGHBOR_DIRECTION_LSK) {
-          return [currentDirection, mockSetNeighborDirection, vi.fn()];
-        }
-        throw new Error(`Unexpected useLocalDb key: ${key}`);
-      }
+    mockedUseLocalDb.mockImplementation(
+      mockLocalDbByKey({
+        [FLASHCARD_OPTION_LSK]: localDbEntry(
+          isFlashcardMode,
+          mockSetMode,
+          () => currentMode
+        ),
+        [NEIGHBOR_DIRECTION_LSK]: localDbEntry(
+          isNeighborDirection,
+          mockSetNeighborDirection,
+          () => currentDirection
+        ),
+      })
     );
 
     ({ result } = renderHook(() => useFlashcardSettings()));

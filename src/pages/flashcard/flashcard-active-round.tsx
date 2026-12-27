@@ -5,15 +5,16 @@ import { CardSpread } from "../../components/card-spread/card-spread";
 import { TimerDisplay } from "../../components/timer-display";
 import type { PlayingCard } from "../../types/playingcard";
 import type { PlayingCardPosition } from "../../types/stacks";
+import type { cardItems, numberItems } from "../../types/typeguards";
 import type { ResolvedDirection } from "../../utils/neighbor";
 import { FlashcardCardDisplay } from "./flashcard-card-display";
 
 interface FlashcardActiveRoundProps {
   answerCard: PlayingCardPosition;
   card: PlayingCardPosition;
-  cardChoices: { type: "cards"; data: PlayingCard[] };
+  cardChoices: ReturnType<typeof cardItems>;
   isNeighborMode: boolean;
-  numberChoices: { type: "numbers"; data: number[] };
+  numberChoices: ReturnType<typeof numberItems>;
   onSubmitAnswer: (item: PlayingCard | number, index: number) => void;
   resolvedDirection: ResolvedDirection | null;
   shouldShowCard: boolean;

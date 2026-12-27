@@ -8,16 +8,15 @@ import itLocale from "./locales/it.json";
 import nl from "./locales/nl.json";
 import pt from "./locales/pt.json";
 
-function getKeys(obj: Record<string, unknown>, prefix = ""): string[] {
+function getKeys(obj: object, prefix = ""): string[] {
   const keys: string[] = [];
+  const entries: [string, unknown][] = Object.entries(obj);
 
-  for (const key of Object.keys(obj)) {
+  for (const [key, value] of entries) {
     const fullKey = prefix ? `${prefix}.${key}` : key;
-    const value = obj[key];
 
     if (typeof value === "object" && value !== null && !Array.isArray(value)) {
-      // Narrowed only to `object`; a plain JSON object is safe to read as a record.
-      keys.push(...getKeys(value as Record<string, unknown>, fullKey));
+      keys.push(...getKeys(value, fullKey));
     } else {
       keys.push(fullKey);
     }
@@ -132,15 +131,12 @@ function extractInterpolationVars(value: string): string[] {
   return matches.map((match) => match.slice(2, -2)).sort();
 }
 
-function getKeyValuePairs(
-  obj: Record<string, unknown>,
-  prefix = ""
-): Map<string, string> {
+function getKeyValuePairs(obj: object, prefix = ""): Map<string, string> {
   const pairs = new Map<string, string>();
+  const entries: [string, unknown][] = Object.entries(obj);
 
-  for (const key of Object.keys(obj)) {
+  for (const [key, value] of entries) {
     const fullKey = prefix ? `${prefix}.${key}` : key;
-    const value = obj[key];
 
     if (typeof value === "string") {
       pairs.set(fullKey, value);
@@ -149,11 +145,7 @@ function getKeyValuePairs(
       value !== null &&
       !Array.isArray(value)
     ) {
-      // Narrowed only to `object`; a plain JSON object is safe to read as a record.
-      const nestedPairs = getKeyValuePairs(
-        value as Record<string, unknown>,
-        fullKey
-      );
+      const nestedPairs = getKeyValuePairs(value, fullKey);
       for (const [nestedKey, nestedValue] of nestedPairs) {
         pairs.set(nestedKey, nestedValue);
       }

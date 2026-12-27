@@ -14,6 +14,7 @@ import type {
 } from "../types/session";
 import { isRecordedFocusPositions } from "./focus-positions";
 import { dispatchKeyChange, probeStoredValue } from "./localstorage";
+import type { SaveFailureReason } from "./session-breadcrumbs";
 import { clearLastSaveFailedBreadcrumbForSession } from "./session-breadcrumbs";
 import { calculateAccuracy } from "./session-formatting";
 import { createEmptyStatsEntry, statsKey } from "./session-stats";
@@ -151,7 +152,7 @@ const computeEncouragement = (
 
 export const computeSessionSummary = (
   record: SessionRecord,
-  history: SessionRecord[],
+  history: readonly SessionRecord[],
   allTimeStats: AllTimeStats
 ): SessionSummary => {
   const key = statsKey(record.mode, record.stackKey);
@@ -197,8 +198,7 @@ export const computeSessionSummary = (
  * - `corrupt-prior-state`: a stored blob failed validation and was not overwritten; callers
  *   stop the auto-retry loop.
  */
-export type FinalizeFailureReason =
-  "write-failed" | "serialize-failed" | "corrupt" | "corrupt-prior-state";
+export type FinalizeFailureReason = SaveFailureReason;
 
 export type FinalizeSessionResult =
   | { ok: true; summary: SessionSummary }
@@ -353,9 +353,9 @@ interface SerializedPayloads {
 // is left to the callers in use-session.ts and use-session-auto-save.ts, which hold
 // the context; reporting here too would double-count.
 const serializePayloads = (
-  nextHistory: SessionRecord[],
+  nextHistory: readonly SessionRecord[],
   nextAllTimeStats: AllTimeStats,
-  prevHistory: SessionRecord[]
+  prevHistory: readonly SessionRecord[]
 ): SerializedPayloads | null => {
   try {
     return {

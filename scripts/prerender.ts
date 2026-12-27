@@ -80,7 +80,7 @@ try {
     // so its HTML keeps the no-stack welcome crawlers and first visitors see.
     if (routePath !== ROUTES.home) {
       await context.addInitScript(
-        ({ key, value }: { key: string; value: string }) => {
+        ({ key, value }) => {
           localStorage.setItem(key, value);
         },
         { key: SELECTED_STACK_LSK, value: JSON.stringify("mnemonica") }
@@ -106,7 +106,7 @@ try {
     );
     await page.waitForTimeout(300);
 
-    const extracted = await page.evaluate((fallbackHeadings: string[]) => {
+    const extracted = await page.evaluate((fallbackHeadings) => {
       const root = document.querySelector("#root");
       const headings = Array.from(root?.querySelectorAll("h1, h2") ?? []);
       return {
@@ -175,7 +175,7 @@ try {
       );
     }
 
-    if (routePath === "/") {
+    if (routePath === ROUTES.home) {
       writeFileSync(join(DIST_DIR, "index.html"), html);
       console.log("Pre-rendered: / -> dist/index.html");
     } else {

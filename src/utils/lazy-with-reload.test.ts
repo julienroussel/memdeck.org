@@ -1,3 +1,4 @@
+import { lazy } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CHUNK_RELOAD_SSK } from "../constants";
 
@@ -19,12 +20,16 @@ afterEach(() => {
 });
 
 vi.mock("react", () => ({
-  lazy: (factory: () => Promise<unknown>) => factory,
+  lazy: vi.fn(() => ({})),
 }));
 
 function callFactory(lazyResult: unknown): Promise<{ default: unknown }> {
-  // The `react` mock above makes `lazy` return its factory, which React's types do not model.
-  const factory = lazyResult as () => Promise<{ default: unknown }>;
+  const { calls, results } = vi.mocked(lazy).mock;
+  const index = results.findIndex((result) => result.value === lazyResult);
+  const factory = calls[index]?.[0];
+  if (factory === undefined) {
+    throw new Error("lazyWithReload did not pass a factory to lazy");
+  }
   return factory();
 }
 

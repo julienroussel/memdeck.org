@@ -7,10 +7,12 @@ export const calculateTimerProgress = (
   timerDuration: number
 ): number => (timerDuration > 0 ? (timeRemaining / timerDuration) * 100 : 0);
 
+export type TimerColor = "blue" | "red" | "yellow";
+
 export const getTimerColor = (
   timeRemaining: number,
   timerDuration: number
-): string => {
+): TimerColor => {
   // Blue while the full duration remains, so a short timer does not start in warning.
   if (timerDuration > 0 && timeRemaining >= timerDuration) {
     return "blue";

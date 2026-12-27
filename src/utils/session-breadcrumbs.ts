@@ -1,26 +1,27 @@
 import { LAST_SAVE_FAILED_LSK, LAST_SAVE_FAILED_SHOWN_SSK } from "../constants";
 import { analytics } from "../services/analytics";
+import { includes } from "./includes";
 import { probeStoredValue } from "./localstorage";
+
+const SAVE_FAILURE_REASONS = [
+  "write-failed",
+  "serialize-failed",
+  "corrupt",
+  "corrupt-prior-state",
+] as const;
+
+export type SaveFailureReason = (typeof SAVE_FAILURE_REASONS)[number];
 
 // Written when a save on page exit or hide fails, as no toast can be relied on
 // then. `sessionId` is absent on breadcrumbs stored by older builds.
 interface LastSaveFailedBreadcrumb {
   failedAt: string;
-  reason:
-    | "write-failed"
-    | "serialize-failed"
-    | "corrupt"
-    | "corrupt-prior-state";
+  reason: SaveFailureReason;
   sessionId?: string;
 }
 
-const isReason = (
-  value: unknown
-): value is LastSaveFailedBreadcrumb["reason"] =>
-  value === "write-failed" ||
-  value === "serialize-failed" ||
-  value === "corrupt" ||
-  value === "corrupt-prior-state";
+const isReason = (value: unknown): value is SaveFailureReason =>
+  includes(SAVE_FAILURE_REASONS, value);
 
 const isLastSaveFailedBreadcrumb = (
   value: unknown

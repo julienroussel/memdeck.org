@@ -15,8 +15,12 @@ export interface GameState {
   timerDuration: number;
 }
 
+interface AdvancePayload {
+  newScenario: AcaanScenario;
+}
+
 interface TimeoutAction {
-  payload: { newScenario: AcaanScenario };
+  payload: AdvancePayload;
   type: "TIMEOUT";
 }
 
@@ -26,10 +30,10 @@ interface AcaanResetAction {
 }
 
 export type GameAction =
-  | { type: "CORRECT_ANSWER"; payload: { newScenario: AcaanScenario } }
+  | { type: "CORRECT_ANSWER"; payload: AdvancePayload }
   | { type: "WRONG_ANSWER" }
   | TimeoutAction
-  | { type: "REVEAL_ANSWER"; payload: { newScenario: AcaanScenario } }
+  | { type: "REVEAL_ANSWER"; payload: AdvancePayload }
   | { type: "TICK" }
   | { type: "RESET_TIMER"; payload: { duration: number } }
   | AcaanResetAction;

@@ -5,7 +5,11 @@ import {
   DISTANCE_OPTION_LSK,
   DISTANCE_TIMER_LSK,
 } from "../../constants";
-import { createGatedSetterMock } from "../../test-utils/mock-local-db-setter";
+import {
+  createGatedSetterMock,
+  localDbEntry,
+  mockLocalDbByKey,
+} from "../../test-utils/mock-local-db-setter";
 import type { DistanceConvention, DistanceMode } from "../../types/distance";
 import { isDistanceConvention, isDistanceMode } from "../../types/distance";
 
@@ -74,17 +78,19 @@ describe("useDistanceSettings", () => {
     currentConvention = "cyclic";
     mockSetValueSucceeds = true;
 
-    // Cast intentional: mockImplementation cannot satisfy generic useLocalDb<T> for multiple T.
-    (mockedUseLocalDb.mockImplementation as (fn: unknown) => unknown)(
-      (key: string) => {
-        if (key === DISTANCE_OPTION_LSK) {
-          return [currentMode, mockSetMode, vi.fn()];
-        }
-        if (key === DISTANCE_CONVENTION_LSK) {
-          return [currentConvention, mockSetConvention, vi.fn()];
-        }
-        throw new Error(`Unexpected useLocalDb key: ${key}`);
-      }
+    mockedUseLocalDb.mockImplementation(
+      mockLocalDbByKey({
+        [DISTANCE_CONVENTION_LSK]: localDbEntry(
+          isDistanceConvention,
+          mockSetConvention,
+          () => currentConvention
+        ),
+        [DISTANCE_OPTION_LSK]: localDbEntry(
+          isDistanceMode,
+          mockSetMode,
+          () => currentMode
+        ),
+      })
     );
 
     ({ result } = renderHook(() => useDistanceSettings()));

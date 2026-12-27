@@ -82,7 +82,7 @@ for (const {
 
   // useLocalDb ignores a bare string as corrupt, so the seed must be JSON-encoded.
   await context.addInitScript(
-    ({ key, value }: { key: string; value: string }) => {
+    ({ key, value }) => {
       localStorage.setItem(key, value);
     },
     { key: SELECTED_STACK_LSK, value: JSON.stringify("mnemonica") }

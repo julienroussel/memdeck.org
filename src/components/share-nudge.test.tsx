@@ -2,6 +2,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "../test-utils";
+import type { UseLocalDbSetOptions } from "../utils/localstorage";
 import { ShareNudge } from "./share-nudge";
 
 const mockGetGlobalStats = vi.fn();
@@ -13,12 +14,12 @@ vi.mock("../hooks/use-all-time-stats", () => ({
 }));
 
 const mockSetDismissed = vi.fn(
-  (_value: unknown, opts?: { onSuccess?: () => void }) => {
+  (_value: unknown, opts?: UseLocalDbSetOptions) => {
     opts?.onSuccess?.();
   }
 );
 vi.mock("../utils/localstorage", () => ({
-  useLocalDb: vi.fn((_key, defaultValue: boolean) => [
+  useLocalDb: vi.fn((_key: string, defaultValue: boolean) => [
     defaultValue,
     mockSetDismissed,
     vi.fn(),

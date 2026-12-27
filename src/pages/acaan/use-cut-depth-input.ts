@@ -24,7 +24,9 @@ export const useCutDepthInput = (
   maxCutDepth: number;
   handleCutDepthChange: (value: string | number) => void;
   handleCheckAnswer: () => void;
-  handleKeyDown: (event: React.KeyboardEvent) => void;
+  handleKeyDown: (
+    event: Pick<React.KeyboardEvent, "key" | "preventDefault">
+  ) => void;
 } => {
   const [draft, setDraft] = useState<CutDepthDraft>({ scenario, value: "" });
   const cutDepth = draft.scenario === scenario ? draft.value : "";
@@ -48,7 +50,7 @@ export const useCutDepthInput = (
   }, [cutDepth, scenario, submitAnswer]);
 
   const handleKeyDown = useCallback(
-    (event: React.KeyboardEvent) => {
+    (event: Pick<React.KeyboardEvent, "key" | "preventDefault">) => {
       if (event.key === "Enter" && cutDepth !== "") {
         event.preventDefault();
         handleCheckAnswer();

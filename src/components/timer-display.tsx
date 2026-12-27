@@ -1,13 +1,14 @@
 import { Center, Group, Progress, Space, Text } from "@mantine/core";
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
+import type { TimerColor } from "../utils/timer";
 import { calculateTimerProgress, getTimerColor } from "../utils/timer";
 
 const TIMER_MAX_WIDTH = 300;
 
 // Darker text shades for the urgent states: the default yellow-6/red-6 fail
 // WCAG 1.4.3 contrast on a light background exactly when time is short.
-const TIMER_TEXT_COLORS: Record<string, string> = {
+const TIMER_TEXT_COLORS: Partial<Record<TimerColor, string>> = {
   red: "light-dark(var(--mantine-color-red-9), var(--mantine-color-red-4))",
   // No Mantine yellow shade reaches 4.5:1 on white (yellow-9 is ~3:1), so the
   // light side uses a custom dark amber (#996300 ≈ 4.9:1 on white).

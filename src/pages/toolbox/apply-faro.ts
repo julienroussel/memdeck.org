@@ -2,7 +2,9 @@ import { DECK_SIZE } from "../../constants";
 import type { PlayingCard } from "../../types/playingcard";
 import type { Stack } from "../../types/stacks";
 
-export type FaroType = "in" | "out";
+export const FARO_TYPES = ["in", "out"] as const;
+
+export type FaroType = (typeof FARO_TYPES)[number];
 
 const HALF = DECK_SIZE / 2;
 

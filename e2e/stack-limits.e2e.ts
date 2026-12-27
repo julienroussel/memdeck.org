@@ -4,12 +4,9 @@ import { test } from "./fixtures/test-setup";
 
 declare global {
   interface Window {
-    __capturedStackLimitsChanges?: Array<{
-      start: number;
-      end: number;
-      rangeSize: number;
-      stackName: string;
-    }>;
+    __capturedStackLimitsChanges?: Parameters<
+      typeof eventBus.emit.STACK_LIMITS_CHANGED
+    >[0][];
     __memdeckEventBus?: typeof eventBus;
   }
 }
