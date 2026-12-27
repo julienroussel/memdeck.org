@@ -1406,7 +1406,7 @@ describe("useSession hook", () => {
     });
   });
 
-  describe("flush effect — language-change isolation (M7)", () => {
+  describe("flush effect — language-change isolation", () => {
     it("does not re-finalize a completed session on a language change re-render", () => {
       const { result, rerender } = renderHook(() =>
         useSession({ mode: "flashcard", stackKey: "mnemonica" })

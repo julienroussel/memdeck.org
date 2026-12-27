@@ -490,8 +490,8 @@ describe("finalizeSession", () => {
   });
 
   it.each([
-    { failingCall: 1, label: "nextHistory" },
-    { failingCall: 2, label: "nextAllTimeStats" },
+    { failingCall: 1, label: "nextAllTimeStats" },
+    { failingCall: 2, label: "nextHistory" },
     { failingCall: 3, label: "prevHistory" },
   ])(
     "returns { ok: false, reason: 'serialize-failed' } when JSON.stringify throws on call $failingCall ($label)",

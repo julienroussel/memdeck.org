@@ -478,7 +478,9 @@ describe("useDistanceGame reset on prop change", () => {
           expect(v).toBeGreaterThanOrEqual(1);
         }
       }
-      rerender({ convention: "cyclic" });
+      act(() => {
+        result.current.revealAnswer();
+      });
     }
 
     rerender({ convention: "signed" });
