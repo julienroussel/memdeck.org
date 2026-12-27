@@ -4,12 +4,12 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "../../test-utils";
-import type { PlayingCard } from "../../types/playingcard";
 import type { PlayingCardPosition } from "../../types/stacks";
 import { createDeckPosition } from "../../types/stacks";
 import { FourOfClubs, ThreeOfClubs } from "../../types/suits/clubs";
 import { TwoOfHearts } from "../../types/suits/hearts";
 import { AceOfSpades, FiveOfSpades } from "../../types/suits/spades";
+import { cardItems, numberItems } from "../../types/typeguards";
 import { FlashcardActiveRound } from "./flashcard-active-round";
 
 const promptCard: PlayingCardPosition = {
@@ -17,15 +17,15 @@ const promptCard: PlayingCardPosition = {
   index: createDeckPosition(1),
 };
 
-const numberChoices: { type: "numbers"; data: number[] } = {
-  data: [1, 2, 3, 4, 5],
-  type: "numbers",
-};
+const numberChoices = numberItems([1, 2, 3, 4, 5]);
 
-const cardChoices: { type: "cards"; data: PlayingCard[] } = {
-  data: [TwoOfHearts, ThreeOfClubs, AceOfSpades, FiveOfSpades, FourOfClubs],
-  type: "cards",
-};
+const cardChoices = cardItems([
+  TwoOfHearts,
+  ThreeOfClubs,
+  AceOfSpades,
+  FiveOfSpades,
+  FourOfClubs,
+]);
 
 // Grid.Col needs a Mantine Grid ancestor.
 const renderInGrid = (ui: ReactNode) => render(<Grid>{ui}</Grid>);

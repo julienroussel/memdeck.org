@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 import { STACK_LIMITS_LSK } from "../src/constants";
+import type { StackLimitsRecord } from "../src/types/stack-limits";
 import {
   CORRECT_ANSWERS_PATTERN,
   INCORRECT_ANSWERS_PATTERN,
@@ -147,7 +148,9 @@ test.describe("Distance Number Training", () => {
       },
       [
         STACK_LIMITS_LSK,
-        JSON.stringify({ mnemonica: { end: 5, start: 1 } }),
+        JSON.stringify({
+          mnemonica: { end: 5, start: 1 },
+        } satisfies StackLimitsRecord),
       ] as const
     );
 

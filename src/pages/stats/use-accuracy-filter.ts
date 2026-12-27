@@ -8,7 +8,9 @@ import { includes } from "../../utils/includes";
 
 type Filter = "all" | TrainingMode;
 
-type FlashcardSubFilter = "all" | "position" | "neighbor";
+const FLASHCARD_SUB_FILTERS = ["all", "position", "neighbor"] as const;
+
+type FlashcardSubFilter = (typeof FLASHCARD_SUB_FILTERS)[number];
 
 type SpotCheckSubFilter = "all" | SpotCheckMode;
 
@@ -17,15 +19,14 @@ export const isFilter = (value: string): value is Filter =>
 
 export const isFlashcardSubFilter = (
   value: string
-): value is FlashcardSubFilter =>
-  value === "all" || value === "position" || value === "neighbor";
+): value is FlashcardSubFilter => includes(FLASHCARD_SUB_FILTERS, value);
 
 const isSpotCheckSubFilter = (value: string): value is SpotCheckSubFilter =>
   value === "all" || isSpotCheckMode(value);
 
 interface UseAccuracyFilterResult {
   filter: Filter;
-  filteredHistory: SessionRecord[];
+  filteredHistory: readonly SessionRecord[];
   filterOptions: Array<{ label: string; value: Filter }>;
   flashcardSubFilter: FlashcardSubFilter;
   flashcardSubFilterOptions: Array<{
@@ -43,7 +44,7 @@ interface UseAccuracyFilterResult {
 }
 
 export const useAccuracyFilter = (
-  history: SessionRecord[]
+  history: readonly SessionRecord[]
 ): UseAccuracyFilterResult => {
   const { t } = useTranslation();
   const [filter, setFilter] = useState<Filter>("all");

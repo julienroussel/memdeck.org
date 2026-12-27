@@ -34,6 +34,9 @@ const isISODateString = (v: unknown): v is string => {
 };
 const VALID_TRAINING_MODES: ReadonlySet<string> = new Set(TRAINING_MODES);
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null;
+
 const isOptionalStackLimits = (value: object): boolean => {
   if (!("stackLimits" in value) || value.stackLimits === undefined) {
     return true;
@@ -81,7 +84,7 @@ const isSessionConfig = (value: unknown): value is SessionConfig => {
 };
 
 export const isSessionRecord = (value: unknown): value is SessionRecord => {
-  if (typeof value !== "object" || value === null) {
+  if (!isRecord(value)) {
     return false;
   }
   if (
@@ -128,9 +131,7 @@ export const isSessionRecord = (value: unknown): value is SessionRecord => {
   if (!isOptionalTimed(value)) {
     return false;
   }
-  // `as` justified: system boundary, validated structurally above; TS cannot
-  // widen `object` to the string-indexable record the per-mode checks index.
-  return validatePerModeFields(value as Record<string, unknown>);
+  return validatePerModeFields(value, value.mode);
 };
 
 // Fields of other modes: a record carrying one is corrupt, not just
@@ -165,8 +166,11 @@ const hasNoForeignModeFields = (
     (key) => !hasOwn(value, key) || value[key] === undefined
   );
 
-const validatePerModeFields = (value: Record<string, unknown>): boolean => {
-  switch (value.mode) {
+const validatePerModeFields = (
+  value: Record<string, unknown>,
+  mode: TrainingMode
+): boolean => {
+  switch (mode) {
     case "flashcard":
       return (
         isOptionalEnumField(value, "flashcardMode", isFlashcardMode) &&
@@ -197,8 +201,10 @@ const validatePerModeFields = (value: Record<string, unknown>): boolean => {
         ) &&
         hasNoForeignModeFields(value, "distance")
       );
-    default:
+    default: {
+      mode satisfies never;
       return false;
+    }
   }
 };
 
@@ -227,13 +233,10 @@ export const isStatsKey = (key: string): key is StatsKey => {
 };
 
 export const isAllTimeStats = (value: unknown): value is AllTimeStats => {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+  if (!isRecord(value) || Array.isArray(value)) {
     return false;
   }
-  // `as` justified: system boundary, validated below; `Object.entries` needs a
-  // `Record<string, unknown>` and `value` is only `object`.
-  const record = value as Record<string, unknown>;
-  return Object.entries(record).every(([key, entry]) => {
+  return Object.entries(value).every(([key, entry]) => {
     if (!isStatsKey(key)) {
       return false;
     }

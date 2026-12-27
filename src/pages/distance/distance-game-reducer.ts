@@ -23,20 +23,30 @@ import {
   pickRandomOffset,
 } from "../../utils/distance";
 
+interface NumberChoices {
+  data: number[];
+  kind: "numbers";
+}
+
+interface CardChoices {
+  data: PlayingCardPosition[];
+  kind: "cards";
+}
+
 export type PlayableDistanceRound =
   | {
       display: "compute";
       expectedDistance: number;
       offset: null;
       answerCard: PlayingCardPosition;
-      choices: { kind: "numbers"; data: number[] };
+      choices: NumberChoices;
     }
   | {
       display: "apply";
       expectedDistance: null;
       offset: number;
       answerCard: PlayingCardPosition;
-      choices: { kind: "cards"; data: PlayingCardPosition[] };
+      choices: CardChoices;
     };
 
 export type DistanceRound =
@@ -68,14 +78,14 @@ type AdvanceRound =
       newExpectedDistance: number;
       newOffset: null;
       newAnswerCard: PlayingCardPosition;
-      newChoices: { kind: "numbers"; data: number[] };
+      newChoices: NumberChoices;
     }
   | {
       newDisplay: "apply";
       newExpectedDistance: null;
       newOffset: number;
       newAnswerCard: PlayingCardPosition;
-      newChoices: { kind: "cards"; data: PlayingCardPosition[] };
+      newChoices: CardChoices;
     }
   | { newDisplay: "range-too-small" };
 
@@ -110,7 +120,7 @@ export const generateComputePrompt = (
 ): {
   card: PlayingCardPosition;
   answerCard: PlayingCardPosition;
-  choices: { kind: "numbers"; data: number[] };
+  choices: NumberChoices;
   distance: number;
 } => {
   const promptCard = getRandomPlayingCard(stackOrder, limits);
@@ -144,7 +154,7 @@ export const generateApplyPrompt = (
 ): {
   card: PlayingCardPosition;
   answerCard: PlayingCardPosition;
-  choices: { kind: "cards"; data: PlayingCardPosition[] };
+  choices: CardChoices;
   offset: number;
 } => {
   const promptCard = getRandomPlayingCard(stackOrder, limits);

@@ -40,10 +40,8 @@ export const isStackLimitsRecord = (
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     return false;
   }
-  // System boundary: validated structurally below; Object.entries() needs a
-  // Record<string, unknown> and `value` is only `object`.
-  const record = value as Record<string, unknown>;
-  return Object.entries(record).every(([key, entry]) => {
+  const entries: [string, unknown][] = Object.entries(value);
+  return entries.every(([key, entry]) => {
     if (!VALID_STACK_KEYS.has(key)) {
       return false;
     }

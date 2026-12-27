@@ -100,7 +100,7 @@ const ExplorationRow = ({ item, used, onTry }: ExplorationRowProps) => {
 };
 
 interface StatsExplorationProps {
-  history: SessionRecord[];
+  readonly history: readonly SessionRecord[];
 }
 
 export const StatsExploration = ({ history }: StatsExplorationProps) => {

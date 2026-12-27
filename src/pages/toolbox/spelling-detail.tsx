@@ -23,7 +23,7 @@ interface SpellingStep {
 
 export const buildSpellingSteps = (
   cardName: string,
-  stackOrder: Stack
+  stackOrder: readonly PlayingCard[]
 ): SpellingStep[] => {
   const letters = cardName.split("").filter((ch) => ch !== " ");
   return letters.map((letter, i) => ({

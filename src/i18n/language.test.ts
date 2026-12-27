@@ -10,13 +10,13 @@ import {
 import fr from "./locales/fr.json";
 import { SUPPORTED_LANGUAGES } from "./supported-languages";
 
-vi.mock("i18next", () => ({
-  default: {
-    addResourceBundle: vi.fn(),
-    changeLanguage: vi.fn(),
-    hasResourceBundle: vi.fn(),
-  },
+const mockI18n = vi.hoisted(() => ({
+  addResourceBundle: vi.fn(),
+  changeLanguage: vi.fn(),
+  hasResourceBundle: vi.fn(),
 }));
+
+vi.mock("i18next", () => ({ default: mockI18n }));
 
 const { storage, mockLocalStorage } = createMockLocalStorage();
 const { storage: sessionStore, mockLocalStorage: mockSessionStorage } =
@@ -158,16 +158,7 @@ describe("isSupportedLanguage", () => {
 });
 
 describe("changeLanguage", () => {
-  let mockI18n: {
-    hasResourceBundle: ReturnType<typeof vi.fn>;
-    addResourceBundle: ReturnType<typeof vi.fn>;
-    changeLanguage: ReturnType<typeof vi.fn>;
-  };
-
-  beforeEach(async () => {
-    const i18nModule = await import("i18next");
-    // System boundary: vi.mock replaces the real module with mock fns at runtime
-    mockI18n = i18nModule.default as unknown as typeof mockI18n;
+  beforeEach(() => {
     mockI18n.hasResourceBundle.mockClear();
     mockI18n.addResourceBundle.mockClear();
     mockI18n.changeLanguage.mockClear();

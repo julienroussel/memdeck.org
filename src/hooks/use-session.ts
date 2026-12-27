@@ -42,7 +42,10 @@ import {
   deriveActiveSession,
   meetsMinimumSaveThreshold,
 } from "../utils/session-phase";
-import { reportDroppedSessionSaveFailure } from "../utils/session-save-failure";
+import {
+  isUnrecoverableSaveFailure,
+  reportDroppedSessionSaveFailure,
+} from "../utils/session-save-failure";
 import type { SessionScope } from "../utils/session-scope";
 import { getScopeSize, hasScope, withScope } from "../utils/session-scope";
 import { useSessionAutoSave } from "./use-session-auto-save";
@@ -283,8 +286,7 @@ export const useSession = (options: UseSessionOptions): UseSessionResult => {
     //    after clearing space, unless `onFailure` is "end".
     // The toast reports the loss, so this session's hide breadcrumb goes, or
     // the next mount would report it again.
-    const isUnrecoverable =
-      result.reason === "corrupt" || result.reason === "corrupt-prior-state";
+    const isUnrecoverable = isUnrecoverableSaveFailure(result.reason);
     if (isUnrecoverable || pending.onFailure === "end") {
       finalizedIdsRef.current.add(session.id);
       reportDroppedSessionSaveFailure(
@@ -373,28 +375,37 @@ export const useSession = (options: UseSessionOptions): UseSessionResult => {
       };
 
       let session: ActiveSession;
-      if (mode === "flashcard") {
-        session = {
-          ...baseSession,
-          flashcardMode: flashcardMode ?? "bothmodes",
-          focusPositions: scopeRef.current.focusPositions,
-          mode: "flashcard" as const,
-        };
-      } else if (mode === "spotcheck") {
-        session = {
-          ...baseSession,
-          mode: "spotcheck" as const,
-          spotCheckMode: spotCheckMode ?? "missing",
-        };
-      } else if (mode === "distance") {
-        session = {
-          ...baseSession,
-          distanceConvention: distanceConvention ?? "cyclic",
-          distanceMode: distanceMode ?? "both",
-          mode: "distance" as const,
-        };
-      } else {
-        session = { ...baseSession, mode: "acaan" as const };
+      switch (mode) {
+        case "flashcard":
+          session = {
+            ...baseSession,
+            flashcardMode: flashcardMode ?? "bothmodes",
+            focusPositions: scopeRef.current.focusPositions,
+            mode: "flashcard",
+          };
+          break;
+        case "spotcheck":
+          session = {
+            ...baseSession,
+            mode: "spotcheck",
+            spotCheckMode: spotCheckMode ?? "missing",
+          };
+          break;
+        case "distance":
+          session = {
+            ...baseSession,
+            distanceConvention: distanceConvention ?? "cyclic",
+            distanceMode: distanceMode ?? "both",
+            mode: "distance",
+          };
+          break;
+        case "acaan":
+          session = { ...baseSession, mode: "acaan" };
+          break;
+        default: {
+          const _exhaustive: never = mode;
+          throw new Error(`Unknown training mode: ${_exhaustive}`);
+        }
       }
       setStatus({ phase: "active", session });
       eventBus.emit.SESSION_STARTED({

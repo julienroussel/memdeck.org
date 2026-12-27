@@ -55,7 +55,7 @@ const ALL_WHOLE_MODES_SEED: Seed = {
 // The init script re-runs on every navigation but leaves FEATURE_DISCOVERY_LSK
 // untouched, so accept/dismiss writes survive a reload.
 async function seedDiscoveryState(page: Page, seed: Seed) {
-  await page.addInitScript((data: Seed) => {
+  await page.addInitScript((data) => {
     localStorage.setItem("memdeck-app-stack", JSON.stringify("mnemonica"));
     localStorage.setItem(
       "memdeck-app-session-history",

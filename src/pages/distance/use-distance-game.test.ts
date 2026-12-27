@@ -1,5 +1,5 @@
 import { act, renderHook } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DistanceConvention } from "../../types/distance";
 import { DEFAULT_STACK_LIMITS } from "../../types/stack-limits";
 import type { Stack } from "../../types/stacks";
@@ -15,45 +15,23 @@ vi.mock("@mantine/notifications", () => ({
   notifications: { show: vi.fn() },
 }));
 
-vi.mock("../../hooks/use-game-timer", () => {
-  interface TimerOpts {
-    createTimeoutAction?: () => unknown;
-    dispatch?: (action: unknown) => void;
-    onTimeout?: () => void;
-  }
-  let capturedOpts: TimerOpts | undefined;
-  return {
-    __getCapturedOnTimeout: () => capturedOpts?.onTimeout,
-    __resetCapturedOnTimeout: () => {
-      capturedOpts = undefined;
-    },
-    __triggerTimeout: () => {
-      // Mirrors the real hook's order: side effects then dispatch.
-      capturedOpts?.onTimeout?.();
-      const action = capturedOpts?.createTimeoutAction?.();
-      if (action !== undefined && capturedOpts?.dispatch) {
-        capturedOpts.dispatch(action);
-      }
-    },
-    timerReducerCases: {
-      RESET_TIMER: (
-        state: { timeRemaining: number; timerDuration: number },
-        duration: number
-      ) => ({
-        ...state,
-        timeRemaining: duration,
-        timerDuration: duration,
-      }),
-      TICK: (state: { timeRemaining: number }) => ({
-        ...state,
-        timeRemaining: Math.max(0, state.timeRemaining - 1),
-      }),
-    },
-    useGameTimer: vi.fn((opts: TimerOpts) => {
-      capturedOpts = opts;
+vi.mock("../../hooks/use-game-timer", () => ({
+  timerReducerCases: {
+    RESET_TIMER: (
+      state: { timeRemaining: number; timerDuration: number },
+      duration: number
+    ) => ({
+      ...state,
+      timeRemaining: duration,
+      timerDuration: duration,
     }),
-  };
-});
+    TICK: (state: { timeRemaining: number }) => ({
+      ...state,
+      timeRemaining: Math.max(0, state.timeRemaining - 1),
+    }),
+  },
+  useGameTimer: vi.fn(),
+}));
 
 vi.mock("../../services/event-bus", () => ({
   eventBus: {
@@ -63,14 +41,6 @@ vi.mock("../../services/event-bus", () => ({
 
 const testStack = stacks.mnemonica.order;
 const stackName = stacks.mnemonica.name;
-
-beforeEach(async () => {
-  const timerModule = await import("../../hooks/use-game-timer");
-  // The vi.mock factory adds this test-only export; the real module's type lacks it.
-  (
-    timerModule as unknown as { __resetCapturedOnTimeout: () => void }
-  ).__resetCapturedOnTimeout();
-});
 
 afterEach(() => {
   vi.clearAllMocks();
@@ -383,13 +353,9 @@ describe("useDistanceGame timeout flow", () => {
   it("fires the timeout notification + event + onAnswer callback", async () => {
     const { notifications } = vi.mocked(await import("@mantine/notifications"));
     const { eventBus } = vi.mocked(await import("../../services/event-bus"));
-    const timerModule = vi.mocked(await import("../../hooks/use-game-timer"));
-    // The vi.mock factory adds this test-only export; the real module's type lacks it.
-    const getCapturedOnTimeout = (
-      timerModule as unknown as {
-        __getCapturedOnTimeout: () => (() => void) | undefined;
-      }
-    ).__getCapturedOnTimeout;
+    const { useGameTimer } = vi.mocked(
+      await import("../../hooks/use-game-timer")
+    );
 
     const onAnswer = vi.fn();
     renderHook(() =>
@@ -404,7 +370,7 @@ describe("useDistanceGame timeout flow", () => {
       )
     );
 
-    const onTimeout = getCapturedOnTimeout();
+    const onTimeout = useGameTimer.mock.lastCall?.[0].onTimeout;
     expect(onTimeout).toBeDefined();
     onTimeout?.();
 
@@ -422,11 +388,15 @@ describe("useDistanceGame timeout flow", () => {
   });
 
   it("dispatches the timeout action: fails increments and the card advances", async () => {
-    const timerModule = vi.mocked(await import("../../hooks/use-game-timer"));
-    // The vi.mock factory adds this test-only export; the real module's type lacks it.
-    const triggerTimeout = (
-      timerModule as unknown as { __triggerTimeout: () => void }
-    ).__triggerTimeout;
+    const { useGameTimer } = vi.mocked(
+      await import("../../hooks/use-game-timer")
+    );
+    // Mirrors the real hook's order: side effects then dispatch.
+    const triggerTimeout = () => {
+      const options = useGameTimer.mock.lastCall?.[0];
+      options?.onTimeout?.();
+      options?.dispatch(options.createTimeoutAction());
+    };
 
     const { result } = renderHook(() =>
       useDistanceGame(

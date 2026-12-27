@@ -1,4 +1,10 @@
 import { expect } from "@playwright/test";
+import type {
+  AllTimeStats,
+  AllTimeStatsEntry,
+  SessionRecord,
+  TrainingMode,
+} from "../src/types/session";
 import { test } from "./fixtures/test-setup";
 
 const NO_TRAINING_DATA_YET_PATTERN = /no training data yet/iu;
@@ -21,34 +27,15 @@ const NEIGHBOR_PITCH_PATTERN = /before or after/iu;
 const STATS_URL_PATTERN = /\/stats\/?$/u;
 
 test.describe("Statistics Page", () => {
-  interface SessionSeed {
-    accuracy: number;
-    bestStreak: number;
-    config: { type: string; totalQuestions: number };
-    durationSeconds: number;
-    endedAt: string;
-    fails: number;
-    flashcardMode?: string;
-    id: string;
-    mode: string;
-    questionsCompleted: number;
-    stackKey: string;
-    startedAt: string;
-    successes: number;
-  }
-
-  interface StatsSeed {
-    globalBestStreak: number;
-    totalFails: number;
-    totalQuestions: number;
-    totalSessions: number;
-    totalSuccesses: number;
+  interface SessionSeed
+    extends Omit<Extract<SessionRecord, { mode: "flashcard" }>, "mode"> {
+    mode: TrainingMode;
   }
 
   async function seedAndNavigate(
     page: import("@playwright/test").Page,
-    sessions: SessionSeed[],
-    allTimeStats: Record<string, StatsSeed>
+    sessions: readonly SessionSeed[],
+    allTimeStats: AllTimeStats
   ) {
     await page.goto("/");
     await page.evaluate(
@@ -87,7 +74,9 @@ test.describe("Statistics Page", () => {
     };
   }
 
-  function makeStats(overrides?: Partial<StatsSeed>): StatsSeed {
+  function makeStats(
+    overrides?: Partial<AllTimeStatsEntry>
+  ): AllTimeStatsEntry {
     return {
       globalBestStreak: 5,
       totalFails: 2,

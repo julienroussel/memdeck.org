@@ -3,7 +3,10 @@ import i18next from "i18next";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { analytics } from "../services/analytics";
 import { clearLastSaveFailedBreadcrumbForSession } from "./session-breadcrumbs";
-import { reportDroppedSessionSaveFailure } from "./session-save-failure";
+import {
+  isUnrecoverableSaveFailure,
+  reportDroppedSessionSaveFailure,
+} from "./session-save-failure";
 
 vi.mock("@mantine/notifications", () => ({
   notifications: { show: vi.fn() },
@@ -16,6 +19,17 @@ vi.mock("../services/analytics", () => ({
 vi.mock("./session-breadcrumbs", () => ({
   clearLastSaveFailedBreadcrumbForSession: vi.fn(),
 }));
+
+describe("isUnrecoverableSaveFailure", () => {
+  it.each([
+    ["corrupt", true],
+    ["corrupt-prior-state", true],
+    ["serialize-failed", false],
+    ["write-failed", false],
+  ] as const)("classes %s as unrecoverable: %s", (reason, expected) => {
+    expect(isUnrecoverableSaveFailure(reason)).toBe(expected);
+  });
+});
 
 describe("reportDroppedSessionSaveFailure", () => {
   beforeEach(() => {

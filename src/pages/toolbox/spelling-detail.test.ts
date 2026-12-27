@@ -55,8 +55,7 @@ describe("buildSpellingSteps", () => {
   });
 
   it("returns undefined cards when card name has more letters than stack length", () => {
-    // Deliberately invalid input: a 2-card array cannot satisfy the 52-card Stack type.
-    const tinyStack = [stack[0], stack[1]] as unknown as typeof stack;
+    const tinyStack = stack.slice(0, 2);
     const steps = buildSpellingSteps("ABCDE", tinyStack);
     expect(steps).toHaveLength(5);
     expect(steps[0]?.card).toBe(tinyStack[0]);

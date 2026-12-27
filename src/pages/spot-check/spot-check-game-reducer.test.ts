@@ -156,7 +156,8 @@ describe("gameReducer", () => {
     it("throws on an unhandled action type", () => {
       // Cast intentional: no off-union action can be typed as `GameAction`, and
       // the default branch needs one.
-      const bogusAction = { type: "UNKNOWN_ACTION" } as unknown as GameAction;
+      const type: string = "UNKNOWN_ACTION";
+      const bogusAction = { type } as GameAction;
 
       expect(() => gameReducer(baseState(), bogusAction)).toThrow(
         UNHANDLED_ACTION_RE
@@ -187,7 +188,7 @@ describe("generatePuzzle", () => {
   it("throws on an unknown spot check mode", () => {
     // Cast intentional: no off-union mode can be typed as `SpotCheckMode`, and
     // the default branch needs one.
-    const bogusMode = "shuffled" as unknown as SpotCheckMode;
+    const bogusMode = "shuffled" as SpotCheckMode;
 
     expect(() => generatePuzzle(sampleCards, bogusMode)).toThrow(
       UNKNOWN_SPOT_CHECK_MODE_RE

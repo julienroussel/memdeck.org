@@ -1,7 +1,11 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SPOT_CHECK_MODE_LSK } from "../../constants";
-import { createGatedSetterMock } from "../../test-utils/mock-local-db-setter";
+import {
+  createGatedSetterMock,
+  localDbEntry,
+  mockLocalDbByKey,
+} from "../../test-utils/mock-local-db-setter";
 import type { SpotCheckMode } from "../../types/spot-check";
 import { isSpotCheckMode } from "../../types/spot-check";
 
@@ -58,14 +62,14 @@ describe("useSpotCheckSettings", () => {
     currentMode = "missing";
     mockSetValueSucceeds = true;
 
-    // Cast intentional: mockImplementation cannot satisfy generic useLocalDb<T> for multiple T.
-    (mockedUseLocalDb.mockImplementation as (fn: unknown) => unknown)(
-      (key: string) => {
-        if (key === SPOT_CHECK_MODE_LSK) {
-          return [currentMode, mockSetMode, vi.fn()];
-        }
-        throw new Error(`Unexpected useLocalDb key: ${key}`);
-      }
+    mockedUseLocalDb.mockImplementation(
+      mockLocalDbByKey({
+        [SPOT_CHECK_MODE_LSK]: localDbEntry(
+          isSpotCheckMode,
+          mockSetMode,
+          () => currentMode
+        ),
+      })
     );
 
     ({ result } = renderHook(() => useSpotCheckSettings()));

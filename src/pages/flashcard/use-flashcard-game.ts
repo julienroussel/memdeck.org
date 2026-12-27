@@ -28,7 +28,24 @@ import {
 } from "./flashcard-game-reducer";
 import type { FlashcardPool } from "./flashcard-pool";
 import { isSamePool } from "./flashcard-pool";
+import type { DisplayMode } from "./utils";
 import { getRandomDisplayMode } from "./utils";
+
+const showsCard = (mode: FlashcardMode, display: DisplayMode): boolean => {
+  switch (mode) {
+    case "cardonly":
+    case "neighbor":
+      return true;
+    case "bothmodes":
+      return display === "card";
+    case "numberonly":
+      return false;
+    default: {
+      const _exhaustive: never = mode;
+      return _exhaustive;
+    }
+  }
+};
 
 interface UseFlashcardGameOptions {
   onAnswer?: (outcome: AnswerOutcome) => void;
@@ -234,18 +251,15 @@ export const useFlashcardGame = (
     [stackName, generateNextRound, t]
   );
 
-  const shouldShowCard =
-    mode === "cardonly" ||
-    mode === "neighbor" ||
-    (mode === "bothmodes" && state.display === "card");
+  const shouldShowCard = showsCard(mode, state.display);
 
   const revealAnswer = useCallback(() => {
     const currentAnswerCard = answerCardRef.current;
     const isNeighbor = modeRef.current === "neighbor";
-    const currentShouldShowCard =
-      modeRef.current === "cardonly" ||
-      isNeighbor ||
-      (modeRef.current === "bothmodes" && displayRef.current === "card");
+    const currentShouldShowCard = showsCard(
+      modeRef.current,
+      displayRef.current
+    );
 
     const isCardAnswer = !currentShouldShowCard || isNeighbor;
     const revealMessage = isCardAnswer

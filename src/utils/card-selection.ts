@@ -6,7 +6,7 @@ import { getUniqueRandomCard } from "../types/stacks";
 export const generateUniqueCardChoices = (
   stack: Stack,
   limits: StackLimits,
-  initialChoices: PlayingCardPosition[] = [],
+  initialChoices: readonly PlayingCardPosition[] = [],
   totalChoices = DEFAULT_CHOICES_COUNT
 ): PlayingCardPosition[] => {
   const rangeSize = limits.end - limits.start + 1;

@@ -27,29 +27,23 @@ vi.mock("../../utils/localstorage", () => ({
   useLocalDb: (_key: string, defaultValue: string) => [defaultValue],
 }));
 
-vi.mock("../../hooks/use-game-timer", () => {
-  let capturedOnTimeout: (() => void) | undefined;
-  return {
-    __getCapturedOnTimeout: () => capturedOnTimeout,
-    timerReducerCases: {
-      RESET_TIMER: (
-        state: { timeRemaining: number; timerDuration: number },
-        duration: number
-      ) => ({
-        ...state,
-        timeRemaining: duration,
-        timerDuration: duration,
-      }),
-      TICK: (state: { timeRemaining: number }) => ({
-        ...state,
-        timeRemaining: Math.max(0, state.timeRemaining - 1),
-      }),
-    },
-    useGameTimer: vi.fn((opts: { onTimeout?: () => void }) => {
-      capturedOnTimeout = opts.onTimeout;
+vi.mock("../../hooks/use-game-timer", () => ({
+  timerReducerCases: {
+    RESET_TIMER: (
+      state: { timeRemaining: number; timerDuration: number },
+      duration: number
+    ) => ({
+      ...state,
+      timeRemaining: duration,
+      timerDuration: duration,
     }),
-  };
-});
+    TICK: (state: { timeRemaining: number }) => ({
+      ...state,
+      timeRemaining: Math.max(0, state.timeRemaining - 1),
+    }),
+  },
+  useGameTimer: vi.fn(),
+}));
 
 vi.mock("../../services/event-bus", () => ({
   eventBus: {
@@ -359,12 +353,9 @@ describe("useFlashcardGame hook", () => {
   describe("handleTimeout", () => {
     it("emits FLASHCARD_ANSWER event with correct: false on timeout", async () => {
       const { eventBus } = await import("../../services/event-bus");
-      // The vi.mock factory adds this test-only export; the real module's type lacks it.
-      const gameTimerMock = (await import(
-        "../../hooks/use-game-timer"
-      )) as typeof import("../../hooks/use-game-timer") & {
-        __getCapturedOnTimeout: () => (() => void) | undefined;
-      };
+      const { useGameTimer } = vi.mocked(
+        await import("../../hooks/use-game-timer")
+      );
 
       renderHook(() =>
         useFlashcardGame(
@@ -377,7 +368,7 @@ describe("useFlashcardGame hook", () => {
         )
       );
 
-      const onTimeout = gameTimerMock.__getCapturedOnTimeout();
+      const onTimeout = useGameTimer.mock.lastCall?.[0].onTimeout;
       expect(onTimeout).toBeDefined();
 
       if (!onTimeout) {

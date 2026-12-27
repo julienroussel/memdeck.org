@@ -35,48 +35,52 @@ export const isFlashcardMode = (value: unknown): value is FlashcardMode =>
   typeof value === "string" &&
   FLASHCARD_MODE_OPTIONS.some((opt) => opt.value === value);
 
-export type NeighborDirection = "before" | "after" | "random";
-
 export const NEIGHBOR_DIRECTION_OPTIONS = [
   { labelKey: "flashcard.neighborBefore", value: "before" },
   { labelKey: "flashcard.neighborAfter", value: "after" },
   { labelKey: "flashcard.neighborRandom", value: "random" },
 ] as const satisfies ReadonlyArray<{
-  value: NeighborDirection;
+  value: string;
   labelKey: FlashcardI18nKey;
 }>;
+
+export type NeighborDirection =
+  (typeof NEIGHBOR_DIRECTION_OPTIONS)[number]["value"];
 
 export const isNeighborDirection = (
   value: unknown
 ): value is NeighborDirection =>
-  value === "before" || value === "after" || value === "random";
-
-type PrimaryMode = "position" | "neighbor";
-
-type PositionSubMode = "cardonly" | "numberonly" | "bothmodes";
+  typeof value === "string" &&
+  NEIGHBOR_DIRECTION_OPTIONS.some((opt) => opt.value === value);
 
 export const PRIMARY_MODE_OPTIONS = [
   { labelKey: "flashcard.modePosition", value: "position" },
   { labelKey: "flashcard.modeNeighbor", value: "neighbor" },
 ] as const satisfies ReadonlyArray<{
-  value: PrimaryMode;
+  value: string;
   labelKey: FlashcardI18nKey;
 }>;
+
+type PrimaryMode = (typeof PRIMARY_MODE_OPTIONS)[number]["value"];
 
 export const POSITION_SUB_MODE_OPTIONS = [
   { labelKey: "flashcard.subModeCard", value: "cardonly" },
   { labelKey: "flashcard.subModeNumber", value: "numberonly" },
   { labelKey: "flashcard.subModeBoth", value: "bothmodes" },
 ] as const satisfies ReadonlyArray<{
-  value: PositionSubMode;
+  value: string;
   labelKey: FlashcardI18nKey;
 }>;
 
+type PositionSubMode = (typeof POSITION_SUB_MODE_OPTIONS)[number]["value"];
+
 export const isPrimaryMode = (value: unknown): value is PrimaryMode =>
-  value === "position" || value === "neighbor";
+  typeof value === "string" &&
+  PRIMARY_MODE_OPTIONS.some((opt) => opt.value === value);
 
 export const isPositionSubMode = (value: unknown): value is PositionSubMode =>
-  value === "cardonly" || value === "numberonly" || value === "bothmodes";
+  typeof value === "string" &&
+  POSITION_SUB_MODE_OPTIONS.some((opt) => opt.value === value);
 
 export const toPrimaryMode = (mode: FlashcardMode): PrimaryMode =>
   mode === "neighbor" ? "neighbor" : "position";

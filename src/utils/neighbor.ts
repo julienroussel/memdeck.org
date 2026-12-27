@@ -4,7 +4,7 @@ import type { StackLimits } from "../types/stack-limits";
 import type { PlayingCardPosition, Stack } from "../types/stacks";
 import { createDeckPosition, getCardAt } from "../types/stacks";
 
-export type ResolvedDirection = "before" | "after";
+export type ResolvedDirection = Exclude<NeighborDirection, "random">;
 
 export const resolveDirection = (
   direction: NeighborDirection

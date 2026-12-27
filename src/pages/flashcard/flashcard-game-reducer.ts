@@ -76,10 +76,15 @@ type GameAction =
   | { type: "RESET_TIMER"; payload: { duration: number } }
   | ResetGameAction;
 
+interface CardAndChoices {
+  card: PlayingCardPosition;
+  choices: PlayingCardPosition[];
+}
+
 export const generateNewCardAndChoices = (
   stackOrder: Stack,
   limits: StackLimits
-): { card: PlayingCardPosition; choices: PlayingCardPosition[] } => {
+): CardAndChoices => {
   const newCard = getRandomPlayingCard(stackOrder, limits);
   const newChoices = shuffle(
     generateUniqueCardChoices(stackOrder, limits, [newCard])
@@ -87,10 +92,8 @@ export const generateNewCardAndChoices = (
   return { card: newCard, choices: newChoices };
 };
 
-interface NeighborRound {
+interface NeighborRound extends CardAndChoices {
   answerCard: PlayingCardPosition;
-  card: PlayingCardPosition;
-  choices: PlayingCardPosition[];
   resolvedDirection: ResolvedDirection;
 }
 
@@ -152,7 +155,7 @@ const pickRandomPosition = (
 export const generateFocusCardAndChoices = (
   stackOrder: Stack,
   positions: readonly DeckPosition[]
-): { card: PlayingCardPosition; choices: PlayingCardPosition[] } => {
+): CardAndChoices => {
   const drawn = shuffle([...positions])
     .slice(0, DEFAULT_CHOICES_COUNT)
     .map((position) => toCardPosition(stackOrder, position));
@@ -183,7 +186,7 @@ export const generateFocusNeighborCardAndChoices = (
 export const generatePoolCardAndChoices = (
   stackOrder: Stack,
   pool: FlashcardPool
-): { card: PlayingCardPosition; choices: PlayingCardPosition[] } =>
+): CardAndChoices =>
   pool.kind === "focus"
     ? generateFocusCardAndChoices(stackOrder, pool.positions)
     : generateNewCardAndChoices(stackOrder, pool.limits);

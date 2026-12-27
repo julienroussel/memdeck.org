@@ -18,13 +18,19 @@ export const computeDistance = (
   if (forward === 0) {
     throw new Error("computeDistance called with same card");
   }
-  if (convention === "cyclic") {
-    return forward;
+  switch (convention) {
+    case "cyclic":
+      return forward;
+    case "signed":
+      if (forward * 2 === cycleSize) {
+        return forward;
+      }
+      return forward * 2 > cycleSize ? forward - cycleSize : forward;
+    default: {
+      const _exhaustive: never = convention;
+      return _exhaustive;
+    }
   }
-  if (forward * 2 === cycleSize) {
-    return forward;
-  }
-  return forward * 2 > cycleSize ? forward - cycleSize : forward;
 };
 
 export const applyOffset = (
@@ -43,18 +49,25 @@ export const getValidDistanceRange = (
   convention: DistanceConvention,
   cycleSize: number
 ): readonly number[] => {
-  if (convention === "cyclic") {
-    return Array.from({ length: cycleSize - 1 }, (_, i) => i + 1);
-  }
-  const min = -Math.ceil(cycleSize / 2) + 1;
-  const max = Math.floor(cycleSize / 2);
-  const result: number[] = [];
-  for (let n = min; n <= max; n += 1) {
-    if (n !== 0) {
-      result.push(n);
+  switch (convention) {
+    case "cyclic":
+      return Array.from({ length: cycleSize - 1 }, (_, i) => i + 1);
+    case "signed": {
+      const min = -Math.ceil(cycleSize / 2) + 1;
+      const max = Math.floor(cycleSize / 2);
+      const result: number[] = [];
+      for (let n = min; n <= max; n += 1) {
+        if (n !== 0) {
+          result.push(n);
+        }
+      }
+      return result;
+    }
+    default: {
+      const _exhaustive: never = convention;
+      return _exhaustive;
     }
   }
-  return result;
 };
 
 // Returns fewer than `count` when the range is too small: callers must check

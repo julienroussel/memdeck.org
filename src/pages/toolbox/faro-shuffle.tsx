@@ -12,8 +12,9 @@ import { useTranslation } from "react-i18next";
 import { CARD_ASPECT_RATIO } from "../../constants";
 import { useFormatCardName } from "../../hooks/use-format-card-name";
 import { useRequiredStack } from "../../hooks/use-selected-stack";
+import { includes } from "../../utils/includes";
 import type { FaroType } from "./apply-faro";
-import { applyFaro } from "./apply-faro";
+import { applyFaro, FARO_TYPES } from "./apply-faro";
 
 const THUMBNAIL_WIDTH = 40;
 const THUMBNAIL_HEIGHT = Math.round(THUMBNAIL_WIDTH * CARD_ASPECT_RATIO);
@@ -35,7 +36,7 @@ export const FaroShuffle = () => {
   );
 
   const handleTypeChange = (value: string) => {
-    if (value === "in" || value === "out") {
+    if (includes(FARO_TYPES, value)) {
       setFaroType(value);
     }
   };

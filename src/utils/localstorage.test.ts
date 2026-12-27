@@ -279,27 +279,29 @@ describe("getStoredValue with validate", () => {
   it("does not call validator when stored value is undefined", () => {
     storeValue(undefined);
 
-    // vi.fn cannot carry a type-predicate signature, which getStoredValue requires.
-    const validator = vi.fn(() => true) as unknown as (
-      value: unknown
-    ) => value is string;
+    const validatorSpy = vi.fn();
+    const validator = (value: unknown): value is string => {
+      validatorSpy(value);
+      return true;
+    };
 
     getStoredValue("test-key", "default", validator);
 
-    expect(validator).not.toHaveBeenCalled();
+    expect(validatorSpy).not.toHaveBeenCalled();
   });
 
   it("does not call validator when stored value is null", () => {
     storeValue(null);
 
-    // vi.fn cannot carry a type-predicate signature, which getStoredValue requires.
-    const validator = vi.fn(() => true) as unknown as (
-      value: unknown
-    ) => value is string;
+    const validatorSpy = vi.fn();
+    const validator = (value: unknown): value is string => {
+      validatorSpy(value);
+      return true;
+    };
 
     getStoredValue("test-key", "default", validator);
 
-    expect(validator).not.toHaveBeenCalled();
+    expect(validatorSpy).not.toHaveBeenCalled();
   });
 
   it("works with object validators", () => {

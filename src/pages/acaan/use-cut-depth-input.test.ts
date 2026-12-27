@@ -6,9 +6,7 @@ import type { AcaanScenario } from "../../utils/acaan-scenario";
 import { generateAcaanScenario } from "../../utils/acaan-scenario";
 import { useCutDepthInput } from "./use-cut-depth-input";
 
-// Cast intentional: only `key` and `preventDefault` are needed by the handler under test
-const createKeyboardEvent = (key: string) =>
-  ({ key, preventDefault: vi.fn() }) as unknown as React.KeyboardEvent;
+const createKeyboardEvent = (key: string) => ({ key, preventDefault: vi.fn() });
 
 const SCENARIO = generateAcaanScenario(mnemonica.order);
 

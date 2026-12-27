@@ -5,7 +5,9 @@ import type { SessionRecord, TrainingMode } from "../types/session";
 import { TRAINING_MODES } from "../types/session";
 import type { SpotCheckMode } from "../types/spot-check";
 
-export const deriveFeatureUsage = (history: SessionRecord[]): UsageFlags => {
+export const deriveFeatureUsage = (
+  history: readonly SessionRecord[]
+): UsageFlags => {
   // `Record<…>` annotations, not `satisfies`: the values must widen for mutation
   // while every union member stays a required key.
   const modes: Record<TrainingMode, boolean> = {
@@ -72,8 +74,12 @@ export const deriveFeatureUsage = (history: SessionRecord[]): UsageFlags => {
           distanceConventions[record.distanceConvention] = true;
         }
         break;
-      default:
+      case "acaan":
         break;
+      default: {
+        record satisfies never;
+        break;
+      }
     }
   }
 

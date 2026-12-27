@@ -1,12 +1,8 @@
 export const createMockLocalStorage = (): {
-  mockLocalStorage: {
-    clear: () => void;
-    getItem: (key: string) => string | null;
-    key: (index: number) => string | null;
-    readonly length: number;
-    removeItem: (key: string) => void;
-    setItem: (key: string, value: string) => void;
-  };
+  mockLocalStorage: Pick<
+    Storage,
+    "clear" | "getItem" | "key" | "length" | "removeItem" | "setItem"
+  >;
   storage: Map<string, string>;
 } => {
   const storage = new Map<string, string>();

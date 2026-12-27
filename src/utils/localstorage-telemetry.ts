@@ -37,15 +37,19 @@ export const reportLocalDbWriteFailed = (key: string, cause: unknown): void => {
 // write; reasons with no failed `setItem` stay out of that bucket. `corrupt` is
 // two failed writes (the stats, then the history rollback) sent as one event, so
 // the bucket slightly under-counts them.
+const PERSISTENCE_FAILURE_NAMES = {
+  corrupt: "LocalDbWriteFailed",
+  "corrupt-prior-state": "LocalDbPersistenceFailed",
+  "serialize-failed": "LocalDbPersistenceFailed",
+  "write-failed": "LocalDbWriteFailed",
+} as const satisfies Record<FinalizeFailureReason, string>;
+
 export const reportSessionPersistenceFailed = (
   reason: FinalizeFailureReason,
   context: string
 ): void => {
   const wrapped = new Error(`reason=${reason}`);
-  wrapped.name =
-    reason === "write-failed" || reason === "corrupt"
-      ? "LocalDbWriteFailed"
-      : "LocalDbPersistenceFailed";
+  wrapped.name = PERSISTENCE_FAILURE_NAMES[reason];
   analytics.trackError(wrapped, context);
 };
 
