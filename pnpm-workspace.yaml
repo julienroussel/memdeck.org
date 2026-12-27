@@ -1,20 +1,22 @@
-# 0 turns off pnpm v11's 24 h supply-chain release-age delay, which fails
-# same-day Dependabot bumps in CI and breaks auto-merge.
+# 0 turns off pnpm's default 24 h release-age delay, which fails same-day
+# Dependabot bumps in CI and breaks auto-merge.
 minimumReleaseAge: 0
 
 allowBuilds:
-  esbuild: false
-  # false: lefthook's postinstall runs `lefthook install -f` into the global
-  # core.hooksPath dir; `prepare` installs hooks instead (.claude/rules/git-hooks.md).
+  # false: lefthook's postinstall runs `lefthook install` against the global
+  # core.hooksPath; `prepare` installs the hooks with it hidden
+  # (.claude/rules/git-hooks.md).
   lefthook: false
 
-# GHSA-3g3m-2fjr-6pw4 (glob keeps walking after an abort, patched in 14.0.2):
-# @sentry/bundler-plugins (via @lhci/cli > lighthouse > @sentry/node) declares
-# glob ^13.0.6. Drop once it declares glob ^14.0.2 or later.
-#
 # GHSA-c475-qrg2-pj4r and GHSA-5pm8-86m8-9m6r (basic-ftp Client.list() DoS,
-# patched in 6.2.4): get-uri (via @lhci/cli > proxy-agent > pac-proxy-agent)
-# declares basic-ftp ^5.3.1. Drop once it declares basic-ftp ^6.2.4 or later.
+# patched in 6.2.1 and 6.2.4): get-uri 8.0.1 (via @lhci/cli > proxy-agent >
+# pac-proxy-agent) declares basic-ftp ^5.3.1. Drop once the tree has get-uri
+# 8.0.2 or later, which declares ^6.2.4.
 overrides:
-  "@sentry/bundler-plugins>glob": "^14.0.2"
   "get-uri>basic-ftp": "^6.2.4"
+
+# Ultracite's minor and patch bumps are auto-merged, so its agent skill would
+# change unreviewed.
+permissions:
+  ultracite:
+    skills: false

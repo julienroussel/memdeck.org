@@ -28,9 +28,10 @@ not affect hook execution afterwards. Don't strip the prefix.
 
 ## `allowBuilds: lefthook: false` is deliberate
 
-The `lefthook` npm package's own `postinstall.js` runs `lefthook install -f`. That `--force` targets
-`~/.config/git/hooks`, so it would overwrite the dispatcher symlinks with this repo's hook stubs and
-break git hooks in every repo on the machine. Setting it `false` stops pnpm running that postinstall;
+The `lefthook` npm package's own `postinstall.js` runs `lefthook install` against the global
+`core.hooksPath`. From 2.1.14 that refuses and writes nothing; up to 2.1.12 it passed `-f`,
+which overwrote the dispatcher symlinks in `~/.config/git/hooks` with this repo's hook stubs and broke
+git hooks in every repo on the machine. Setting it `false` stops pnpm running that postinstall;
 `prepare` installs the hooks instead. `false` counts as reviewed-and-blocked, so `strictDepBuilds`
 stays satisfied.
 
