@@ -27,7 +27,10 @@ const isNumberArray = (value: unknown): value is number[] =>
 const isStringArray = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((v) => typeof v === "string");
 
-type TestObj = { name: string; value: number };
+interface TestObj {
+  name: string;
+  value: number;
+}
 const isTestObj = (value: unknown): value is TestObj =>
   typeof value === "object" &&
   value !== null &&
@@ -1046,7 +1049,10 @@ describe("useLocalDb", () => {
   });
 
   describe("cross-tab corruption preserves in-memory state (issue #628)", () => {
-    type Rec = { a: number; b: number };
+    interface Rec {
+      a: number;
+      b: number;
+    }
     const isRec = (value: unknown): value is Rec =>
       typeof value === "object" &&
       value !== null &&

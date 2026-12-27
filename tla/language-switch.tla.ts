@@ -6,11 +6,11 @@
 import type { changeLanguage } from "../src/i18n/language";
 
 type Language = "de" | "fr";
-type Call = {
+interface Call {
   id: 1 | 2;
   language: Language;
   state: "loading" | "switching" | "settled";
-};
+}
 type Change = Awaited<ReturnType<typeof changeLanguage>>;
 
 let calls: readonly Call[] = [];

@@ -8,21 +8,24 @@ import type { PlayingCardPosition } from "../../types/stacks";
 import type { ResolvedDirection } from "../../utils/neighbor";
 import { FlashcardCardDisplay } from "./flashcard-card-display";
 
-type FlashcardActiveRoundProps = {
-  card: PlayingCardPosition;
+interface FlashcardActiveRoundProps {
   answerCard: PlayingCardPosition;
+  card: PlayingCardPosition;
+  cardChoices: { type: "cards"; data: PlayingCard[] };
   isNeighborMode: boolean;
+  numberChoices: { type: "numbers"; data: number[] };
+  onSubmitAnswer: (item: PlayingCard | number, index: number) => void;
   resolvedDirection: ResolvedDirection | null;
   shouldShowCard: boolean;
-  timerEnabled: boolean;
   timeRemaining: number;
   timerDuration: number;
-  numberChoices: { type: "numbers"; data: number[] };
-  cardChoices: { type: "cards"; data: PlayingCard[] };
-  onSubmitAnswer: (item: PlayingCard | number, index: number) => void;
-};
+  timerEnabled: boolean;
+}
 
-type Announcement = { id: number; text: string };
+interface Announcement {
+  id: number;
+  text: string;
+}
 
 export const FlashcardActiveRound = ({
   card,

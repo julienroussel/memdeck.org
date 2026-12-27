@@ -9,14 +9,14 @@ import {
 import type { ParseKeys } from "i18next";
 import { ROUTES } from "../../constants";
 
-type FeatureCard = {
-  titleKey: ParseKeys;
-  descKey: ParseKeys;
-  icon: typeof IconCards;
+interface FeatureCard {
   color: string;
-  to: string;
+  descKey: ParseKeys;
   fallbackTo: string;
-};
+  icon: typeof IconCards;
+  titleKey: ParseKeys;
+  to: string;
+}
 
 export const FEATURE_CARDS = [
   {

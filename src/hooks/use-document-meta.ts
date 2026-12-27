@@ -2,22 +2,22 @@ import { useEffect } from "react";
 import { useLocation } from "react-router";
 import { SITE_NAME, SITE_URL } from "../constants";
 
-type DocumentMeta = {
+interface DocumentMeta {
+  description: string;
   title: string;
-  description: string;
-};
+}
 
-type MetaValues = {
-  fullTitle: string;
-  description: string;
+interface MetaValues {
   canonicalUrl: string;
-};
+  description: string;
+  fullTitle: string;
+}
 
-type MetaEntry = {
+interface MetaEntry {
   kind: "meta" | "link";
-  selector: string;
   resolve: (values: MetaValues) => string;
-};
+  selector: string;
+}
 
 const META_ENTRIES: readonly MetaEntry[] = [
   {

@@ -22,10 +22,10 @@ import {
   toAccuracyPercent,
 } from "../../utils/session-formatting";
 
-type HomeWithStackProps = {
+interface HomeWithStackProps {
   stackKey: StackKey;
   stackName: string;
-};
+}
 
 export const HomeWithStack = ({ stackKey, stackName }: HomeWithStackProps) => {
   const { t } = useTranslation();

@@ -52,12 +52,12 @@ const applyRound = (
   offset,
 });
 
-type BaseStateOverrides = {
-  successes?: number;
+interface BaseStateOverrides {
   fails?: number;
+  successes?: number;
   timeRemaining?: number;
   timerDuration?: number;
-};
+}
 
 const baseState = (overrides: BaseStateOverrides = {}): GameState => ({
   card: cardAtPos1,

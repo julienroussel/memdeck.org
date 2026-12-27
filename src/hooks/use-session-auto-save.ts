@@ -17,18 +17,18 @@ import type {
   TrySaveCheckpointResult,
 } from "./use-session";
 
-type UseSessionAutoSaveOptions = {
-  stackKey: StackKey;
-  statusRef: RefObject<SessionPhase>;
-  setStatus: Dispatch<SetStateAction<SessionPhase>>;
-  tryFinalizeSession: (session: ActiveSession) => TryFinalizeSessionResult;
+interface UseSessionAutoSaveOptions {
+  discardSession: () => void;
   requestFinalization: (
     session: ActiveSession,
     onFailure: OnSaveFailure
   ) => void;
+  setStatus: Dispatch<SetStateAction<SessionPhase>>;
+  stackKey: StackKey;
+  statusRef: RefObject<SessionPhase>;
+  tryFinalizeSession: (session: ActiveSession) => TryFinalizeSessionResult;
   trySaveCheckpoint: (session: ActiveSession) => TrySaveCheckpointResult;
-  discardSession: () => void;
-};
+}
 
 // Nobody sees a notification on a closing or hidden page, so a failure leaves
 // the breadcrumb for the next session start to surface.

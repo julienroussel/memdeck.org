@@ -2,7 +2,9 @@
  * The gap between queueing a finished session (`requestFinalization`) and the
  * flush effect that saves it, with `startSession` landing in between.
  */
-type Saved = { id: 1 | 2 };
+interface Saved {
+  id: 1 | 2;
+}
 
 let running: 1 | 2 | null = 1;
 let pending: 1 | 2 | null = null;

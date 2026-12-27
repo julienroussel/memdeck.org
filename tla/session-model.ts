@@ -14,24 +14,31 @@ import type { ActiveSession, SessionPhase } from "../src/types/session";
 import { meetsMinimumSaveThreshold } from "../src/utils/session-phase";
 
 export type Deck = "aronson" | "mnemonica";
-export type Session = { id: number; deck: Deck; questions: number };
-type Totals = { sessions: number; questions: number };
+export interface Session {
+  deck: Deck;
+  id: number;
+  questions: number;
+}
+interface Totals {
+  questions: number;
+  sessions: number;
+}
 
-export type Model = {
-  phase: SessionPhase["phase"];
-  session: Session | null;
-  /** `finalizedIdsRef` */
-  finalized: readonly number[];
+export interface Model {
   /** `checkpointsRef`: the last checkpoint of the running session */
   checkpoint: Session | null;
-  page: "visible" | "hidden" | "bfcache";
-  selected: Deck;
-  storageFull: boolean;
+  /** `finalizedIdsRef` */
+  finalized: readonly number[];
   /** localStorage: session history */
   history: readonly Session[];
+  page: "visible" | "hidden" | "bfcache";
+  phase: SessionPhase["phase"];
+  selected: Deck;
+  session: Session | null;
   /** localStorage: all-time stats */
   stats: Readonly<Record<Deck, Totals>>;
-};
+  storageFull: boolean;
+}
 
 /** Enough for the 3-question minimum, one answer after a pause, and one spare. */
 const MAX_QUESTIONS = 5;

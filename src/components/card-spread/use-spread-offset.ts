@@ -3,23 +3,29 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 const KEYBOARD_STEP = 3;
 
-type MouseDrag = { buttons: number; nativeEvent: { movementX: number } };
+interface MouseDrag {
+  buttons: number;
+  nativeEvent: { movementX: number };
+}
 
-type TouchGesture = {
-  touches: Pick<TouchList, "length">;
+interface TouchGesture {
   nativeEvent: { touches: Iterable<Pick<Touch, "screenX">> };
-};
+  touches: Pick<TouchList, "length">;
+}
 
-type SpreadOffsetOptions = { canMove: boolean; itemCount: number };
+interface SpreadOffsetOptions {
+  canMove: boolean;
+  itemCount: number;
+}
 
-type SpreadOffset = {
-  offset: number;
+interface SpreadOffset {
   handleFocus: (event: { target: EventTarget }) => void;
   handleKeyDown: (event: Pick<KeyboardEvent, "key" | "preventDefault">) => void;
   handleMouseMove: (e: MouseDrag) => void;
   handleTouchMove: (e: TouchGesture) => void;
   handleTouchStart: (e: TouchGesture) => void;
-};
+  offset: number;
+}
 
 export const useSpreadOffset = ({
   canMove,

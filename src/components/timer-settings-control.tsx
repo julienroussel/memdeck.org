@@ -4,11 +4,11 @@ import { useTranslation } from "react-i18next";
 import type { TimerDuration, TimerSettings } from "../types/timer";
 import { isValidDuration, TIMER_DURATION_OPTIONS } from "../utils/timer";
 
-type TimerSettingsControlProps = {
-  timerSettings: TimerSettings;
-  onEnabledChange: (enabled: boolean) => void;
+interface TimerSettingsControlProps {
   onDurationChange: (duration: TimerDuration) => void;
-};
+  onEnabledChange: (enabled: boolean) => void;
+  timerSettings: TimerSettings;
+}
 
 export const TimerSettingsControl = ({
   timerSettings,

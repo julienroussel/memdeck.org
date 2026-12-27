@@ -29,20 +29,20 @@ import {
   isCorrectAnswer,
 } from "./distance-game-reducer";
 
-type UseDistanceGameOptions = {
+interface UseDistanceGameOptions {
   onAnswer?: (outcome: AnswerOutcome) => void;
-};
+}
 
-type UseDistanceGameResult = {
-  score: GameScore;
+interface UseDistanceGameResult {
   card: PlayingCardPosition;
-  round: DistanceRound;
   convention: DistanceConvention;
+  revealAnswer: () => void;
+  round: DistanceRound;
+  score: GameScore;
+  submitAnswer: (answer: DistanceAnswer) => void;
   timeRemaining: number;
   timerDuration: number;
-  submitAnswer: (answer: DistanceAnswer) => void;
-  revealAnswer: () => void;
-};
+}
 
 export const useDistanceGame = (
   stackOrder: Stack,

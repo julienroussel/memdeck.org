@@ -19,12 +19,12 @@ import {
   reportLocalDbCorruption,
 } from "../utils/localstorage-telemetry";
 
-type UseStackLimitsResult = {
-  limits: StackLimits;
-  setLimits: (limits: StackLimits) => void;
-  rangeSize: number;
+interface UseStackLimitsResult {
   isFullDeck: boolean;
-};
+  limits: StackLimits;
+  rangeSize: number;
+  setLimits: (limits: StackLimits) => void;
+}
 
 // A corrupt blob reads as the default `{}`, so a write would merge into it and
 // erase every other stack's range: writes stay locked instead.

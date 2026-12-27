@@ -2,15 +2,15 @@ import { Box } from "@mantine/core";
 import type { MouseEvent, ReactNode } from "react";
 import { cssVarCounterStyle } from "../../utils/style";
 
-type SpreadItemProps = {
-  kind: "card" | "number";
-  index: number;
-  size: number;
-  label: string;
-  hasCursor: boolean;
-  onClick: ((event: MouseEvent<HTMLButtonElement>) => void) | undefined;
+interface SpreadItemProps {
   children: ReactNode;
-};
+  hasCursor: boolean;
+  index: number;
+  kind: "card" | "number";
+  label: string;
+  onClick: ((event: MouseEvent<HTMLButtonElement>) => void) | undefined;
+  size: number;
+}
 
 // One component for both kinds keeps the element type per position, so DOM
 // nodes are reused across card/number switches. Display-only items render as

@@ -2,9 +2,9 @@ import { ActionIcon, Affix } from "@mantine/core";
 import { IconBulb } from "@tabler/icons-react";
 import { useTranslation } from "react-i18next";
 
-type RevealButtonProps = {
+interface RevealButtonProps {
   onReveal: () => void;
-};
+}
 
 export const RevealButton = ({ onReveal }: RevealButtonProps) => {
   const { t } = useTranslation();

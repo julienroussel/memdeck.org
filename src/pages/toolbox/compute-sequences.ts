@@ -3,16 +3,16 @@ import type { PlayingCard } from "../../types/playingcard";
 import type { DeckPosition, Stack } from "../../types/stacks";
 import { createDeckPosition, getCardAt } from "../../types/stacks";
 
-type SequenceEntry = {
-  position: DeckPosition;
+interface SequenceEntry {
   card: PlayingCard;
-};
+  position: DeckPosition;
+}
 
-type SequenceResult = {
+interface SequenceResult {
   cycleCount: number;
   cycleLength: number;
   cycles: SequenceEntry[][];
-};
+}
 
 const gcd = (a: number, b: number): number => {
   let x = Math.abs(a);

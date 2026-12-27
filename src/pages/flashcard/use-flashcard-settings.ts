@@ -16,15 +16,15 @@ import {
   reportLocalDbCorruption,
 } from "../../utils/localstorage-telemetry";
 
-type UseFlashcardSettingsResult = {
+interface UseFlashcardSettingsResult {
+  handleDirectionChange: (value: NeighborDirection) => void;
+  handleModeChange: (value: FlashcardMode) => void;
+  handleTimerEnabledChange: (enabled: boolean) => void;
   mode: FlashcardMode;
   neighborDirection: NeighborDirection;
-  timerSettings: TimerSettings;
   setTimerDuration: (duration: TimerDuration) => void;
-  handleModeChange: (value: FlashcardMode) => void;
-  handleDirectionChange: (value: NeighborDirection) => void;
-  handleTimerEnabledChange: (enabled: boolean) => void;
-};
+  timerSettings: TimerSettings;
+}
 
 export const useFlashcardSettings = (): UseFlashcardSettingsResult => {
   const [mode, setMode] = useLocalDb<FlashcardMode>(

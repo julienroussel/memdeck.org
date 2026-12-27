@@ -2,11 +2,11 @@ import type { MantineColor } from "@mantine/core";
 import { ThemeIcon, Title } from "@mantine/core";
 import type { ReactNode } from "react";
 
-type SectionHeadingProps = {
-  icon: ReactNode;
+interface SectionHeadingProps {
   color: MantineColor;
+  icon: ReactNode;
   title: string;
-};
+}
 
 export const SectionHeading = ({ icon, color, title }: SectionHeadingProps) => (
   <Title order={2}>

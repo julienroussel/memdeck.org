@@ -12,12 +12,12 @@ import {
 export const isStackKey = (key: string): key is StackKey =>
   Object.hasOwn(stacks, key);
 
-type RequiredStackResult = {
-  stackKey: StackKey;
+interface RequiredStackResult {
   stack: StackValue;
-  stackOrder: StackValue["order"];
+  stackKey: StackKey;
   stackName: StackValue["name"];
-};
+  stackOrder: StackValue["order"];
+}
 
 type SelectedStackResult =
   | (RequiredStackResult & {

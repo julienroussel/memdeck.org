@@ -17,9 +17,9 @@ import { MODE_LABELS } from "./stats-i18n";
 
 export const PAGE_SIZE = 20;
 
-type StatsHistoryProps = {
+interface StatsHistoryProps {
   history: SessionRecord[];
-};
+}
 
 export const formatDate = (iso: string, lang: SupportedLanguage): string => {
   const date = new Date(iso);

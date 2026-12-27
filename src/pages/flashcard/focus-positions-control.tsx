@@ -10,10 +10,10 @@ import {
   parseFocusPositions,
 } from "../../utils/focus-positions";
 
-type FocusPositionsControlProps = {
-  positions: readonly DeckPosition[];
+interface FocusPositionsControlProps {
   onChange: (positions: readonly DeckPosition[]) => void;
-};
+  positions: readonly DeckPosition[];
+}
 
 const formatError = (
   t: ReturnType<typeof useTranslation>["t"],

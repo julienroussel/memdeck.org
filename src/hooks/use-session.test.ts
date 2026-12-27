@@ -143,16 +143,16 @@ const actualBreadcrumbs = await vi.importActual<
   typeof import("../utils/session-breadcrumbs")
 >("../utils/session-breadcrumbs");
 
-type SessionRenderProps = {
+interface SessionRenderProps {
   mode?: "flashcard" | "acaan";
   stackKey?: StackKey;
   stackLimits?: StackLimits;
-};
+}
 
-type DistanceRenderProps = {
-  distanceMode?: DistanceMode;
+interface DistanceRenderProps {
   distanceConvention?: DistanceConvention;
-};
+  distanceMode?: DistanceMode;
+}
 
 describe("useSession hook", () => {
   let uuidCounter: number;

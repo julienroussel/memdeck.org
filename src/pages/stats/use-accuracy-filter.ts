@@ -23,24 +23,24 @@ export const isFlashcardSubFilter = (
 const isSpotCheckSubFilter = (value: string): value is SpotCheckSubFilter =>
   value === "all" || isSpotCheckMode(value);
 
-type UseAccuracyFilterResult = {
+interface UseAccuracyFilterResult {
   filter: Filter;
-  flashcardSubFilter: FlashcardSubFilter;
-  spotCheckSubFilter: SpotCheckSubFilter;
+  filteredHistory: SessionRecord[];
   filterOptions: Array<{ label: string; value: Filter }>;
+  flashcardSubFilter: FlashcardSubFilter;
   flashcardSubFilterOptions: Array<{
     label: string;
     value: FlashcardSubFilter;
   }>;
+  handleFilterChange: (value: string) => void;
+  handleFlashcardSubFilterChange: (value: string) => void;
+  handleSpotCheckSubFilterChange: (value: string) => void;
+  spotCheckSubFilter: SpotCheckSubFilter;
   spotCheckSubFilterOptions: Array<{
     label: string;
     value: SpotCheckSubFilter;
   }>;
-  handleFilterChange: (value: string) => void;
-  handleFlashcardSubFilterChange: (value: string) => void;
-  handleSpotCheckSubFilterChange: (value: string) => void;
-  filteredHistory: SessionRecord[];
-};
+}
 
 export const useAccuracyFilter = (
   history: SessionRecord[]

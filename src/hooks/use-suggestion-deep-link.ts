@@ -19,11 +19,11 @@ export const tryHandler =
     return false;
   };
 
-type UseSuggestionDeepLinkOptions = {
+interface UseSuggestionDeepLinkOptions {
+  onTimed?: () => void;
   /** One per preselectable axis; the first match wins, so value sets must be disjoint. */
   tryHandlers?: readonly TryHandler[];
-  onTimed?: () => void;
-};
+}
 
 const TRY_PARAM = "try";
 const TIMED_PARAM = "timed";

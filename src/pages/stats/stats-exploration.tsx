@@ -36,11 +36,11 @@ const LIST_RESET = {
   paddingInlineStart: 0,
 } as const;
 
-type ExplorationRowProps = {
+interface ExplorationRowProps {
   item: FeatureSuggestion;
-  used: boolean;
   onTry: (id: string) => void;
-};
+  used: boolean;
+}
 
 const ExplorationRow = ({ item, used, onTry }: ExplorationRowProps) => {
   const { t } = useTranslation();
@@ -99,9 +99,9 @@ const ExplorationRow = ({ item, used, onTry }: ExplorationRowProps) => {
   );
 };
 
-type StatsExplorationProps = {
+interface StatsExplorationProps {
   history: SessionRecord[];
-};
+}
 
 export const StatsExploration = ({ history }: StatsExplorationProps) => {
   const { t } = useTranslation();

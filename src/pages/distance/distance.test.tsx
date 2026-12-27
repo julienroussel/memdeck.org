@@ -5,10 +5,10 @@ import { makeSummary } from "../../test-utils/session-factories";
 import type { SessionPhase } from "../../types/session";
 import { createDeckPosition, stacks } from "../../types/stacks";
 
-type CapturedTimerOpts = {
-  timerSettings: { enabled: boolean; duration: number };
+interface CapturedTimerOpts {
   timeRemaining: number;
-};
+  timerSettings: { enabled: boolean; duration: number };
+}
 let capturedTimerCalls: CapturedTimerOpts[] = [];
 let mockPhase: "idle" | "summary" = "idle";
 
@@ -77,12 +77,12 @@ const validLimits = {
   start: createDeckPosition(1),
 };
 
-type StackLimitsResult = {
-  limits: typeof tooSmallLimits;
-  setLimits: ReturnType<typeof vi.fn>;
-  rangeSize: number;
+interface StackLimitsResult {
   isFullDeck: boolean;
-};
+  limits: typeof tooSmallLimits;
+  rangeSize: number;
+  setLimits: ReturnType<typeof vi.fn>;
+}
 
 const mockUseStackLimits = vi.fn<() => StackLimitsResult>();
 

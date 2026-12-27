@@ -3,7 +3,7 @@ export const VALID_DURATIONS = [5, 10, 15, 30] as const;
 
 export type TimerDuration = (typeof VALID_DURATIONS)[number];
 
-export type TimerSettings = {
-  enabled: boolean;
+export interface TimerSettings {
   duration: TimerDuration;
-};
+  enabled: boolean;
+}

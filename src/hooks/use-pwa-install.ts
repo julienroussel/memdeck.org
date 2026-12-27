@@ -34,11 +34,11 @@ const isNumber = (value: unknown): value is number =>
 const isBoolean = (value: unknown): value is boolean =>
   typeof value === "boolean";
 
-type UsePwaInstallResult = {
+interface UsePwaInstallResult {
+  dismiss: () => void;
   eligible: boolean;
   install: () => boolean;
-  dismiss: () => void;
-};
+}
 
 export const usePwaInstall = (): UsePwaInstallResult => {
   const runningAsPwa = isPwa();

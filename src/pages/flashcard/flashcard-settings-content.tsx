@@ -6,17 +6,17 @@ import type { TimerDuration, TimerSettings } from "../../types/timer";
 import { FlashcardModeSelector } from "./flashcard-mode-selector";
 import { FocusPositionsControl } from "./focus-positions-control";
 
-type FlashcardSettingsContentProps = {
+interface FlashcardSettingsContentProps {
   focusPositions: readonly DeckPosition[];
   mode: FlashcardMode;
   neighborDirection: NeighborDirection;
   onDirectionChange: (direction: NeighborDirection) => void;
+  onDurationChange: (duration: TimerDuration) => void;
   onFocusPositionsChange: (positions: readonly DeckPosition[]) => void;
   onModeChange: (mode: FlashcardMode) => void;
-  onDurationChange: (duration: TimerDuration) => void;
   onTimerEnabledChange: (enabled: boolean) => void;
   timerSettings: TimerSettings;
-};
+}
 
 export const FlashcardSettingsContent = ({
   focusPositions,

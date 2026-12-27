@@ -13,11 +13,11 @@ import { formatDuration, toAccuracyPercent } from "../utils/session-formatting";
 import { SessionSummarySuggestion } from "./session-summary-suggestion";
 import { StatDisplay } from "./stat-display";
 
-type SessionSummaryModalProps = {
-  summary: SessionSummary;
-  onNewSession: () => void;
+interface SessionSummaryModalProps {
   onDismiss: () => void;
-};
+  onNewSession: () => void;
+  summary: SessionSummary;
+}
 
 export const SessionSummaryModal = ({
   summary,

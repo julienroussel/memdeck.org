@@ -16,11 +16,11 @@ vi.mock("@mantine/notifications", () => ({
 }));
 
 vi.mock("../../hooks/use-game-timer", () => {
-  type TimerOpts = {
-    onTimeout?: () => void;
-    dispatch?: (action: unknown) => void;
+  interface TimerOpts {
     createTimeoutAction?: () => unknown;
-  };
+    dispatch?: (action: unknown) => void;
+    onTimeout?: () => void;
+  }
   let capturedOpts: TimerOpts | undefined;
   return {
     __getCapturedOnTimeout: () => capturedOpts?.onTimeout,
@@ -530,7 +530,10 @@ describe("useDistanceGame reset on prop change", () => {
   });
 
   it("resets when stack changes (score zeroes out, card drawn from new stack)", () => {
-    type Props = { stack: Stack; name: string };
+    interface Props {
+      name: string;
+      stack: Stack;
+    }
     const initialProps: Props = { name: stackName, stack: testStack };
     const { result, rerender } = renderHook(
       ({ stack, name }: Props) =>

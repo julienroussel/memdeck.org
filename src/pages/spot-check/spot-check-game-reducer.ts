@@ -7,17 +7,17 @@ import type { Stack } from "../../types/stacks";
 import type { PuzzleState } from "./utils";
 import { moveCard, removeSingleCard, swapTwoCards } from "./utils";
 
-export type GameState = {
-  successes: number;
+export interface GameState {
   fails: number;
   puzzleState: PuzzleState;
+  successes: number;
   timeRemaining: number;
   timerDuration: number;
-};
+}
 
-export type AdvancePayload = {
+export interface AdvancePayload {
   newPuzzle: PuzzleState;
-};
+}
 
 export type GameAction =
   | { type: "CORRECT_ANSWER"; payload: AdvancePayload }

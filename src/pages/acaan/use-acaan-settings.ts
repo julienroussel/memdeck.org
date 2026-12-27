@@ -4,11 +4,11 @@ import { useTimerSettings } from "../../hooks/use-timer-settings";
 import { analytics } from "../../services/analytics";
 import type { TimerDuration, TimerSettings } from "../../types/timer";
 
-type UseAcaanSettingsResult = {
-  timerSettings: TimerSettings;
-  setTimerDuration: (duration: TimerDuration) => void;
+interface UseAcaanSettingsResult {
   handleTimerEnabledChange: (enabled: boolean) => void;
-};
+  setTimerDuration: (duration: TimerDuration) => void;
+  timerSettings: TimerSettings;
+}
 
 export const useAcaanSettings = (): UseAcaanSettingsResult => {
   const { timerSettings, setTimerEnabled, setTimerDuration } = useTimerSettings(

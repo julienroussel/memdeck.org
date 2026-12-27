@@ -8,13 +8,13 @@ import {
 } from "../../types/spot-check";
 import type { TimerDuration, TimerSettings } from "../../types/timer";
 
-type SpotCheckSettingsContentProps = {
+interface SpotCheckSettingsContentProps {
   mode: SpotCheckMode;
-  onModeChange: (mode: SpotCheckMode) => void;
   onDurationChange: (duration: TimerDuration) => void;
+  onModeChange: (mode: SpotCheckMode) => void;
   onTimerEnabledChange: (enabled: boolean) => void;
   timerSettings: TimerSettings;
-};
+}
 
 export const SpotCheckSettingsContent = ({
   mode,

@@ -13,9 +13,6 @@
   },
   "linter": {
     "rules": {
-      "style": {
-        "useConsistentTypeDefinitions": "off"
-      },
       "suspicious": {
         // KEEP OFF: it narrows a reassigned `let` captured by a closure to
         // `false` (`throwOnNext` in localstorage.test.ts). Re-check when

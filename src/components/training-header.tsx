@@ -21,18 +21,18 @@ import { SessionStartControls } from "./session-start-controls";
 // Caps both dropdowns to the viewport, so their content wraps on narrow phones.
 const DROPDOWN_MAX_WIDTH = "calc(100vw - 2rem)";
 
-type TrainingHeaderProps = {
-  title: ReactNode;
-  subtitle?: ReactNode;
-  settingsTooltip: string;
+interface TrainingHeaderProps {
+  activeSession: ActiveSession | null;
+  onStartSession: (config: SessionConfig) => void;
+  onStopSession: () => void;
+  rangeSize?: number;
+  score: GameScore;
   sessionTooltip: string;
   settingsContent: ReactNode;
-  score: GameScore;
-  activeSession: ActiveSession | null;
-  onStopSession: () => void;
-  onStartSession: (config: SessionConfig) => void;
-  rangeSize?: number;
-};
+  settingsTooltip: string;
+  subtitle?: ReactNode;
+  title: ReactNode;
+}
 
 export const TrainingHeader = ({
   title,

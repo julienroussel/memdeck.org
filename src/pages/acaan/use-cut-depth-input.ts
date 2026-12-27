@@ -7,7 +7,10 @@ const MAX_CUT_DEPTH = DECK_SIZE - 1;
 const isValidCutDepth = (value: number): boolean =>
   Number.isInteger(value) && value >= 0 && value <= MAX_CUT_DEPTH;
 
-type CutDepthDraft = { scenario: AcaanScenario; value: number | "" };
+interface CutDepthDraft {
+  scenario: AcaanScenario;
+  value: number | "";
+}
 
 /**
  * @param scenario - A fresh object per round: input typed for an earlier one is

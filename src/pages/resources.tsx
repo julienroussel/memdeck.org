@@ -22,12 +22,12 @@ type ResourceI18nKey =
 
 type CommonI18nKey = `common.${keyof (typeof en)["common"] & string}`;
 
-type Resource = {
-  title: string;
+interface Resource {
   author: string;
   descriptionKey: ResourceI18nKey;
   link: string;
-};
+  title: string;
+}
 
 type PrimaryResource = Resource & {
   category: "book" | "pdf";
@@ -141,13 +141,13 @@ const itemListSchema = {
     position: index + 1,
   })),
   name: "Memorized Deck Resources",
-};
+} as const;
 
 const breadcrumbSchema = buildBreadcrumbSchema("Resources", ROUTES.resources);
 
-type ResourceCardProps = {
+interface ResourceCardProps {
   resource: PrimaryResource;
-};
+}
 
 const ResourceCard = ({ resource }: ResourceCardProps) => {
   const { t } = useTranslation();
@@ -178,9 +178,9 @@ const ResourceCard = ({ resource }: ResourceCardProps) => {
   );
 };
 
-type ResourceListItemProps = {
+interface ResourceListItemProps {
   resource: Resource;
-};
+}
 
 const ResourceListItem = ({ resource }: ResourceListItemProps) => {
   const { t } = useTranslation();

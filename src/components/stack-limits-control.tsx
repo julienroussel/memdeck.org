@@ -5,10 +5,10 @@ import { DECK_SIZE, MIN_FLASHCARD_RANGE, RANGE_PRESETS } from "../constants";
 import type { StackLimits } from "../types/stack-limits";
 import { createDeckPosition } from "../types/stacks";
 
-type StackLimitsControlProps = {
+interface StackLimitsControlProps {
   limits: StackLimits;
   onLimitsChange: (limits: StackLimits) => void;
-};
+}
 
 export const StackLimitsControl = ({
   limits,

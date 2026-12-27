@@ -2,10 +2,10 @@ import { useEffect, useRef } from "react";
 import type { AppRoute } from "../constants";
 import { SITE_URL } from "../constants";
 
-type JsonLdData = Record<string, unknown> & {
-  "@context": string;
-  "@type": string;
-};
+interface JsonLdData {
+  readonly "@context": "https://schema.org";
+  readonly "@type": string;
+}
 
 // Rendered inside #root so scripts/prerender.ts captures it. The serialised
 // JSON is the effect dependency, so callers need not memoise `data`.
@@ -35,7 +35,7 @@ export const JsonLd = ({ data }: { data: JsonLdData }) => {
   return <div hidden ref={ref} />;
 };
 
-type BreadcrumbSchema = {
+interface BreadcrumbSchema {
   readonly "@context": "https://schema.org";
   readonly "@type": "BreadcrumbList";
   readonly itemListElement: readonly [
@@ -52,7 +52,7 @@ type BreadcrumbSchema = {
       readonly position: 2;
     },
   ];
-};
+}
 
 export const buildBreadcrumbSchema = (
   name: string,

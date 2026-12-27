@@ -7,7 +7,7 @@ const testData = {
   "@context": "https://schema.org",
   "@type": "WebPage",
   name: "Test Page",
-};
+} as const;
 
 describe("JsonLd", () => {
   it("renders a script tag with JSON-LD content", () => {
@@ -39,7 +39,7 @@ describe("JsonLd", () => {
       "@context": "https://schema.org",
       "@type": "WebPage",
       name: "Updated Page",
-    };
+    } as const;
 
     const { container, rerender } = render(<JsonLd data={testData} />);
 

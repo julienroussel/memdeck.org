@@ -53,7 +53,7 @@ const howToSchema = {
       text: "Review your accuracy trends and session history on the Stats page to monitor improvement over time.",
     },
   ],
-};
+} as const;
 
 const breadcrumbSchema = buildBreadcrumbSchema("Guide", ROUTES.guide);
 

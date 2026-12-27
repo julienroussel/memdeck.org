@@ -1,11 +1,11 @@
 import type { PlayingCard } from "./playingcard";
 
-type BaseCardSpreadProps = {
+interface BaseCardSpreadProps {
   canMove?: boolean;
-  height?: string;
   degree?: number;
   hasCursor?: boolean;
-};
+  height?: string;
+}
 
 export type CardSpreadCardsProps = BaseCardSpreadProps & {
   items: { type: "cards"; data: PlayingCard[] };

@@ -14,10 +14,10 @@ const STRIPPED_ACAAN_URL = /\/acaan\/$/u;
 const STRIPPED_DISTANCE_URL = /\/distance\/$/u;
 const SESSION_HISTORY_KEY = "memdeck-app-session-history";
 
-type Seed = {
+interface Seed {
   sessions: Record<string, unknown>[];
   totalSessions: number;
-};
+}
 
 function session(
   id: string,

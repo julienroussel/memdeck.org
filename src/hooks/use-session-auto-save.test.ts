@@ -39,17 +39,17 @@ vi.mock("@mantine/notifications", () => ({
   },
 }));
 
-type HarnessProps = {
-  stackKey: StackKey;
+interface HarnessProps {
+  discardSession?: () => void;
   initialPhase: SessionPhase;
-  tryFinalizeSession: (session: ActiveSession) => TryFinalizeSessionResult;
   requestFinalization?: (
     session: ActiveSession,
     onFailure: OnSaveFailure
   ) => void;
+  stackKey: StackKey;
+  tryFinalizeSession: (session: ActiveSession) => TryFinalizeSessionResult;
   trySaveCheckpoint?: (session: ActiveSession) => TrySaveCheckpointResult;
-  discardSession?: () => void;
-};
+}
 
 // Module-level so the default keeps one identity across renders: the listener
 // effect depends on it, and a fresh mock per render would re-run its cleanup.

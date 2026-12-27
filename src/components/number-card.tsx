@@ -4,12 +4,12 @@ import { memo } from "react";
 import { useTranslation } from "react-i18next";
 import { BLANK_CARD_IMAGE, CARD_ASPECT_RATIO } from "../constants";
 
-type NumberCardProps = {
-  number: number;
-  width?: number;
+interface NumberCardProps {
   fontSize?: number;
+  number: number;
   style?: CSSProperties;
-};
+  width?: number;
+}
 
 export const NumberCard = memo(
   ({ number, width = 100, fontSize = 35, style }: NumberCardProps) => {

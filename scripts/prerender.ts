@@ -18,11 +18,11 @@ const ERROR_FALLBACK_HEADINGS = ["Something went wrong", "Application Error"];
 // lookaheads on it find an attribute in any position (index.html puts `content`/`href` first).
 const TAG_ATTRS = /(?:[^>"']|"[^"]*"|'[^']*')*/u.source;
 
-type HtmlPatch = {
+interface HtmlPatch {
   label: string;
   pattern: RegExp;
   replace: (match: string) => string;
-};
+}
 
 const attributePatch = (
   tagName: string,

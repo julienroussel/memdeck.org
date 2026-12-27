@@ -1,10 +1,10 @@
 import type { PlayingCard } from "../../types/playingcard";
 import type { Stack } from "../../types/stacks";
 
-type StackEntry = {
-  position: number;
+interface StackEntry {
   card: PlayingCard;
-};
+  position: number;
+}
 
 export const filterStack = (
   stackOrder: Stack,

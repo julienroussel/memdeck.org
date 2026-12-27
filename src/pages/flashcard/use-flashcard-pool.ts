@@ -16,15 +16,15 @@ import { getPoolSize } from "./flashcard-pool";
 
 const NO_FOCUS: readonly DeckPosition[] = [];
 
-type UseFlashcardPoolResult = {
+interface UseFlashcardPoolResult {
+  focusPositions: readonly DeckPosition[];
   pool: FlashcardPool;
   poolSize: number;
-  focusPositions: readonly DeckPosition[];
-  /** An empty list clears it. */
-  setFocusPositions: (positions: readonly DeckPosition[]) => void;
   /** Spread into `useSession`'s options. */
   sessionScope: SessionScope;
-};
+  /** An empty list clears it. */
+  setFocusPositions: (positions: readonly DeckPosition[]) => void;
+}
 
 /**
  * One key per stack, so a corrupt list falls back to no focus without touching

@@ -50,13 +50,16 @@ import { useSessionRecording } from "./use-session-recording";
 
 export type { SessionPhase } from "../types/session";
 
-type UseSessionOptionsBase = {
-  stackKey: StackKey;
+interface UseSessionOptionsBase {
   autoStart?: boolean;
+  stackKey: StackKey;
   timed?: boolean;
-};
+}
 
-type RangeOption = { stackLimits?: StackLimits; focusPositions?: undefined };
+interface RangeOption {
+  focusPositions?: undefined;
+  stackLimits?: StackLimits;
+}
 
 type UseSessionOptions =
   // Flashcard takes the stack range or, while one is set, its focus list.
@@ -86,15 +89,15 @@ const toScope = (
 ): SessionScope =>
   focusPositions?.length ? { focusPositions } : { stackLimits };
 
-type UseSessionResult = {
-  status: SessionPhase;
-  startSession: (config: SessionConfig) => void;
+interface UseSessionResult {
+  activeSession: ActiveSession | null;
+  dismissSummary: () => void;
   handleAnswer: (outcome: AnswerOutcome) => void;
   startNewSession: () => void;
-  activeSession: ActiveSession | null;
+  startSession: (config: SessionConfig) => void;
+  status: SessionPhase;
   stopSession: () => void;
-  dismissSummary: () => void;
-};
+}
 
 export type TryFinalizeSessionResult =
   | { status: "finalized"; summary: SessionSummary }
@@ -107,7 +110,10 @@ export type TryFinalizeSessionResult =
  */
 export type OnSaveFailure = "stay-active" | "end";
 
-type PendingFinalization = { session: ActiveSession; onFailure: OnSaveFailure };
+interface PendingFinalization {
+  onFailure: OnSaveFailure;
+  session: ActiveSession;
+}
 
 export type TrySaveCheckpointResult =
   | { status: "saved" }

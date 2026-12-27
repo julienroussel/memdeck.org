@@ -14,10 +14,10 @@ const TIMER_TEXT_COLORS: Record<string, string> = {
   yellow: "light-dark(#996300, var(--mantine-color-yellow-4))",
 };
 
-type TimerDisplayProps = {
+interface TimerDisplayProps {
   timeRemaining: number;
   timerDuration: number;
-};
+}
 
 export const TimerDisplay = memo(
   ({ timerDuration, timeRemaining }: TimerDisplayProps) => {

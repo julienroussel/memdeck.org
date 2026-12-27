@@ -1,4 +1,4 @@
-export type GameScore = {
-  successes: number;
+export interface GameScore {
   fails: number;
-};
+  successes: number;
+}

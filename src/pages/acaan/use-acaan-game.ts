@@ -18,18 +18,18 @@ import {
   getCurrentCutDepth,
 } from "./acaan-game-reducer";
 
-type UseAcaanGameOptions = {
+interface UseAcaanGameOptions {
   onAnswer?: (outcome: AnswerOutcome) => void;
-};
+}
 
-type UseAcaanGameResult = {
+interface UseAcaanGameResult {
+  revealAnswer: () => void;
   scenario: AcaanScenario;
   score: GameScore;
+  submitAnswer: (userAnswer: number) => void;
   timeRemaining: number;
   timerDuration: number;
-  submitAnswer: (userAnswer: number) => void;
-  revealAnswer: () => void;
-};
+}
 
 export const useAcaanGame = (
   stackOrder: Stack,

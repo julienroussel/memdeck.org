@@ -509,7 +509,10 @@ describe("useSpotCheckGame", () => {
 
   describe("when stack changes", () => {
     it("resets score and rebuilds puzzle from the new stack", () => {
-      type Props = { stack: Stack; name: string };
+      interface Props {
+        name: string;
+        stack: Stack;
+      }
       const initialProps: Props = { name: testStackName, stack: testStack };
       const { result, rerender } = renderHook(
         ({ stack, name }: Props) =>

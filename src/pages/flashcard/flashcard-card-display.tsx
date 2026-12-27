@@ -22,12 +22,12 @@ const CARD_HIDDEN_STYLE: CSSProperties = {
   visibility: "hidden",
 };
 
-type FlashcardCardDisplayProps = {
+interface FlashcardCardDisplayProps {
   card: PlayingCardPosition;
-  shouldShowCard: boolean;
   isNeighborMode: boolean;
   resolvedDirection: ResolvedDirection | null;
-};
+  shouldShowCard: boolean;
+}
 
 export const FlashcardCardDisplay = ({
   card,

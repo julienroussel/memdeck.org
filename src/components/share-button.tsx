@@ -5,9 +5,9 @@ import { useTranslation } from "react-i18next";
 import { analytics } from "../services/analytics";
 import { notifyShareResult, shareMemDeck } from "../utils/share";
 
-type ShareButtonProps = {
+interface ShareButtonProps {
   variant?: "icon" | "default";
-};
+}
 
 export const ShareButton = ({ variant = "icon" }: ShareButtonProps) => {
   const { t } = useTranslation();

@@ -4,7 +4,10 @@ import { createDeckPosition, stacks } from "./stacks";
 
 const VALID_STACK_KEYS: ReadonlySet<string> = new Set(Object.keys(stacks));
 
-export type StackLimits = { start: DeckPosition; end: DeckPosition };
+export interface StackLimits {
+  end: DeckPosition;
+  start: DeckPosition;
+}
 
 export type StackLimitsRecord = Partial<
   Record<StackKey, { start: number; end: number }>

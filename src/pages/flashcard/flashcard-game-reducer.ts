@@ -30,36 +30,36 @@ type InitialStateConfig = BaseResetGameAction & {
     | { flashcardMode?: Exclude<FlashcardMode, "neighbor"> }
   );
 
-type ResetGameAction = {
-  type: "RESET_GAME";
+interface ResetGameAction {
   payload: InitialStateConfig;
-};
+  type: "RESET_GAME";
+}
 
-export type GameState = {
-  successes: number;
-  fails: number;
-  card: PlayingCardPosition;
+export interface GameState {
   /** Same as `card` except in neighbor mode. */
   answerCard: PlayingCardPosition;
+  card: PlayingCardPosition;
   choices: PlayingCardPosition[];
   display: DisplayMode;
+  fails: number;
   resolvedDirection: ResolvedDirection | null;
+  successes: number;
   timeRemaining: number;
   timerDuration: number;
-};
+}
 
-export type AdvancePayload = {
-  newCard: PlayingCardPosition;
+export interface AdvancePayload {
   newAnswerCard: PlayingCardPosition;
+  newCard: PlayingCardPosition;
   newChoices: PlayingCardPosition[];
   newDisplay: DisplayMode;
   newResolvedDirection: ResolvedDirection | null;
-};
+}
 
-type TimeoutAction = {
-  type: "TIMEOUT";
+interface TimeoutAction {
   payload: AdvancePayload;
-};
+  type: "TIMEOUT";
+}
 
 type GameAction =
   | {
@@ -87,12 +87,12 @@ export const generateNewCardAndChoices = (
   return { card: newCard, choices: newChoices };
 };
 
-type NeighborRound = {
-  card: PlayingCardPosition;
+interface NeighborRound {
   answerCard: PlayingCardPosition;
+  card: PlayingCardPosition;
   choices: PlayingCardPosition[];
   resolvedDirection: ResolvedDirection;
-};
+}
 
 const buildNeighborRound = (
   stackOrder: Stack,

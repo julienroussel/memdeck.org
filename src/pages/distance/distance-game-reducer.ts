@@ -45,22 +45,22 @@ export type DistanceRound =
 export type DistanceAnswer =
   { kind: "compute"; value: number } | { kind: "apply"; value: PlayingCard };
 
-type GameStateBase = {
-  successes: number;
-  fails: number;
+interface GameStateBase {
   card: PlayingCardPosition;
   /** Convention frozen for the current round (settings change applies next round). */
   convention: DistanceConvention;
+  fails: number;
+  successes: number;
   timeRemaining: number;
   timerDuration: number;
-};
+}
 
 export type GameState = GameStateBase & DistanceRound;
 
-type AdvancePayloadBase = {
+interface AdvancePayloadBase {
   newCard: PlayingCardPosition;
   newConvention: DistanceConvention;
-};
+}
 
 type AdvanceRound =
   | {
@@ -81,18 +81,18 @@ type AdvanceRound =
 
 export type AdvancePayload = AdvancePayloadBase & AdvanceRound;
 
-type DistanceInitialStateConfig = {
+interface DistanceInitialStateConfig {
+  convention: DistanceConvention;
+  distanceMode: DistanceMode;
+  limits: StackLimits;
   stackOrder: Stack;
   timerDuration: number;
-  distanceMode: DistanceMode;
-  convention: DistanceConvention;
-  limits: StackLimits;
-};
+}
 
-type ResetDistanceGameAction = {
-  type: "RESET_GAME";
+interface ResetDistanceGameAction {
   payload: DistanceInitialStateConfig;
-};
+  type: "RESET_GAME";
+}
 
 type GameAction =
   | { type: "CORRECT_ANSWER"; payload: AdvancePayload }

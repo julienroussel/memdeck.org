@@ -11,15 +11,15 @@ import {
 } from "../../types/distance";
 import type { TimerDuration, TimerSettings } from "../../types/timer";
 
-type DistanceSettingsContentProps = {
-  mode: DistanceMode;
+interface DistanceSettingsContentProps {
   convention: DistanceConvention;
-  timerSettings: TimerSettings;
-  onModeChange: (mode: DistanceMode) => void;
+  mode: DistanceMode;
   onConventionChange: (convention: DistanceConvention) => void;
   onDurationChange: (duration: TimerDuration) => void;
+  onModeChange: (mode: DistanceMode) => void;
   onTimerEnabledChange: (enabled: boolean) => void;
-};
+  timerSettings: TimerSettings;
+}
 
 export const DistanceSettingsContent = ({
   mode,
