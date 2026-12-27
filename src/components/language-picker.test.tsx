@@ -37,11 +37,11 @@ beforeEach(() => {
 });
 
 describe("LanguagePicker", () => {
-  it("fires analytics.trackEvent only after changeLanguage resolves", async () => {
+  it("fires analytics.trackEvent only after changeLanguage applies the pick", async () => {
     let resolvePromise: (() => void) | undefined;
     mockChangeLanguage.mockReturnValue(
-      new Promise<void>((resolve) => {
-        resolvePromise = resolve;
+      new Promise<"applied">((resolve) => {
+        resolvePromise = () => resolve("applied");
       })
     );
 
@@ -67,6 +67,30 @@ describe("LanguagePicker", () => {
       );
     });
   });
+
+  // A replaced pick resolves "superseded" whether its load succeeded or
+  // failed; language.test.ts pins both paths.
+  it.each([
+    ["a newer pick replaced it", "superseded"],
+    ["the page reloads for a stale chunk", "reloading"],
+  ])(
+    "does not track a pick or show an error when %s",
+    async (_label, change) => {
+      mockChangeLanguage.mockResolvedValue(change);
+
+      const user = userEvent.setup();
+      render(<LanguagePicker />);
+
+      await user.selectOptions(screen.getByTestId("language-picker"), "fr");
+
+      await waitFor(() => {
+        expect(mockChangeLanguage).toHaveBeenCalledWith("fr");
+      });
+      await Promise.resolve();
+      expect(mockTrackEvent).not.toHaveBeenCalled();
+      expect(mockNotificationsShow).not.toHaveBeenCalled();
+    }
+  );
 
   it("does NOT track analytics when changeLanguage rejects, and shows a red error notification", async () => {
     mockChangeLanguage.mockRejectedValue(new Error("locale load failed"));

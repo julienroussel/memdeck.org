@@ -148,8 +148,16 @@ export const isSpotCheckAnswerCorrect = (
         card === referenceCards[puzzleState.puzzle.indexB]
       );
     }
-    case "moved":
-      return card === puzzleState.puzzle.movedCard;
+    case "moved": {
+      // A card moved one place reads the same as its neighbour moved back the
+      // other way, so that neighbour, now at the old index, is right too.
+      const { movedCard, newIndex } = puzzleState.puzzle;
+      const oldIndex = referenceCards.indexOf(movedCard);
+      return (
+        card === movedCard ||
+        (Math.abs(oldIndex - newIndex) === 1 && index === oldIndex)
+      );
+    }
     default: {
       const _exhaustive: never = puzzleState;
       throw new Error(`Unknown puzzle mode: ${_exhaustive}`);

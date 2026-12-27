@@ -4,7 +4,7 @@ on:
   workflow_call:
     inputs:
       run-checks:
-        description: Run knip, lint, typecheck, tests, e2e, and Lighthouse
+        description: Run knip, lint, typecheck, TLA models, tests, e2e, and Lighthouse
         type: boolean
         default: true
       upload-pages-artifact:
@@ -38,6 +38,8 @@ jobs:
         run: pnpm run lint:e2e-no-wait
       - name: Typecheck
         run: pnpm run typecheck
+      - name: Check TLA models
+        run: pnpm run tla
       - name: Check file complexity
         run: pnpm run fta
       - name: Run unit tests with coverage

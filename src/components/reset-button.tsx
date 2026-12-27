@@ -4,6 +4,7 @@ import { IconRestore } from "@tabler/icons-react";
 import { useTranslation } from "react-i18next";
 import { ALL_TIME_STATS_LSK, SESSION_HISTORY_LSK } from "../constants";
 import { analytics } from "../services/analytics";
+import { announceAppReset } from "../utils/app-reset";
 
 const STATS_KEYS = [SESSION_HISTORY_LSK, ALL_TIME_STATS_LSK];
 
@@ -46,6 +47,9 @@ export const resetSettings = async (): Promise<void> => {
 };
 
 export const resetApp = async (): Promise<void> => {
+  // Before the clear: the reload's page-exit save would otherwise write the
+  // running session back into the emptied storage.
+  announceAppReset();
   try {
     localStorage.clear();
   } catch {

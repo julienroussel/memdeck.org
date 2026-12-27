@@ -404,6 +404,10 @@
       "title": "Last session wasn't saved",
       "message": "Your previous session couldn't be saved — your browser storage may have been full. It's been discarded."
     },
+    "resetInOtherTab": {
+      "title": "Data reset in another tab",
+      "message": "You reset everything in another tab, so this session wasn't saved."
+    },
     "stackLimitsCorrupt": {
       "title": "Stack ranges couldn't be loaded",
       "message": "Your saved per-stack range data failed validation. Range edits are disabled to avoid overwriting it. Clear browser storage for this site to start fresh — retrying won't help."

@@ -1,4 +1,4 @@
-import type { TimerDuration } from "../types/timer";
+import type { TimerDuration, TimerSettings } from "../types/timer";
 import { VALID_DURATIONS } from "../types/timer";
 import { includes } from "./includes";
 
@@ -41,3 +41,9 @@ export const TIMER_DURATION_OPTIONS: { label: string; value: string }[] =
 /** Type guard to check if a number is a valid timer duration */
 export const isValidDuration = (value: number): value is TimerDuration =>
   includes(VALID_DURATIONS, value);
+
+/** The settings a countdown runs on: stopped while `paused`, so nothing times out. */
+export const pauseTimerSettings = (
+  settings: TimerSettings,
+  paused: boolean
+): TimerSettings => (paused ? { ...settings, enabled: false } : settings);

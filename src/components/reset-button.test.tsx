@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ALL_TIME_STATS_LSK, SESSION_HISTORY_LSK } from "../constants";
 import { render } from "../test-utils";
+import { subscribeToAppReset } from "../utils/app-reset";
 import { ResetButton, resetApp, resetSettings } from "./reset-button";
 
 const getResetButton = () => screen.getByRole("button", { name: "Reset app" });
@@ -64,6 +65,19 @@ describe("ResetButton", () => {
         expect(clearMock).toHaveBeenCalled();
       });
       expect(reloadMock).toHaveBeenCalled();
+    });
+
+    it("announces the reset before clearing storage, so no page-exit save writes the session back", async () => {
+      const clearedWhenAnnounced: boolean[] = [];
+      const unsubscribe = subscribeToAppReset(() => {
+        clearedWhenAnnounced.push(clearMock.mock.calls.length > 0);
+      });
+
+      await resetApp();
+      unsubscribe();
+
+      expect(clearedWhenAnnounced).toEqual([false]);
+      expect(clearMock).toHaveBeenCalledOnce();
     });
 
     it("calls resetSettings when 'Reset settings' is clicked", async () => {

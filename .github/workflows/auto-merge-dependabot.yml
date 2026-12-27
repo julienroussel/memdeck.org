@@ -19,13 +19,17 @@ jobs:
         id: metadata
         uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v2
       - name: Approve PR
-        if: steps.metadata.outputs.update-type != 'version-update:semver-major'
+        if: >-
+          steps.metadata.outputs.update-type != 'version-update:semver-major' &&
+          !contains(fromJSON(steps.metadata.outputs.updated-dependencies-json).*.dependencyName, 'tla')
         run: gh pr review --approve "$PR_URL"
         env:
           PR_URL: ${{ github.event.pull_request.html_url }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Enable auto-merge
-        if: steps.metadata.outputs.update-type != 'version-update:semver-major'
+        if: >-
+          steps.metadata.outputs.update-type != 'version-update:semver-major' &&
+          !contains(fromJSON(steps.metadata.outputs.updated-dependencies-json).*.dependencyName, 'tla')
         # --auto waits for branch-protection required checks to pass before merging
         run: gh pr merge --auto --squash "$PR_URL"
         env:

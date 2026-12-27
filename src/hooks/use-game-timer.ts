@@ -1,5 +1,6 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import type { TimerSettings } from "../types/timer";
+import { pauseTimerSettings } from "../utils/timer";
 
 type TimerAction =
   { type: "TICK" } | { type: "RESET_TIMER"; payload: { duration: number } };
@@ -86,6 +87,20 @@ export const useGameTimer = <TTimeoutAction extends { type: string }>({
     dispatch(createTimeoutActionRef.current());
   }, [timerSettings.enabled, timeRemaining, dispatch]);
 };
+
+/**
+ * `timerSettings` with the countdown stopped while `paused`, e.g. behind the
+ * session summary. Memoized: a fresh object each render would restart the
+ * game hooks' effects keyed on it.
+ */
+export const usePausedTimerSettings = (
+  timerSettings: TimerSettings,
+  paused: boolean
+): TimerSettings =>
+  useMemo(
+    () => pauseTimerSettings(timerSettings, paused),
+    [timerSettings, paused]
+  );
 
 /**
  * Reducer cases for timer actions.

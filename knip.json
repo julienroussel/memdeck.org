@@ -1,3 +1,4 @@
 {
+  "entry": ["tla/*.tla.ts"],
   "ignoreBinaries": ["optipng"]
 }

@@ -32,10 +32,11 @@ When running the linter in this repo, ALWAYS invoke it as `rtk proxy pnpm run li
 4. `pnpm run fta` — file-complexity check; CI fails on regressions.
 5. `pnpm run test:coverage` — runs the full unit suite **and** enforces the per-directory coverage ratchets in `vitest.config.ts`. Use this in place of `pnpm run test` for DoD.
 6. `pnpm run lint:e2e-no-wait` — fails if any `waitForTimeout(` is reintroduced in `e2e/`. See `.claude/rules/pwa-and-lazy-loading.md` for the rationale.
-7. `pnpm run test:e2e` — when you changed routing, page chrome, or a user-facing flow. Otherwise skip; it's slow.
-8. `pnpm run build` — when you changed `vite.config.ts`, `scripts/**`, `index.html`, or anything under `public/`.
+7. `pnpm run tla`: model-checks every `tla/*.tla.ts` (about 20 s). If you changed code a model restates by hand, update that model in the same change; `tla/README.md` lists which.
+8. `pnpm run test:e2e` — when you changed routing, page chrome, or a user-facing flow. Otherwise skip; it's slow.
+9. `pnpm run build` — when you changed `vite.config.ts`, `scripts/**`, `index.html`, or anything under `public/`.
 
-A `/verify` slash command exists (`.claude/commands/verify.md`) that runs steps 1–6.
+A `/verify` slash command exists (`.claude/commands/verify.md`) that runs steps 1–7.
 
 ## Development Commands
 
@@ -69,6 +70,9 @@ pnpm run preview
 
 # Check file complexity
 pnpm run fta
+
+# Model-check the TLA-ts models in tla/
+pnpm run tla
 ```
 
 ## Code Architecture
@@ -101,7 +105,7 @@ All memorized decks are centralized in `src/types/stacks.ts`:
 - **Hooks**: Custom hooks in `src/hooks/` (e.g., `useSelectedStack`, `usePwaInstall`, `useDocumentMeta`)
 - **Utils**: Utility functions in `src/utils/` (e.g., `card-selection`, `card-formatting`, `format-release-date`, `localstorage`, `share`, `is-pwa`) — mostly pure, though a few modules carry deliberate side effects (telemetry, persistence, notifications), e.g. `localstorage-telemetry`, `session-persistence`, `lazy-with-reload`
 - **Data**: Typed content modules in `src/data/` (e.g., `whats-new.ts` — the curated changelog; all 7 languages enforced at compile time via `Record<SupportedLanguage, string>`)
-- **Services**: `src/services/analytics.ts` — Google Analytics 4 integration with event tracking. Only initialized when `window.location.hostname === "memdeck.org"` — local dev, preview deployments, and e2e runs are **silent** (no GA events fired). Don't treat "GA didn't log locally" as a bug. On that hostname it also waits for the visitor's consent: `AnalyticsConsent` (`src/components/analytics-consent.tsx`) shows the prompt only there, persists the choice under `ANALYTICS_CONSENT_LSK`, and calls `analytics.initialize()` only once it is `"granted"`. Every tracker is a no-op until then, so nothing is sent before consent. Tracks flashcard/spot-check/ACAAN/distance answers, session completions, share actions, web vitals, and errors
+- **Services**: `src/services/analytics.ts` — Google Analytics 4 integration with event tracking. Only initialized when `window.location.hostname === "memdeck.org"` — local dev, preview deployments, and e2e runs are **silent** (no GA events fired). Don't treat "GA didn't log locally" as a bug. On that hostname it also waits for the visitor's consent: `AnalyticsConsent` (`src/components/analytics-consent.tsx`) shows the prompt only there, persists the choice under `ANALYTICS_CONSENT_LSK`, and calls `analytics.initialize()` only once it is `"granted"`. Every tracker is a no-op until then, so nothing is sent before consent. A session that leaves into the Back/Forward cache and is never restored keeps its checkpoint in history but never sends `SESSION_COMPLETED`, so GA "Session / Completed" undercounts. Tracks flashcard/spot-check/ACAAN/distance answers, session completions, share actions, web vitals, and errors
 - **i18n**: `src/i18n/` — 7 languages (en, fr, es, de, it, nl, pt) using `react-i18next`. Locale files are lazy-loaded as separate chunks. Type-safe keys derived from the English locale
 - **State**: Primarily local component state with localStorage persistence
 
@@ -163,6 +167,7 @@ All memorized decks are centralized in `src/types/stacks.ts`:
 - **Use descriptive test names that read as specifications:** `it("returns the card at position N in the selected stack")` not `it("works correctly")`.
 - **Run `pnpm run test:coverage` before committing** so the per-directory ratchets in `vitest.config.ts` are enforced.
 - **E2E tests** live in `e2e/` and use Playwright. Use them for user journey validation.
+- **TLA-ts models** live in `tla/` and model-check the session lifecycle (Stop, hide, Back/Forward, reset, stack change), the question timer, the language switch and some card logic over every reachable state within their bounds. Several restate production code by hand, so a change there updates its model too; `tla/README.md` lists which.
 - Don't use `.only` or `.skip` in committed code.
 - **Coverage has ratchets** in `vitest.config.ts`: global thresholds plus per-glob ones for `src/components/**/use-*.ts`, `src/hooks/**/*.ts`, `src/i18n/*.ts`, `src/pages/**/*.ts`, `src/services/**/*.ts`, `src/types/*.ts` and `src/utils/**/*.ts`. Each threshold is the largest integer below measured coverage; that file holds the exact values. `pnpm run test:coverage` enforces them; raise them over time, never lower without justification.
 
@@ -189,8 +194,8 @@ This project uses **Ultracite** (a Biome preset) for formatting and linting.
 ## Configuration Files
 
 - **biome.jsonc**: Linter/formatter config. Extends `ultracite/biome/core` and `ultracite/biome/react`, then layers the project's rule overrides on top. Every override carries a comment explaining why; keep that up when adding one. `public/cards` is excluded from Biome entirely (third-party artwork, see the comment there)
-- **knip.json**: Dependency and export checker config. Ignores the `optipng` binary
-- **tsconfig.json**: Project references to `tsconfig.app.json` and `tsconfig.node.json`
+- **knip.json**: Dependency and export checker config. Ignores the `optipng` binary and treats `tla/*.tla.ts` as entry points
+- **tsconfig.json**: Project references to `tsconfig.app.json`, `tsconfig.node.json`, `tsconfig.e2e.json` and `tla/tsconfig.json`, so `pnpm run typecheck` covers the TLA-ts models
 - **vite.config.ts**: Vite config (React plugin, VitePWA with manifest, locale chunk splitting, vendor chunks). Not "minimal" — touch with care; changes here require `pnpm run build` in the Definition of Done.
 - **vitest.config.ts**: Test runner configuration with per-directory coverage thresholds
 - **playwright.config.ts**: E2E test configuration

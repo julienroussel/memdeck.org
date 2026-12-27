@@ -32,6 +32,7 @@
     "test:e2e:debug": "playwright test --debug",
     "test:e2e:headed": "playwright test --headed",
     "test:e2e:ui": "playwright test --ui",
+    "tla": "node tla/check-invariants.ts tla/*.tla.ts && for f in tla/*.tla.ts; do echo \"== $f\"; tla \"$f\" -noTE -checkTypes || exit 1; done",
     "typecheck": "tsc -b",
     "whats-new:draft": "node scripts/draft-whats-new.ts"
   },
@@ -81,6 +82,7 @@
     "postcss-preset-mantine": "1.18.0",
     "postcss-simple-vars": "7.0.1",
     "sharp": "0.35.6",
+    "tla": "0.0.32",
     "typescript": "7.1.2",
     "ultracite": "8.4.2",
     "vite": "8.4.6",

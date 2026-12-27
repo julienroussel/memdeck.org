@@ -211,14 +211,14 @@ describe("reportSessionPersistenceFailed", () => {
 
     reportSessionPersistenceFailed(
       "corrupt-prior-state",
-      "useSessionAutoSave:beforeUnload"
+      "useSessionAutoSave:pageHidden"
     );
 
     const [errArg, contextArg] = trackErrorSpy.mock.calls[0] ?? [];
     expect(errArg).toBeInstanceOf(Error);
     expect(errArg?.name).toBe("LocalDbPersistenceFailed");
     expect(errArg?.message).toBe("reason=corrupt-prior-state");
-    expect(contextArg).toBe("useSessionAutoSave:beforeUnload");
+    expect(contextArg).toBe("useSessionAutoSave:pageHidden");
   });
 });
 

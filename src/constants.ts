@@ -29,10 +29,11 @@ export const ALL_TIME_STATS_LSK = "memdeck-app-all-time-stats";
 export const MAX_SESSION_HISTORY = 500;
 
 /**
- * localStorage key for a "last save failed" breadcrumb. Set when the
- * unmount/beforeunload auto-save path fails (no UI available at that point);
+ * localStorage key for a "last save failed" breadcrumb. Set when the save on
+ * page exit or hide fails (no UI can be relied on at that point);
  * read on next session start so the user is told the prior session wasn't
- * saved. Cleared as soon as it's surfaced.
+ * saved. Cleared as soon as it's surfaced, or once that session is saved after
+ * all or a toast has reported its loss.
  */
 export const LAST_SAVE_FAILED_LSK = "memdeck-app-last-save-failed";
 

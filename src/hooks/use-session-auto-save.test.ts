@@ -10,8 +10,13 @@ import {
 } from "../test-utils/session-factories";
 import type { ActiveSession, SessionPhase } from "../types/session";
 import type { StackKey } from "../types/stacks";
-import { writeLastSaveFailedBreadcrumb } from "../utils/session-breadcrumbs";
+import { announceAppReset } from "../utils/app-reset";
+import {
+  clearLastSaveFailedBreadcrumbForSession,
+  writeLastSaveFailedBreadcrumb,
+} from "../utils/session-breadcrumbs";
 import type {
+  OnSaveFailure,
   TryFinalizeSessionResult,
   TrySaveCheckpointResult,
 } from "./use-session";
@@ -24,6 +29,7 @@ vi.mock("../services/analytics", () => ({
 }));
 
 vi.mock("../utils/session-breadcrumbs", () => ({
+  clearLastSaveFailedBreadcrumbForSession: vi.fn(),
   writeLastSaveFailedBreadcrumb: vi.fn(),
 }));
 
@@ -42,14 +48,26 @@ type HarnessProps = {
   stackKey: StackKey;
   initialPhase: SessionPhase;
   tryFinalizeSession: (session: ActiveSession) => TryFinalizeSessionResult;
-  requestFinalization?: (session: ActiveSession) => void;
+  requestFinalization?: (
+    session: ActiveSession,
+    onFailure: OnSaveFailure
+  ) => void;
   trySaveCheckpoint?: (session: ActiveSession) => TrySaveCheckpointResult;
+  discardSession?: () => void;
 };
 
 // Module-level so the default keeps one identity across renders: the listener
 // effect depends on it, and a fresh mock per render would re-run its cleanup.
 const defaultTrySaveCheckpoint =
   vi.fn<(session: ActiveSession) => TrySaveCheckpointResult>();
+const defaultDiscardSession = vi.fn<() => void>();
+
+// happy-dom ignores the `persisted` init field, so pin it on the event.
+const pageHideEvent = (persisted: boolean) => {
+  const event = new PageTransitionEvent("pagehide");
+  Object.defineProperty(event, "persisted", { value: persisted });
+  return event;
+};
 
 const useTestHarness = ({
   stackKey,
@@ -57,12 +75,14 @@ const useTestHarness = ({
   tryFinalizeSession,
   requestFinalization,
   trySaveCheckpoint,
+  discardSession,
 }: HarnessProps) => {
   const [status, setStatus] = useState<SessionPhase>(initialPhase);
   const statusRef = useRef<SessionPhase>(status);
   statusRef.current = status;
 
   useSessionAutoSave({
+    discardSession: discardSession ?? defaultDiscardSession,
     requestFinalization: requestFinalization ?? vi.fn(),
     setStatus,
     stackKey,
@@ -87,7 +107,9 @@ describe("useSessionAutoSave", () => {
     });
     vi.mocked(analytics.trackError).mockClear();
     vi.mocked(writeLastSaveFailedBreadcrumb).mockClear();
+    vi.mocked(clearLastSaveFailedBreadcrumbForSession).mockClear();
     vi.mocked(notifications.show).mockClear();
+    defaultDiscardSession.mockClear();
   });
 
   afterEach(() => {
@@ -116,10 +138,12 @@ describe("useSessionAutoSave", () => {
 
       rerender({ stackKey: "aronson" });
 
-      // Stack-change auto-save routes through requestFinalization (F2) so the
-      // flush effect can surface save failures as a Mantine notification and
-      // leave the session active for retry.
-      expect(mockRequestFinalization).toHaveBeenCalledWith(activeSession);
+      // Stack-change auto-save routes through requestFinalization so the
+      // flush effect can surface save failures as a Mantine notification.
+      expect(mockRequestFinalization).toHaveBeenCalledWith(
+        activeSession,
+        "end"
+      );
       expect(mockTryFinalizeSession).not.toHaveBeenCalled();
       // The hook itself does not transition to "summary" — the parent's flush
       // effect does that. Phase stays active here.
@@ -218,7 +242,10 @@ describe("useSessionAutoSave", () => {
 
       rerender({ stackKey: "aronson" });
 
-      expect(mockRequestFinalization).toHaveBeenCalledWith(activeSession);
+      expect(mockRequestFinalization).toHaveBeenCalledWith(
+        activeSession,
+        "end"
+      );
       // The hook does not flip phase away from active; that is the parent's
       // flush effect's job (which also handles persistence-failure rollback).
       expect(result.current.status.phase).toBe("active");
@@ -244,7 +271,10 @@ describe("useSessionAutoSave", () => {
 
       rerender({ stackKey: "aronson" });
 
-      expect(mockRequestFinalization).toHaveBeenCalledWith(activeSession);
+      expect(mockRequestFinalization).toHaveBeenCalledWith(
+        activeSession,
+        "end"
+      );
     });
 
     it("resets to idle for open session with exactly 2 questions on stack change", () => {
@@ -289,16 +319,48 @@ describe("useSessionAutoSave", () => {
 
       rerender({ stackKey: "aronson" });
 
-      expect(mockRequestFinalization).toHaveBeenCalledWith(activeSession);
+      expect(mockRequestFinalization).toHaveBeenCalledWith(
+        activeSession,
+        "end"
+      );
     });
   });
 
   // -----------------------------------------------------------------------
-  // Auto-save on beforeunload
+  // Auto-save on a pagehide that leaves the page
   // -----------------------------------------------------------------------
 
-  describe("auto-save on beforeunload", () => {
-    it("finalizes session when beforeunload fires and session meets threshold", () => {
+  describe("auto-save on a pagehide that leaves the page", () => {
+    it("does not save on beforeunload, which also fires before the page enters bfcache", () => {
+      const activeSession = makeActiveSession({ questionsCompleted: 5 });
+      const trySaveCheckpoint = vi
+        .fn<(session: ActiveSession) => TrySaveCheckpointResult>()
+        .mockReturnValue({ status: "saved" });
+
+      const { result } = renderHook(() =>
+        useTestHarness({
+          initialPhase: { phase: "active", session: activeSession },
+          stackKey: "mnemonica",
+          tryFinalizeSession: mockTryFinalizeSession,
+          trySaveCheckpoint,
+        })
+      );
+
+      act(() => {
+        window.dispatchEvent(new Event("beforeunload"));
+        window.dispatchEvent(pageHideEvent(true));
+      });
+
+      // Restored from bfcache, the session must still be open for Stop.
+      expect(mockTryFinalizeSession).not.toHaveBeenCalled();
+      expect(trySaveCheckpoint).toHaveBeenCalledOnce();
+      expect(result.current.status).toEqual({
+        phase: "active",
+        session: activeSession,
+      });
+    });
+
+    it("finalizes the session when the page is really leaving", () => {
       const activeSession = makeActiveSession({ questionsCompleted: 5 });
 
       renderHook(() =>
@@ -310,13 +372,13 @@ describe("useSessionAutoSave", () => {
       );
 
       act(() => {
-        window.dispatchEvent(new Event("beforeunload"));
+        window.dispatchEvent(pageHideEvent(false));
       });
 
       expect(mockTryFinalizeSession).toHaveBeenCalledWith(activeSession);
     });
 
-    it("does not finalize on beforeunload when session is below threshold", () => {
+    it("does not finalize on leaving when session is below threshold", () => {
       const activeSession = makeActiveSession({
         config: { type: "open" },
         questionsCompleted: 1,
@@ -331,13 +393,13 @@ describe("useSessionAutoSave", () => {
       );
 
       act(() => {
-        window.dispatchEvent(new Event("beforeunload"));
+        window.dispatchEvent(pageHideEvent(false));
       });
 
       expect(mockTryFinalizeSession).not.toHaveBeenCalled();
     });
 
-    it("does not finalize on beforeunload when phase is idle", () => {
+    it("does not finalize on leaving when phase is idle", () => {
       renderHook(() =>
         useTestHarness({
           initialPhase: { phase: "idle" },
@@ -347,13 +409,13 @@ describe("useSessionAutoSave", () => {
       );
 
       act(() => {
-        window.dispatchEvent(new Event("beforeunload"));
+        window.dispatchEvent(pageHideEvent(false));
       });
 
       expect(mockTryFinalizeSession).not.toHaveBeenCalled();
     });
 
-    it("does not finalize on beforeunload when phase is summary", () => {
+    it("does not finalize on leaving when phase is summary", () => {
       renderHook(() =>
         useTestHarness({
           initialPhase: { phase: "summary", summary: mockSummary },
@@ -363,17 +425,17 @@ describe("useSessionAutoSave", () => {
       );
 
       act(() => {
-        window.dispatchEvent(new Event("beforeunload"));
+        window.dispatchEvent(pageHideEvent(false));
       });
 
       expect(mockTryFinalizeSession).not.toHaveBeenCalled();
     });
 
-    it("finalizes the session at most once when beforeunload races a queued stack-change finalization", () => {
-      // Realistic interleaving (see F2 + F7):
+    it("finalizes the session at most once when leaving races a queued stack-change finalization", () => {
+      // Realistic interleaving:
       //   1. User changes stackKey → `requestFinalization` is queued for the
       //      parent's flush effect.
-      //   2. User closes the tab BEFORE that flush effect runs → `beforeunload`
+      //   2. User closes the tab BEFORE that flush effect runs → `pagehide`
       //      fires and the synchronous `tryFinalizeSession` path runs.
       //   3. In production, `use-session.ts`'s `finalizedIdsRef` dedupes and
       //      the second attempt returns `{ status: "duplicate" }` so the
@@ -420,15 +482,18 @@ describe("useSessionAutoSave", () => {
       // Step 1: stack change queues requestFinalization.
       rerender({ stackKey: "aronson" });
       expect(mockRequestFinalization).toHaveBeenCalledTimes(1);
-      expect(mockRequestFinalization).toHaveBeenCalledWith(activeSession);
+      expect(mockRequestFinalization).toHaveBeenCalledWith(
+        activeSession,
+        "end"
+      );
 
-      // Step 2: beforeunload fires before any further flush.
+      // Step 2: the page leaves before any further flush.
       act(() => {
-        window.dispatchEvent(new Event("beforeunload"));
+        window.dispatchEvent(pageHideEvent(false));
       });
 
       // Contract: across both paths the session is finalized at most once.
-      // The synchronous beforeunload path may or may not invoke
+      // The synchronous page-exit path may or may not invoke
       // tryFinalizeSession (depending on internal ordering), but if it does,
       // the second invocation must observe a `duplicate` status — never a
       // fresh `finalized` and never a `write-failed`.
@@ -500,34 +565,13 @@ describe("useSessionAutoSave", () => {
 
       expect(mockTryFinalizeSession).not.toHaveBeenCalled();
     });
-
-    it("removes the beforeunload listener on unmount", () => {
-      const removeEventListenerSpy = vi.spyOn(window, "removeEventListener");
-
-      const activeSession = makeActiveSession({ questionsCompleted: 5 });
-
-      const { unmount } = renderHook(() =>
-        useTestHarness({
-          initialPhase: { phase: "active", session: activeSession },
-          stackKey: "mnemonica",
-          tryFinalizeSession: mockTryFinalizeSession,
-        })
-      );
-
-      unmount();
-
-      expect(removeEventListenerSpy).toHaveBeenCalledWith(
-        "beforeunload",
-        expect.any(Function)
-      );
-    });
   });
 
   // -----------------------------------------------------------------------
-  // Observability for unmount/beforeunload write failures (F7)
+  // Observability for unmount and page-exit write failures
   // -----------------------------------------------------------------------
 
-  describe("observability on unmount/beforeunload", () => {
+  describe("observability on unmount and page exit", () => {
     it("emits analytics.trackError when tryFinalizeSession returns write-failed on unmount", () => {
       mockTryFinalizeSession.mockReturnValue({
         reason: "write-failed",
@@ -558,7 +602,7 @@ describe("useSessionAutoSave", () => {
       expect(error.name).toBe("LocalDbWriteFailed");
       expect(error.message).toBe("reason=write-failed");
       // Cleanup path on internal-navigation unmount uses the :cleanup context
-      // so triage can split it from real beforeunload (page-close) failures.
+      // so triage can split it from real page-exit failures.
       expect(context).toBe("useSessionAutoSave:cleanup");
     });
 
@@ -623,10 +667,9 @@ describe("useSessionAutoSave", () => {
       expect(analytics.trackError).not.toHaveBeenCalled();
     });
 
-    it("writes the breadcrumb and reports to GA on beforeunload when finalize returns write-failed", () => {
-      // Real beforeunload (page closing) cannot show a notification — the
-      // hook persists a breadcrumb so the next session start surfaces the
-      // failure to the user.
+    it("writes the breadcrumb and reports to GA when the leaving save returns write-failed", () => {
+      // A page that is leaving cannot show a notification, so the hook
+      // persists a breadcrumb for the next session start to surface.
       mockTryFinalizeSession.mockReturnValue({
         reason: "write-failed",
         status: "write-failed",
@@ -642,7 +685,7 @@ describe("useSessionAutoSave", () => {
       );
 
       act(() => {
-        window.dispatchEvent(new Event("beforeunload"));
+        window.dispatchEvent(pageHideEvent(false));
       });
 
       expect(writeLastSaveFailedBreadcrumb).toHaveBeenCalledOnce();
@@ -650,9 +693,9 @@ describe("useSessionAutoSave", () => {
         "write-failed",
         activeSession.id
       );
-      // The :beforeUnload context string is the load-bearing GA discriminator
-      // that splits page-close failures from the :cleanup path. Assert it here
-      // so a regression that swaps/drops it on this branch fails a test — the
+      // The :pageHidden context string is the load-bearing GA discriminator
+      // that splits page-exit failures from the :cleanup path. Assert it here
+      // so a regression that swaps/drops it on this branch fails a test; the
       // :cleanup path asserts the symmetric thing in the observability suite.
       expect(analytics.trackError).toHaveBeenCalledOnce();
       const [trackErrorCall] = vi.mocked(analytics.trackError).mock.calls;
@@ -662,7 +705,7 @@ describe("useSessionAutoSave", () => {
       const [error, context] = trackErrorCall;
       expect(error.name).toBe("LocalDbWriteFailed");
       expect(error.message).toBe("reason=write-failed");
-      expect(context).toBe("useSessionAutoSave:beforeUnload");
+      expect(context).toBe("useSessionAutoSave:pageHidden");
     });
 
     it("does NOT write the last-save-failed breadcrumb on the React-cleanup path even on write-failed", () => {
@@ -689,7 +732,30 @@ describe("useSessionAutoSave", () => {
       expect(writeLastSaveFailedBreadcrumb).not.toHaveBeenCalled();
     });
 
-    it("shows a yellow Mantine notification with the save-failed title on the React-cleanup path", () => {
+    it("clears the breadcrumb a failed hide save left once the cleanup toast reports the loss", () => {
+      mockTryFinalizeSession.mockReturnValue({
+        reason: "write-failed",
+        status: "write-failed",
+      });
+      const activeSession = makeActiveSession({ questionsCompleted: 5 });
+
+      const { unmount } = renderHook(() =>
+        useTestHarness({
+          initialPhase: { phase: "active", session: activeSession },
+          stackKey: "mnemonica",
+          tryFinalizeSession: mockTryFinalizeSession,
+        })
+      );
+
+      unmount();
+
+      expect(notifications.show).toHaveBeenCalledOnce();
+      expect(clearLastSaveFailedBreadcrumbForSession).toHaveBeenCalledWith(
+        activeSession.id
+      );
+    });
+
+    it("shows a yellow Mantine notification saying the session was discarded on the React-cleanup path", () => {
       mockTryFinalizeSession.mockReturnValue({
         reason: "write-failed",
         status: "write-failed",
@@ -713,8 +779,9 @@ describe("useSessionAutoSave", () => {
       }
       expect(call.color).toBe("yellow");
       // i18n is initialised in vitest.setup.ts, so `t` returns the resolved
-      // English string for the save-failed title key.
-      expect(call.title).toBe("Save failed");
+      // English string for the lastSaveFailed title key: the session is gone,
+      // so the copy must not invite a retry of Stop.
+      expect(call.title).toBe("Last session wasn't saved");
     });
 
     it("shows a red Mantine notification with the storage-corrupt title when reason is corrupt", () => {
@@ -794,13 +861,6 @@ describe("useSessionAutoSave", () => {
     const hidePage = () => {
       visibility = "hidden";
       document.dispatchEvent(new Event("visibilitychange"));
-    };
-
-    // happy-dom ignores the `persisted` init field, so pin it on the event.
-    const pageHideEvent = (persisted: boolean) => {
-      const event = new PageTransitionEvent("pagehide");
-      Object.defineProperty(event, "persisted", { value: persisted });
-      return event;
     };
 
     const mockTrySaveCheckpoint =
@@ -989,6 +1049,155 @@ describe("useSessionAutoSave", () => {
         expect.any(Function)
       );
       expect(windowSpy).toHaveBeenCalledWith("pagehide", expect.any(Function));
+    });
+  });
+
+  // -----------------------------------------------------------------------
+  // "Reset everything", in this tab or another
+  // -----------------------------------------------------------------------
+
+  describe("app reset", () => {
+    const clearFromOtherTab = () =>
+      new StorageEvent("storage", {
+        key: null,
+        storageArea: window.localStorage,
+      });
+
+    it("discards the session when this tab announces a reset", () => {
+      renderHook(() =>
+        useTestHarness({
+          initialPhase: {
+            phase: "active",
+            session: makeActiveSession({ questionsCompleted: 5 }),
+          },
+          stackKey: "mnemonica",
+          tryFinalizeSession: mockTryFinalizeSession,
+        })
+      );
+
+      act(() => {
+        announceAppReset();
+      });
+
+      expect(defaultDiscardSession).toHaveBeenCalledOnce();
+      expect(mockTryFinalizeSession).not.toHaveBeenCalled();
+    });
+
+    it("discards the session when another tab clears localStorage", () => {
+      renderHook(() =>
+        useTestHarness({
+          initialPhase: {
+            phase: "active",
+            session: makeActiveSession({ questionsCompleted: 5 }),
+          },
+          stackKey: "mnemonica",
+          tryFinalizeSession: mockTryFinalizeSession,
+        })
+      );
+
+      act(() => {
+        window.dispatchEvent(clearFromOtherTab());
+      });
+
+      expect(defaultDiscardSession).toHaveBeenCalledOnce();
+    });
+
+    it("tells the user another tab's reset dropped the running session", () => {
+      renderHook(() =>
+        useTestHarness({
+          initialPhase: {
+            phase: "active",
+            session: makeActiveSession({ questionsCompleted: 5 }),
+          },
+          stackKey: "mnemonica",
+          tryFinalizeSession: mockTryFinalizeSession,
+        })
+      );
+
+      act(() => {
+        window.dispatchEvent(clearFromOtherTab());
+      });
+
+      expect(notifications.show).toHaveBeenCalledOnce();
+      expect(notifications.show).toHaveBeenCalledWith({
+        color: "yellow",
+        message:
+          "You reset everything in another tab, so this session wasn't saved.",
+        title: "Data reset in another tab",
+      });
+    });
+
+    it("shows no toast for this tab's own reset", () => {
+      renderHook(() =>
+        useTestHarness({
+          initialPhase: {
+            phase: "active",
+            session: makeActiveSession({ questionsCompleted: 5 }),
+          },
+          stackKey: "mnemonica",
+          tryFinalizeSession: mockTryFinalizeSession,
+        })
+      );
+
+      act(() => {
+        announceAppReset();
+      });
+
+      expect(notifications.show).not.toHaveBeenCalled();
+    });
+
+    it("shows no toast for another tab's reset when no session was running", () => {
+      renderHook(() =>
+        useTestHarness({
+          initialPhase: { phase: "idle" },
+          stackKey: "mnemonica",
+          tryFinalizeSession: mockTryFinalizeSession,
+        })
+      );
+
+      act(() => {
+        window.dispatchEvent(clearFromOtherTab());
+      });
+
+      expect(notifications.show).not.toHaveBeenCalled();
+      expect(defaultDiscardSession).toHaveBeenCalledOnce();
+    });
+
+    it("shows no toast for another tab's reset when the session was below the save threshold", () => {
+      renderHook(() =>
+        useTestHarness({
+          initialPhase: {
+            phase: "active",
+            session: makeActiveSession({
+              config: { type: "open" },
+              questionsCompleted: 1,
+            }),
+          },
+          stackKey: "mnemonica",
+          tryFinalizeSession: mockTryFinalizeSession,
+        })
+      );
+
+      act(() => {
+        window.dispatchEvent(clearFromOtherTab());
+      });
+
+      expect(notifications.show).not.toHaveBeenCalled();
+    });
+
+    it("stops listening for resets on unmount", () => {
+      const { unmount } = renderHook(() =>
+        useTestHarness({
+          initialPhase: { phase: "idle" },
+          stackKey: "mnemonica",
+          tryFinalizeSession: mockTryFinalizeSession,
+        })
+      );
+
+      unmount();
+      announceAppReset();
+
+      expect(defaultDiscardSession).not.toHaveBeenCalled();
     });
   });
 });

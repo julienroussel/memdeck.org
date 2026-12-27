@@ -4,11 +4,15 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { ActiveSession, SessionPhase } from "../types/session";
 import type { StackKey } from "../types/stacks";
+import type { AppResetOrigin } from "../utils/app-reset";
+import { subscribeToAppReset } from "../utils/app-reset";
 import { reportSessionPersistenceFailed } from "../utils/localstorage-telemetry";
 import { writeLastSaveFailedBreadcrumb } from "../utils/session-breadcrumbs";
 import type { FinalizeFailureReason } from "../utils/session-persistence";
 import { meetsMinimumSaveThreshold } from "../utils/session-phase";
+import { reportDroppedSessionSaveFailure } from "../utils/session-save-failure";
 import type {
+  OnSaveFailure,
   TryFinalizeSessionResult,
   TrySaveCheckpointResult,
 } from "./use-session";
@@ -18,8 +22,12 @@ type UseSessionAutoSaveOptions = {
   statusRef: RefObject<SessionPhase>;
   setStatus: Dispatch<SetStateAction<SessionPhase>>;
   tryFinalizeSession: (session: ActiveSession) => TryFinalizeSessionResult;
-  requestFinalization: (session: ActiveSession) => void;
+  requestFinalization: (
+    session: ActiveSession,
+    onFailure: OnSaveFailure
+  ) => void;
   trySaveCheckpoint: (session: ActiveSession) => TrySaveCheckpointResult;
+  discardSession: () => void;
 };
 
 // A save on page exit or hide cannot rely on a notification being seen (the
@@ -48,27 +56,21 @@ export const useSessionAutoSave = ({
   tryFinalizeSession,
   requestFinalization,
   trySaveCheckpoint,
+  discardSession,
 }: UseSessionAutoSaveOptions): void => {
   const { t } = useTranslation();
 
-  // Hold the latest `t` in a ref so the unmount/beforeunload effect's deps
-  // don't include `t`. `useTranslation`'s `t` changes identity on language
-  // change; if it were in the dep array, switching languages mid-session
-  // would tear down and re-set up the effect — running the cleanup on the
-  // way out, which calls tryFinalizeSession on the active session and
-  // marks the id finalized, blocking any later real Stop. The ref-read is
-  // safe because cleanup only runs on real unmount/beforeunload, by which
-  // point Mantine notifications still work and the latest `t` is what we
-  // want. Synced in a layout effect, not during render, so a discarded render
-  // cannot leave an uncommitted `t` behind for the cleanup.
+  // `t` stays out of the deps: a language switch would run the cleanup and
+  // finalize the session. Layout-synced so a discarded render leaves no `t`.
   const tRef = useRef(t);
   useLayoutEffect(() => {
     tRef.current = t;
   }, [t]);
 
   // Auto-save on stack change. We have time for a re-render, so route through
-  // requestFinalization — the flush effect surfaces save failures as a
-  // notification (and leaves phase active for retry). See F2.
+  // requestFinalization: the flush effect surfaces save failures as a
+  // notification. A failed save ends the session, which belongs to the
+  // previous stack.
   const prevStackKeyRef = useRef(stackKey);
   useEffect(() => {
     if (prevStackKeyRef.current !== stackKey) {
@@ -78,55 +80,55 @@ export const useSessionAutoSave = ({
         return;
       }
       if (meetsMinimumSaveThreshold(current.session)) {
-        requestFinalization(current.session);
+        requestFinalization(current.session, "end");
       } else {
         setStatus({ phase: "idle" });
       }
     }
   }, [stackKey, requestFinalization, statusRef, setStatus]);
 
-  // Auto-save on unmount and beforeunload. Neither path can wait for a
-  // re-render, so we attempt a synchronous finalize.
-  //
-  // Real `beforeunload` (page close, tab close, browser back beyond app):
-  // we cannot show a notification (page is going away). Write the
-  // breadcrumb so the NEXT session start surfaces the failure to the user.
+  useEffect(() => {
+    const handleAppReset = (origin: AppResetOrigin) => {
+      const { current } = statusRef;
+      // Below the save threshold the session would not have been saved anyway.
+      if (
+        origin === "other-tab" &&
+        current.phase === "active" &&
+        meetsMinimumSaveThreshold(current.session)
+      ) {
+        notifications.show({
+          color: "yellow",
+          message: tRef.current("errors.resetInOtherTab.message"),
+          title: tRef.current("errors.resetInOtherTab.title"),
+        });
+      }
+      discardSession();
+    };
+    return subscribeToAppReset(handleAppReset);
+  }, [discardSession, statusRef]);
+
+  // Auto-save on unmount and page exit. Neither path can wait for a
+  // re-render, so we attempt a synchronous save.
   //
   // Internal-navigation unmount (cleanup): React unmounts but the app is
   // still alive. We can show the Mantine notification synchronously here.
-  // We do NOT write the breadcrumb in this path — the next mount of
-  // useSession would otherwise read the breadcrumb and show a SECOND
-  // notification for the same failure.
+  // We do NOT write the breadcrumb in this path, and clear one a failed hide
+  // save left: the next mount of useSession would otherwise read it and show
+  // a SECOND notification for the same failure.
   //
   // Page hidden (`visibilitychange` to hidden, `pagehide`): mobile browsers and
-  // installed PWAs often kill a backgrounded page without `beforeunload`, so
-  // hiding is the last reliable moment to save. The page may also come back,
-  // so a mere hide saves a checkpoint (trySaveCheckpoint) of the open or
+  // installed PWAs often kill a backgrounded page without warning, so hiding
+  // is the last reliable moment to save. The page may also come back, so a
+  // mere hide saves a checkpoint (trySaveCheckpoint) of the open or
   // structured session under its own id and leaves it running in memory. A
   // later checkpoint or the final save replaces that history record and adds
   // only the difference to all-time stats, so the session stays one record. A
   // `pagehide` not entering bfcache means the page is really leaving, so it
-  // finalizes. When several of these events fire for one exit,
-  // tryFinalizeSession dedupes on the session id, so only the first one saves.
+  // finalizes. No `beforeunload` save: it also fires before a page enters
+  // bfcache, and a session finalized there would come back running with every
+  // later save, Stop included, a no-op. When several of these events fire for
+  // one exit, the session id dedupes them.
   useEffect(() => {
-    const handleBeforeUnloadEvent = () => {
-      const { current } = statusRef;
-      if (
-        current.phase !== "active" ||
-        !meetsMinimumSaveThreshold(current.session)
-      ) {
-        return;
-      }
-      const result = tryFinalizeSession(current.session);
-      if (result.status === "write-failed") {
-        reportPageExitSaveFailure(
-          result.reason,
-          "useSessionAutoSave:beforeUnload",
-          current.session.id
-        );
-      }
-    };
-
     const handlePageHidden = (leaving: boolean) => {
       const { current } = statusRef;
       if (
@@ -157,12 +159,10 @@ export const useSessionAutoSave = ({
       handlePageHidden(!event.persisted);
     };
 
-    window.addEventListener("beforeunload", handleBeforeUnloadEvent);
     document.addEventListener("visibilitychange", handleVisibilityChange);
     window.addEventListener("pagehide", handlePageHide);
 
     return () => {
-      window.removeEventListener("beforeunload", handleBeforeUnloadEvent);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       window.removeEventListener("pagehide", handlePageHide);
       const { current } = statusRef;
@@ -174,27 +174,12 @@ export const useSessionAutoSave = ({
       }
       const result = tryFinalizeSession(current.session);
       if (result.status === "write-failed") {
-        reportSessionPersistenceFailed(
+        reportDroppedSessionSaveFailure(
           result.reason,
-          "useSessionAutoSave:cleanup"
+          current.session.id,
+          "useSessionAutoSave:cleanup",
+          tRef.current
         );
-        const isUnrecoverable =
-          result.reason === "corrupt" ||
-          result.reason === "corrupt-prior-state";
-        const tNow = tRef.current;
-        notifications.show({
-          color: isUnrecoverable ? "red" : "yellow",
-          message: tNow(
-            isUnrecoverable
-              ? "errors.sessionStorageCorrupt.message"
-              : "errors.sessionSaveFailed.message"
-          ),
-          title: tNow(
-            isUnrecoverable
-              ? "errors.sessionStorageCorrupt.title"
-              : "errors.sessionSaveFailed.title"
-          ),
-        });
       }
     };
   }, [tryFinalizeSession, trySaveCheckpoint, statusRef]);

@@ -5,12 +5,18 @@ import { useEffect, useState } from "react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ROUTES } from "../../constants";
+import { makeSummary } from "../../test-utils/session-factories";
+import type { SessionPhase } from "../../types/session";
 import { stacks } from "../../types/stacks";
+import type { TimerSettings } from "../../types/timer";
+import type { useAcaanGame } from "./use-acaan-game";
 
 // Capture every useSession invocation so tests can assert how the page gates
 // autoStart while a deep-link param is pending.
 type CapturedSessionOpts = { autoStart: boolean };
 let capturedSessionCalls: CapturedSessionOpts[] = [];
+// The session phase the mocked useSession reports.
+let mockPhase: "idle" | "summary" = "idle";
 
 vi.mock("../../hooks/use-session", () => ({
   useSession: (options: CapturedSessionOpts) => {
@@ -21,7 +27,9 @@ vi.mock("../../hooks/use-session", () => ({
       handleAnswer: vi.fn(),
       startNewSession: vi.fn(),
       startSession: vi.fn(),
-      status: { phase: "idle" },
+      status: (mockPhase === "summary"
+        ? { phase: "summary", summary: makeSummary() }
+        : { phase: "idle" }) satisfies SessionPhase,
       stopSession: vi.fn(),
     };
   },
@@ -30,28 +38,34 @@ vi.mock("../../hooks/use-session", () => ({
 // Captured settings setter — ACAAN has no ?try variants, so ?timed=1 applying
 // through this existing setter is the page's whole deep-link surface.
 const handleTimerEnabledChange = vi.fn();
+let mockTimerEnabled = false;
+// The timer settings the page hands the game hook, one entry per render.
+let capturedGameTimerSettings: TimerSettings[] = [];
 
 vi.mock("./use-acaan-settings", () => ({
   useAcaanSettings: () => ({
     handleTimerEnabledChange,
     setTimerDuration: vi.fn(),
-    timerSettings: { duration: 15, enabled: false },
+    timerSettings: { duration: 15, enabled: mockTimerEnabled },
   }),
 }));
 
 vi.mock("./use-acaan-game", () => ({
-  useAcaanGame: () => ({
-    revealAnswer: vi.fn(),
-    scenario: {
-      card: stacks.mnemonica.order[0],
-      cutDepth: 6,
-      targetPosition: 10,
-    },
-    score: { fails: 0, successes: 0 },
-    submitAnswer: vi.fn(),
-    timeRemaining: 15,
-    timerDuration: 15,
-  }),
+  useAcaanGame: (...[, , timerSettings]: Parameters<typeof useAcaanGame>) => {
+    capturedGameTimerSettings.push(timerSettings);
+    return {
+      revealAnswer: vi.fn(),
+      scenario: {
+        card: stacks.mnemonica.order[0],
+        cutDepth: 6,
+        targetPosition: 10,
+      },
+      score: { fails: 0, successes: 0 },
+      submitAnswer: vi.fn(),
+      timeRemaining: 15,
+      timerDuration: 15,
+    };
+  },
 }));
 
 vi.mock("./use-cut-depth-input", () => ({
@@ -147,6 +161,9 @@ const renderPage = async (initialEntry: string) => {
 
 beforeEach(() => {
   capturedSessionCalls = [];
+  capturedGameTimerSettings = [];
+  mockPhase = "idle";
+  mockTimerEnabled = false;
 });
 
 afterEach(() => {
@@ -187,5 +204,32 @@ describe("Acaan — deep-link preselect", () => {
     });
     expect(capturedSessionCalls[0]?.autoStart).toBe(true);
     expect(handleTimerEnabledChange).not.toHaveBeenCalled();
+  });
+});
+
+describe("Acaan — timer behind the session summary", () => {
+  it("runs the question timer while no summary is open", async () => {
+    mockTimerEnabled = true;
+    await renderPage(ROUTES.acaan);
+
+    await waitFor(() => {
+      expect(capturedGameTimerSettings.at(-1)).toEqual({
+        duration: 15,
+        enabled: true,
+      });
+    });
+  });
+
+  it("stops the question timer while the session summary is open", async () => {
+    mockTimerEnabled = true;
+    mockPhase = "summary";
+    await renderPage(ROUTES.acaan);
+
+    await waitFor(() => {
+      expect(capturedGameTimerSettings.at(-1)).toEqual({
+        duration: 15,
+        enabled: false,
+      });
+    });
   });
 });

@@ -319,21 +319,72 @@ describe("isSpotCheckAnswerCorrect", () => {
       ).toBe(true);
     });
 
-    it("rejects tap on a card that was not moved", () => {
+    it("accepts the neighbour of a card moved one place, as moving it back restores the stack", () => {
+      // Card 2 moved to position 1 reads the same as card 1 moved to position 2.
+      const random = vi
+        .spyOn(Math, "random")
+        .mockReturnValueOnce(1.5 / DECK_SIZE)
+        .mockReturnValueOnce(0.5 / (DECK_SIZE - 1));
       const puzzle = moveCard(testStack);
-      const puzzleState = { mode: "moved" as const, puzzle };
-      // Find a card that isn't the moved card
-      let otherIdx = 0;
-      while (puzzle.cards[otherIdx] === puzzle.movedCard) {
-        otherIdx += 1;
+      random.mockRestore();
+      const [first, second] = testStack;
+      if (!(first && second)) {
+        throw new Error("Stack too short");
       }
-      const card = puzzle.cards[otherIdx];
-      if (!card) {
-        throw new Error("Card not found");
-      }
+
+      expect(puzzle.cards.slice(0, 2)).toEqual([second, first]);
       expect(
-        isSpotCheckAnswerCorrect(card, otherIdx, puzzleState, testStack)
-      ).toBe(false);
+        isSpotCheckAnswerCorrect(first, 1, { mode: "moved", puzzle }, testStack)
+      ).toBe(true);
+    });
+
+    it("accepts exactly the cards whose return restores the range, for every move of a 10-card range", () => {
+      const range = testStack.slice(0, 10);
+      const without = (cards: readonly PlayingCard[], index: number) => [
+        ...cards.slice(0, index),
+        ...cards.slice(index + 1),
+      ];
+      const restores = (board: readonly PlayingCard[], index: number) => {
+        const card = board[index];
+        if (!card) {
+          return false;
+        }
+        const rest = without(board, index);
+        const home = range.indexOf(card);
+        const back = [...rest.slice(0, home), card, ...rest.slice(home)];
+        return back.every((c, i) => c === range[i]);
+      };
+      const mismatches: string[] = [];
+      for (let from = 0; from < range.length; from += 1) {
+        for (let to = 0; to < range.length; to += 1) {
+          if (from === to) {
+            continue;
+          }
+          // moveCard's draws for this move: the source, then the target
+          // among the other positions.
+          const random = vi
+            .spyOn(Math, "random")
+            .mockReturnValueOnce((from + 0.5) / range.length)
+            .mockReturnValueOnce(
+              ((to > from ? to - 1 : to) + 0.5) / (range.length - 1)
+            );
+          const puzzle = moveCard(range);
+          random.mockRestore();
+          for (const [index, card] of puzzle.cards.entries()) {
+            const accepted = isSpotCheckAnswerCorrect(
+              card,
+              index,
+              { mode: "moved", puzzle },
+              range
+            );
+            if (accepted !== restores(puzzle.cards, index)) {
+              mismatches.push(`move ${from}->${to}, tap ${index}`);
+            }
+          }
+        }
+      }
+
+      expect(mismatches).toEqual([]);
     });
   });
 });

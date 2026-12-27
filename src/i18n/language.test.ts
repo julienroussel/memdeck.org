@@ -192,7 +192,7 @@ describe("changeLanguage", () => {
   it("switches to fr and loads the French bundle when not cached", async () => {
     mockI18n.hasResourceBundle.mockReturnValue(false);
 
-    await changeLanguage("fr");
+    await expect(changeLanguage("fr")).resolves.toBe("applied");
 
     expect(mockI18n.hasResourceBundle).toHaveBeenCalledWith(
       "fr",
@@ -388,9 +388,28 @@ describe("changeLanguage", () => {
     // Now resolve call A's loader after call B has already started
     resolveFr?.({ default: fr });
 
-    await Promise.all([callA, callB]);
+    await expect(callA).resolves.toBe("superseded");
+    await expect(callB).resolves.toBe("applied");
 
     // Only "es" should have persisted — call A was stale
+    expect(storage.get(LANGUAGE_LSK)).toBe("es");
+    expect(document.documentElement.lang).toBe("es");
+  });
+
+  it("reports a pick replaced while i18next switches to it as superseded", async () => {
+    mockI18n.hasResourceBundle.mockReturnValue(true);
+    let finishFr: () => void = () => undefined;
+    mockI18n.changeLanguage.mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        finishFr = resolve;
+      })
+    );
+
+    const replaced = changeLanguage("fr");
+    await expect(changeLanguage("es")).resolves.toBe("applied");
+    finishFr();
+
+    await expect(replaced).resolves.toBe("superseded");
     expect(storage.get(LANGUAGE_LSK)).toBe("es");
     expect(document.documentElement.lang).toBe("es");
   });
@@ -418,7 +437,7 @@ describe("changeLanguage", () => {
       new TypeError("Failed to fetch dynamically imported module")
     );
 
-    await changeLanguage("fr");
+    await expect(changeLanguage("fr")).resolves.toBe("reloading");
 
     expect(reloadMock).toHaveBeenCalledOnce();
     expect(sessionStore.get(LOCALE_RELOAD_SSK)).toBe("1");
@@ -550,6 +569,37 @@ describe("changeLanguage", () => {
     );
 
     expect(reloadMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      "a stale chunk error",
+      new TypeError("Failed to fetch dynamically imported module"),
+    ],
+    ["any other load error", new Error("Network error")],
+  ])("ignores %s from a pick a newer one replaced", async (_label, error) => {
+    mockI18n.hasResourceBundle.mockReturnValue(false);
+    const reloadMock = vi.fn();
+    vi.stubGlobal("location", { ...window.location, reload: reloadMock });
+
+    const { languageLoaders } = await import("./language");
+    type LocaleModule = Awaited<ReturnType<typeof languageLoaders.fr>>;
+    let failFr: (reason: Error) => void = () => undefined;
+    vi.spyOn(languageLoaders, "fr").mockReturnValue(
+      new Promise<LocaleModule>((_resolve, reject) => {
+        failFr = reject;
+      })
+    );
+
+    const replaced = changeLanguage("fr");
+    await changeLanguage("es");
+    failFr(error);
+
+    // Resolving, not rejecting: the picker shows no error toast.
+    await expect(replaced).resolves.toBe("superseded");
+    expect(reloadMock).not.toHaveBeenCalled();
+    expect(sessionStore.get(LOCALE_RELOAD_SSK)).toBeUndefined();
+    expect(document.documentElement.lang).toBe("es");
   });
 
   it("re-throws stale chunk error when sessionStorage is unavailable", async () => {
