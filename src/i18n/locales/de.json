@@ -374,6 +374,10 @@
       "title": "Letzte Sitzung nicht gespeichert",
       "message": "Deine vorherige Sitzung konnte nicht gespeichert werden — dein Browser-Speicher war möglicherweise voll. Sie wurde verworfen."
     },
+    "resetInOtherTab": {
+      "title": "Daten in einem anderen Tab zurückgesetzt",
+      "message": "Du hast in einem anderen Tab alles zurückgesetzt, daher wurde diese Sitzung nicht gespeichert."
+    },
     "stackLimitsCorrupt": {
       "title": "Stack-Bereiche konnten nicht geladen werden",
       "message": "Deine gespeicherten Stack-Bereichsdaten haben die Validierung nicht bestanden. Bereichsänderungen sind deaktiviert, damit sie nicht überschrieben werden. Lösche den Browser-Speicher für diese Seite, um neu anzufangen — ein erneuter Versuch hilft nicht."

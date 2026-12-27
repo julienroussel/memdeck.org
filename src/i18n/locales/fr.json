@@ -379,6 +379,10 @@
       "title": "Session précédente non enregistrée",
       "message": "Votre session précédente n'a pas pu être enregistrée — votre stockage navigateur était peut-être plein. Elle a été abandonnée."
     },
+    "resetInOtherTab": {
+      "title": "Données réinitialisées dans un autre onglet",
+      "message": "Vous avez tout réinitialisé dans un autre onglet, cette session n'a donc pas été enregistrée."
+    },
     "stackLimitsCorrupt": {
       "title": "Plages de stack non chargées",
       "message": "Vos plages enregistrées par stack sont invalides. L'édition des plages est désactivée pour ne pas les écraser. Effacez les données du navigateur pour ce site pour repartir à zéro — réessayer ne servira à rien."

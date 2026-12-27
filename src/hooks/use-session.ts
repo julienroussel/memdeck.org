@@ -24,6 +24,7 @@ import type { DeckPosition, StackKey } from "../types/stacks";
 import { reportSessionPersistenceFailed } from "../utils/localstorage-telemetry";
 import {
   clearLastSaveFailedBreadcrumb,
+  clearLastSaveFailedBreadcrumbForSession,
   hasLastSaveFailedNotificationBeenShown,
   markLastSaveFailedNotificationShown,
   readLastSaveFailedBreadcrumb,
@@ -41,38 +42,13 @@ import {
   deriveActiveSession,
   meetsMinimumSaveThreshold,
 } from "../utils/session-phase";
+import { reportDroppedSessionSaveFailure } from "../utils/session-save-failure";
 import type { SessionScope } from "../utils/session-scope";
 import { getScopeSize, hasScope, withScope } from "../utils/session-scope";
 import { useSessionAutoSave } from "./use-session-auto-save";
 import { useSessionRecording } from "./use-session-recording";
 
 export type { SessionPhase } from "../types/session";
-
-// Surface a write failure when auto-saving the previous session: the prior
-// session is dropped either way (the new one replaces it), so a silent failure
-// here skipped both telemetry and the toast. Extracted to keep startSession
-// under the cognitive-complexity ceiling.
-const reportPriorSessionFinalizeFailure = (
-  reason: FinalizeFailureReason,
-  t: ReturnType<typeof useTranslation>["t"]
-) => {
-  reportSessionPersistenceFailed(reason, "useSession:startSession");
-  const isUnrecoverable =
-    reason === "corrupt" || reason === "corrupt-prior-state";
-  notifications.show({
-    color: isUnrecoverable ? "red" : "yellow",
-    message: t(
-      isUnrecoverable
-        ? "errors.sessionStorageCorrupt.message"
-        : "errors.sessionSaveFailed.message"
-    ),
-    title: t(
-      isUnrecoverable
-        ? "errors.sessionStorageCorrupt.title"
-        : "errors.sessionSaveFailed.title"
-    ),
-  });
-};
 
 type UseSessionOptionsBase = {
   stackKey: StackKey;
@@ -136,6 +112,15 @@ export type TryFinalizeSessionResult =
   | { status: "duplicate" }
   | { status: "write-failed"; reason: FinalizeFailureReason };
 
+/**
+ * What a failed finalization does to the session: stay active so Stop can be
+ * retried, or end. A session of the previous stack ends, or it would take the
+ * answers given on the new one.
+ */
+export type OnSaveFailure = "stay-active" | "end";
+
+type PendingFinalization = { session: ActiveSession; onFailure: OnSaveFailure };
+
 /** Result of `trySaveCheckpoint`, the in-progress save made on page hide. */
 export type TrySaveCheckpointResult =
   | { status: "saved" }
@@ -183,7 +168,7 @@ export const useSession = (options: UseSessionOptions): UseSessionResult => {
     statusRef.current = status;
   }, [status]);
 
-  const pendingFinalizationRef = useRef<ActiveSession | null>(null);
+  const pendingFinalizationRef = useRef<PendingFinalization | null>(null);
   const finalizedIdsRef = useRef<Set<string>>(new Set());
   // Last successful checkpoint per session id (see trySaveCheckpoint). Every
   // later save of that id passes it on, so the session stays one history
@@ -209,7 +194,7 @@ export const useSession = (options: UseSessionOptions): UseSessionResult => {
 
   /**
    * Deduplicating wrapper around finalizeSession. Returns a discriminated
-   * status so callers (e.g. the unmount/beforeunload path in
+   * status so callers (e.g. the unmount and page-exit paths in
    * useSessionAutoSave) can distinguish "already finalized" (no-op) from
    * a true write failure that warrants surfacing to analytics.
    *
@@ -260,27 +245,16 @@ export const useSession = (options: UseSessionOptions): UseSessionResult => {
   );
 
   /**
-   * Queue a session for finalization via the flush effect. Used by
-   * `stopSession` and by auto-save paths that have time for a re-render
-   * (stack-change). Mutates the ref outside any setState updater (see F4)
-   * and forces a render via `triggerFlush` so the flush effect picks it up.
-   *
-   * Snapshots the latest scope (`stackLimits`, or Flashcard's focus list) at
-   * queue time so the persisted record reflects the scope in effect when
-   * finalization was requested, regardless of whether the scope-merge effect
-   * below has run yet on this render. This makes the queueing invariant
-   * local — callers don't have to depend on effect-ordering to get the right
-   * snapshot. The scope-merge effect still patches the queued ref for the
-   * post-queue change case. A session of another stack (the stack-change
-   * auto-save) keeps its own scope: `withScope` leaves it unchanged.
+   * Queues a session for the flush effect: Stop, the stack-change auto-save and
+   * the structured auto-finalize. Snapshots the scope at queue time, so no
+   * caller depends on effect order; a session of another stack keeps its own.
    */
   const requestFinalization = useCallback(
-    (session: ActiveSession) => {
-      pendingFinalizationRef.current = withScope(
-        session,
-        stackKeyRef.current,
-        scopeRef.current
-      );
+    (session: ActiveSession, onFailure: OnSaveFailure) => {
+      pendingFinalizationRef.current = {
+        onFailure,
+        session: withScope(session, stackKeyRef.current, scopeRef.current),
+      };
       triggerFlush();
     },
     [triggerFlush]
@@ -309,12 +283,12 @@ export const useSession = (options: UseSessionOptions): UseSessionResult => {
     // If a stop / auto-complete already queued this session for finalization,
     // patch the queued reference too — otherwise the persisted record carries
     // the pre-update scope.
-    if (pendingFinalizationRef.current !== null) {
-      pendingFinalizationRef.current = withScope(
-        pendingFinalizationRef.current,
-        stackKey,
-        scope
-      );
+    const pending = pendingFinalizationRef.current;
+    if (pending !== null) {
+      pendingFinalizationRef.current = {
+        ...pending,
+        session: withScope(pending.session, stackKey, scope),
+      };
     }
     setStatus((prev) => {
       if (prev.phase !== "active") {
@@ -341,8 +315,8 @@ export const useSession = (options: UseSessionOptions): UseSessionResult => {
   // transition to the summary phase on a successful write. On failure we
   // surface a Mantine notification so the user knows the session wasn't saved.
   // A recoverable failure KEEPS `phase: "active"` so the user can retry Stop
-  // after clearing storage; an unrecoverable one (corrupt / corrupt-prior-state)
-  // ends the session, see below.
+  // after clearing storage, unless the request said to end the session; an
+  // unrecoverable one (corrupt / corrupt-prior-state) ends it, see below.
   useEffect(() => {
     // `flushTick` is purely a trigger — value is irrelevant. The early return
     // also keeps the dep list satisfied (linter requires a usage, not just an
@@ -350,11 +324,12 @@ export const useSession = (options: UseSessionOptions): UseSessionResult => {
     if (flushTick === 0) {
       return;
     }
-    const session = pendingFinalizationRef.current;
-    if (session === null) {
+    const pending = pendingFinalizationRef.current;
+    if (pending === null) {
       return;
     }
     pendingFinalizationRef.current = null;
+    const { session } = pending;
     if (finalizedIdsRef.current.has(session.id)) {
       return;
     }
@@ -368,31 +343,31 @@ export const useSession = (options: UseSessionOptions): UseSessionResult => {
       setStatus({ phase: "summary", summary: result.summary });
       return;
     }
-    // Report every finalize failure to analytics so quota/serialize/corrupt
-    // buckets are all observable in GA — the auto-save cleanup path reports
-    // unconditionally, and asymmetry here was undercounting user-Stop quota
-    // failures. `reportSessionPersistenceFailed` names the GA exception so
-    // write failures aggregate with `useLocalDb`'s. Distinct copy per reason
-    // still drives the user-facing message:
+    // Report every failure reason, so each one is observable in GA. Per reason:
     //  - corrupt / corrupt-prior-state: retry won't help; tell user to clear
     //    storage. Mark the session id as finalized so no other path retries
     //    it, and return to idle: a session left active here would make every
     //    later Stop a silent no-op, so the session could never end.
     //  - serialize-failed / write-failed: keep phase: "active" so the user
-    //    can retry Stop after clearing space.
-    reportSessionPersistenceFailed(result.reason, "useSession:flush");
+    //    can retry Stop after clearing space, unless `onFailure` is "end":
+    //    then end it as above, with a toast saying it was discarded.
+    // Either way the toast reports the loss, so the breadcrumb a failed hide
+    // save left for this session goes: the next mount would report it again.
     const isUnrecoverable =
       result.reason === "corrupt" || result.reason === "corrupt-prior-state";
-    if (isUnrecoverable) {
+    if (isUnrecoverable || pending.onFailure === "end") {
       finalizedIdsRef.current.add(session.id);
-      notifications.show({
-        color: "red",
-        message: tRef.current("errors.sessionStorageCorrupt.message"),
-        title: tRef.current("errors.sessionStorageCorrupt.title"),
-      });
+      reportDroppedSessionSaveFailure(
+        result.reason,
+        session.id,
+        "useSession:flush",
+        tRef.current
+      );
       setStatus({ phase: "idle" });
       return;
     }
+    reportSessionPersistenceFailed(result.reason, "useSession:flush");
+    clearLastSaveFailedBreadcrumbForSession(session.id);
     notifications.show({
       color: "red",
       message: tRef.current("errors.sessionSaveFailed.message"),
@@ -402,9 +377,9 @@ export const useSession = (options: UseSessionOptions): UseSessionResult => {
     // has been cleared above, so this effect won't loop.
   }, [flushTick]);
 
-  // On mount, surface a "last save failed" breadcrumb left by the
-  // beforeunload/unmount auto-save path (which can't show notifications
-  // because it runs while the page is closing). Two layers of idempotence:
+  // On mount, surface a "last save failed" breadcrumb left by the page-exit or
+  // hide auto-save path (which can't rely on a notification being seen while
+  // the page is closing or in the background). Two layers of idempotence:
   //   1. lastSaveBreadcrumbCheckedRef — within-mount: prevents re-render
   //      re-fire.
   //   2. sessionStorage sentinel keyed on breadcrumb.failedAt — across
@@ -446,16 +421,22 @@ export const useSession = (options: UseSessionOptions): UseSessionResult => {
     (config: SessionConfig) => {
       // Auto-save current active session if it meets minimum threshold.
       // The previous session is dropped either way (the new one replaces it),
-      // so a write failure must be surfaced here — mirrors the reporting +
-      // toast pattern of the flush effect and useSessionAutoSave's cleanup
-      // path; silently discarding the result skipped both.
-      if (statusRef.current.phase === "active") {
-        const { session } = statusRef.current;
-        if (meetsMinimumSaveThreshold(session)) {
-          const result = tryFinalizeSession(session);
-          if (result.status === "write-failed") {
-            reportPriorSessionFinalizeFailure(result.reason, tRef.current);
-          }
+      // so a failed save is reported here.
+      // A finalization already queued for it is this same save: drop it, or
+      // the flush effect would save it again once the ids are cleared below.
+      const prior =
+        pendingFinalizationRef.current?.session ??
+        deriveActiveSession(statusRef.current);
+      pendingFinalizationRef.current = null;
+      if (prior !== null && meetsMinimumSaveThreshold(prior)) {
+        const result = tryFinalizeSession(prior);
+        if (result.status === "write-failed") {
+          reportDroppedSessionSaveFailure(
+            result.reason,
+            prior.id,
+            "useSession:startSession",
+            tRef.current
+          );
         }
       }
 
@@ -548,7 +529,7 @@ export const useSession = (options: UseSessionOptions): UseSessionResult => {
       return;
     }
     requestedFinalizationIdsRef.current.add(session.id);
-    requestFinalization(session);
+    requestFinalization(session, "stay-active");
   }, [status, requestFinalization]);
 
   const handleAnswer = useCallback(
@@ -574,8 +555,22 @@ export const useSession = (options: UseSessionOptions): UseSessionResult => {
       setStatus({ phase: "idle" });
       return;
     }
-    requestFinalization(current.session);
+    requestFinalization(current.session, "stay-active");
   }, [requestFinalization]);
+
+  // "Reset everything" is emptying storage: end the session unsaved, as any
+  // later save of it would write it back.
+  const discardSession = useCallback(() => {
+    const session =
+      pendingFinalizationRef.current?.session ??
+      deriveActiveSession(statusRef.current);
+    pendingFinalizationRef.current = null;
+    if (session !== null) {
+      finalizedIdsRef.current.add(session.id);
+      checkpointsRef.current.delete(session.id);
+    }
+    setStatus({ phase: "idle" });
+  }, []);
 
   const dismissSummary = useCallback(() => {
     setStatus({ phase: "idle" });
@@ -661,6 +656,7 @@ export const useSession = (options: UseSessionOptions): UseSessionResult => {
   ]);
 
   useSessionAutoSave({
+    discardSession,
     requestFinalization,
     setStatus,
     stackKey,

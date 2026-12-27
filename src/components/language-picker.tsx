@@ -25,8 +25,10 @@ export const LanguagePicker = memo(() => {
       const { value } = event.currentTarget;
       if (isSupportedLanguage(value)) {
         changeLanguage(value)
-          .then(() => {
-            analytics.trackEvent("Settings", "Language Changed", value);
+          .then((change) => {
+            if (change === "applied") {
+              analytics.trackEvent("Settings", "Language Changed", value);
+            }
           })
           .catch(() => {
             notifications.show({

@@ -379,6 +379,10 @@
       "title": "A sessão anterior não foi guardada",
       "message": "A sua sessão anterior não pôde ser guardada — o armazenamento do navegador podia estar cheio. Foi descartada."
     },
+    "resetInOtherTab": {
+      "title": "Dados repostos noutro separador",
+      "message": "Repôs tudo noutro separador, por isso esta sessão não foi guardada."
+    },
     "stackLimitsCorrupt": {
       "title": "Não foi possível carregar os intervalos do stack",
       "message": "Os seus intervalos guardados por stack não passaram na validação. As edições de intervalo estão desativadas para não os sobrescrever. Limpe o armazenamento do navegador para este site para começar de novo — tentar de novo não vai ajudar."

@@ -4,6 +4,7 @@ import {
   calculateTimerProgress,
   getTimerColor,
   isValidDuration,
+  pauseTimerSettings,
   TIMER_DURATION_OPTIONS,
 } from "./timer";
 
@@ -131,5 +132,20 @@ describe("isValidDuration", () => {
 
   it("returns false for negative numbers", () => {
     expect(isValidDuration(-10)).toBe(false);
+  });
+});
+
+describe("pauseTimerSettings", () => {
+  const running = { duration: 10, enabled: true } as const;
+
+  it("stops the countdown while paused and keeps the duration", () => {
+    expect(pauseTimerSettings(running, true)).toEqual({
+      duration: 10,
+      enabled: false,
+    });
+  });
+
+  it("returns the same settings object when not paused", () => {
+    expect(pauseTimerSettings(running, false)).toBe(running);
   });
 });

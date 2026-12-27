@@ -10,6 +10,7 @@
 import { act, renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { createElement, StrictMode } from "react";
+import { flushSync } from "react-dom";
 import { MemoryRouter, useNavigate } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -29,6 +30,7 @@ import type { StackLimits } from "../types/stack-limits";
 import { DEFAULT_STACK_LIMITS } from "../types/stack-limits";
 import type { DeckPosition, StackKey } from "../types/stacks";
 import { createDeckPosition } from "../types/stacks";
+import { announceAppReset } from "../utils/app-reset";
 import type { SessionCheckpoint } from "../utils/session-persistence";
 // Imported via the `use-session` re-export — pins the public type surface of
 // the hook (status phase) as the contract these tests assert against.
@@ -522,6 +524,37 @@ describe("useSession hook", () => {
     expect(mockBuildSessionRecord).toHaveBeenCalled();
     expect(mockSaveSessionRecord).toHaveBeenCalled();
     expect(mockEventBusEmit.SESSION_COMPLETED).toHaveBeenCalled();
+  });
+
+  it("saves a finished session once when a new one starts before its queued save runs", async () => {
+    const { result } = renderHook(() =>
+      useSession({ mode: "flashcard", stackKey: "mnemonica" })
+    );
+    act(() => {
+      result.current.startSession({ totalQuestions: 1, type: "structured" });
+    });
+
+    // Two discrete events back to back: the first queues the finished session
+    // and the second lands before React runs the flush effect. act() would
+    // drain the effects in between, so drive React directly.
+    Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", false);
+    try {
+      flushSync(() => {
+        result.current.handleAnswer({ correct: true, questionAdvanced: true });
+      });
+      flushSync(() => {
+        result.current.startSession({ totalQuestions: 1, type: "structured" });
+      });
+      await new Promise((resolve) => {
+        setTimeout(resolve, 50);
+      });
+    } finally {
+      Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
+    }
+
+    expect(mockFinalizeSession).toHaveBeenCalledOnce();
+    expect(result.current.status.phase).toBe("active");
+    expect(result.current.activeSession?.questionsCompleted).toBe(0);
   });
 
   it("auto-finalize persists same-event sibling increments alongside the question advance", () => {
@@ -1323,7 +1356,7 @@ describe("useSession hook", () => {
       }
     };
 
-    it("shows the yellow save-failed notification and reports analytics when auto-saving the prior session fails with write-failed", () => {
+    it("shows the yellow session-discarded notification and reports analytics when auto-saving the prior session fails with write-failed", () => {
       const { result } = renderHook(() =>
         useSession({ mode: "flashcard", stackKey: "mnemonica" })
       );
@@ -1353,8 +1386,8 @@ describe("useSession hook", () => {
       expect(mockNotificationsShow).toHaveBeenCalledWith(
         expect.objectContaining({
           color: "yellow",
-          message: "errors.sessionSaveFailed.message",
-          title: "errors.sessionSaveFailed.title",
+          message: "errors.lastSaveFailed.message",
+          title: "errors.lastSaveFailed.title",
         })
       );
       // The failure must not block the new session from starting.
@@ -1782,6 +1815,19 @@ describe("useSession hook", () => {
       return stats["flashcard:mnemonica"];
     };
 
+    // Fails only the history write, so the breadcrumb write still lands.
+    const failHistoryWrites = () => {
+      const originalSetItem = localStorage.setItem.bind(localStorage);
+      return vi
+        .spyOn(localStorage, "setItem")
+        .mockImplementation((key: string, value: string) => {
+          if (key === SESSION_HISTORY_LSK) {
+            throw new DOMException("quota exceeded", "QuotaExceededError");
+          }
+          originalSetItem(key, value);
+        });
+    };
+
     it("hide, return, then Stop saves one record with the combined count, counted once", () => {
       const { result } = renderHook(() =>
         useSession({
@@ -2019,6 +2065,117 @@ describe("useSession hook", () => {
       expect(result.current.status.phase).toBe("active");
     });
 
+    it("keeps a session restored from bfcache open, so Stop saves every answer", () => {
+      const { result } = renderHook(() =>
+        useSession({
+          autoStart: true,
+          mode: "flashcard",
+          stackKey: "mnemonica",
+        })
+      );
+      answerQuestions(result, 3);
+
+      // Leaving the site in the same tab, then pressing Back.
+      act(() => {
+        window.dispatchEvent(new Event("beforeunload"));
+        window.dispatchEvent(pageHideEvent(true));
+      });
+      answerQuestions(result, 4);
+      act(() => {
+        result.current.stopSession();
+      });
+
+      expect(result.current.status.phase).toBe("summary");
+      expect(readHistory()).toEqual([
+        expect.objectContaining({ questionsCompleted: 7 }),
+      ]);
+      expect(readEntry()).toMatchObject({
+        totalQuestions: 7,
+        totalSessions: 1,
+      });
+    });
+
+    it("writes nothing back after Reset everything in this tab", () => {
+      const { result } = renderHook(() =>
+        useSession({
+          autoStart: true,
+          mode: "flashcard",
+          stackKey: "mnemonica",
+        })
+      );
+      answerQuestions(result, 3);
+
+      // resetApp: announce, clear, then the reload leaves the page.
+      act(() => {
+        announceAppReset();
+        localStorage.clear();
+        window.dispatchEvent(pageHideEvent(false));
+      });
+
+      expect(mockFinalizeSession).not.toHaveBeenCalled();
+      expect(localStorage.getItem(SESSION_HISTORY_LSK)).toBeNull();
+      expect(localStorage.getItem(ALL_TIME_STATS_LSK)).toBeNull();
+    });
+
+    it("writes nothing back when another tab resets after this one saved a checkpoint", () => {
+      const { result, unmount } = renderHook(() =>
+        useSession({
+          autoStart: true,
+          mode: "flashcard",
+          stackKey: "mnemonica",
+        })
+      );
+      answerQuestions(result, 3);
+      act(() => {
+        setVisibility("hidden");
+      });
+      expect(readHistory()).toHaveLength(1);
+
+      // The other tab's localStorage.clear() empties the selected stack, so
+      // RequireStack unmounts the page in the same render.
+      act(() => {
+        localStorage.clear();
+        window.dispatchEvent(
+          new StorageEvent("storage", {
+            key: null,
+            storageArea: window.localStorage,
+          })
+        );
+        unmount();
+      });
+
+      expect(localStorage.getItem(SESSION_HISTORY_LSK)).toBeNull();
+      expect(localStorage.getItem(ALL_TIME_STATS_LSK)).toBeNull();
+    });
+
+    it("ends the previous stack's session when its save fails on a stack change", () => {
+      const { result, rerender } = renderHook(
+        ({ stackKey }: { stackKey: StackKey }) =>
+          useSession({ autoStart: true, mode: "flashcard", stackKey }),
+        { initialProps: { stackKey: "mnemonica" } }
+      );
+      answerQuestions(result, 3);
+      const writes = failHistoryWrites();
+
+      rerender({ stackKey: "aronson" });
+      answerQuestions(result, 2);
+      writes.mockRestore();
+      act(() => {
+        result.current.stopSession();
+      });
+
+      expect(result.current.status.phase).toBe("idle");
+      // Stop can no longer save it, so the toast says it was discarded.
+      expect(mockNotificationsShow).toHaveBeenCalledOnce();
+      expect(mockNotificationsShow).toHaveBeenCalledWith({
+        color: "yellow",
+        message: "errors.lastSaveFailed.message",
+        title: "errors.lastSaveFailed.title",
+      });
+      // No Aronson answer was filed under the Mnemonica session.
+      expect(readHistory()).toHaveLength(0);
+    });
+
     describe("last-save-failed breadcrumb", () => {
       // Real breadcrumb writes and clears, so the test sees what the next
       // mount would read.
@@ -2035,19 +2192,6 @@ describe("useSession hook", () => {
         mockWriteBreadcrumb.mockReset();
         mockClearBreadcrumbForSession.mockReset();
       });
-
-      // Fails only the history write, so the breadcrumb write still lands.
-      const failHistoryWrites = () => {
-        const originalSetItem = localStorage.setItem.bind(localStorage);
-        return vi
-          .spyOn(localStorage, "setItem")
-          .mockImplementation((key: string, value: string) => {
-            if (key === SESSION_HISTORY_LSK) {
-              throw new DOMException("quota exceeded", "QuotaExceededError");
-            }
-            originalSetItem(key, value);
-          });
-      };
 
       const readBreadcrumb = (): unknown =>
         JSON.parse(localStorage.getItem(LAST_SAVE_FAILED_LSK) ?? "null");
@@ -2106,6 +2250,97 @@ describe("useSession hook", () => {
           reason: "write-failed",
           sessionId,
         });
+      });
+
+      it("reports a session lost on a later page change once, not again on the next page", () => {
+        mockReadBreadcrumb.mockImplementation(
+          actualBreadcrumbs.readLastSaveFailedBreadcrumb
+        );
+        const first = renderHook(() =>
+          useSession({
+            autoStart: true,
+            mode: "flashcard",
+            stackKey: "mnemonica",
+          })
+        );
+        answerQuestions(first.result, 3);
+        const writes = failHistoryWrites();
+
+        act(() => {
+          setVisibility("hidden");
+        });
+        act(() => {
+          setVisibility("visible");
+        });
+        // In-app navigation: the cleanup save fails too and shows its toast.
+        first.unmount();
+        writes.mockRestore();
+        expect(mockNotificationsShow).toHaveBeenCalledOnce();
+
+        renderHook(() =>
+          useSession({
+            autoStart: true,
+            mode: "flashcard",
+            stackKey: "mnemonica",
+          })
+        );
+
+        expect(mockNotificationsShow).toHaveBeenCalledOnce();
+      });
+
+      it("clears the breadcrumb of a failed hide save once a failed Stop's toast reports the loss", () => {
+        const { result } = renderHook(() =>
+          useSession({
+            autoStart: true,
+            mode: "flashcard",
+            stackKey: "mnemonica",
+          })
+        );
+        answerQuestions(result, 3);
+        const writes = failHistoryWrites();
+
+        act(() => {
+          setVisibility("hidden");
+        });
+        act(() => {
+          setVisibility("visible");
+        });
+        act(() => {
+          result.current.stopSession();
+        });
+        writes.mockRestore();
+
+        expect(mockNotificationsShow).toHaveBeenCalledOnce();
+        expect(localStorage.getItem(LAST_SAVE_FAILED_LSK)).toBeNull();
+      });
+
+      it("clears the breadcrumb of a failed hide save once starting a new session reports the loss", () => {
+        const { result } = renderHook(() =>
+          useSession({
+            autoStart: true,
+            mode: "flashcard",
+            stackKey: "mnemonica",
+          })
+        );
+        answerQuestions(result, 3);
+        const writes = failHistoryWrites();
+
+        act(() => {
+          setVisibility("hidden");
+        });
+        act(() => {
+          setVisibility("visible");
+        });
+        act(() => {
+          result.current.startSession({ type: "open" });
+        });
+        writes.mockRestore();
+
+        expect(mockNotificationsShow).toHaveBeenCalledOnce();
+        expect(mockNotificationsShow).toHaveBeenCalledWith(
+          expect.objectContaining({ title: "errors.lastSaveFailed.title" })
+        );
+        expect(localStorage.getItem(LAST_SAVE_FAILED_LSK)).toBeNull();
       });
     });
   });

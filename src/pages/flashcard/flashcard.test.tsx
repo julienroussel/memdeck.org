@@ -1,13 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FOCUS_POSITIONS_LSK } from "../../constants";
+import type { useGameTimer } from "../../hooks/use-game-timer";
 import { render } from "../../test-utils";
+import { makeSummary } from "../../test-utils/session-factories";
 import type { FlashcardMode, NeighborDirection } from "../../types/flashcard";
+import type { SessionPhase } from "../../types/session";
 import type { PlayingCardPosition } from "../../types/stacks";
 import { createDeckPosition, stacks } from "../../types/stacks";
+import type { TimerSettings } from "../../types/timer";
 import type { ResolvedDirection } from "../../utils/neighbor";
 
 // Mock the timer hook so useFlashcardGame mounts without a real interval.
-vi.mock("../../hooks/use-game-timer", () => ({
+// The timer settings the game hook hands useGameTimer, one entry per render.
+let capturedGameTimerSettings: TimerSettings[] = [];
+vi.mock("../../hooks/use-game-timer", async (importOriginal) => ({
   timerReducerCases: {
     RESET_TIMER: (
       s: { timeRemaining: number; timerDuration: number },
@@ -18,7 +24,12 @@ vi.mock("../../hooks/use-game-timer", () => ({
       timeRemaining: Math.max(0, s.timeRemaining - 1),
     }),
   },
-  useGameTimer: vi.fn(),
+  useGameTimer: vi.fn((options: Parameters<typeof useGameTimer>[0]) => {
+    capturedGameTimerSettings.push(options.timerSettings);
+  }),
+  usePausedTimerSettings: (
+    await importOriginal<typeof import("../../hooks/use-game-timer")>()
+  ).usePausedTimerSettings,
 }));
 
 vi.mock("@mantine/notifications", () => ({
@@ -121,6 +132,8 @@ type CapturedSessionOpts = {
   stackLimits?: unknown;
 };
 let capturedSessionOpts: CapturedSessionOpts[] = [];
+// The session phase the mocked useSession reports.
+let mockPhase: "idle" | "summary" = "idle";
 
 vi.mock("../../hooks/use-session", () => ({
   useSession: (opts: CapturedSessionOpts) => {
@@ -131,7 +144,9 @@ vi.mock("../../hooks/use-session", () => ({
       handleAnswer: vi.fn(),
       startNewSession: vi.fn(),
       startSession: vi.fn(),
-      status: { phase: "idle" },
+      status: (mockPhase === "summary"
+        ? { phase: "summary", summary: makeSummary() }
+        : { phase: "idle" }) satisfies SessionPhase,
       stopSession: vi.fn(),
     };
   },
@@ -190,6 +205,8 @@ beforeEach(() => {
   capturedRoundProps = [];
   capturedHeaderProps = [];
   capturedSessionOpts = [];
+  capturedGameTimerSettings = [];
+  mockPhase = "idle";
   mockDeepLinkPending = false;
   mockUseFlashcardSettings.mockReturnValue(settingsResult("neighbor", "after"));
   mockUseStackLimits.mockReturnValue(limitsResult(1, 52));
@@ -282,5 +299,35 @@ describe("Flashcard — focus list", () => {
       focusPositions: focusList,
     });
     expect(capturedSessionOpts.at(-1)).not.toHaveProperty("stackLimits");
+  });
+});
+
+describe("Flashcard — timer behind the session summary", () => {
+  const timedSettings = (): FlashcardSettingsResult => ({
+    ...settingsResult("bothmodes", "after"),
+    timerSettings: { duration: 15, enabled: true },
+  });
+
+  it("runs the question timer while no summary is open", async () => {
+    mockUseFlashcardSettings.mockReturnValue(timedSettings());
+    const { Flashcard } = await import("./flashcard");
+    render(<Flashcard />);
+
+    expect(capturedGameTimerSettings.at(-1)).toEqual({
+      duration: 15,
+      enabled: true,
+    });
+  });
+
+  it("stops the question timer while the session summary is open", async () => {
+    mockUseFlashcardSettings.mockReturnValue(timedSettings());
+    mockPhase = "summary";
+    const { Flashcard } = await import("./flashcard");
+    render(<Flashcard />);
+
+    expect(capturedGameTimerSettings.at(-1)).toEqual({
+      duration: 15,
+      enabled: false,
+    });
   });
 });

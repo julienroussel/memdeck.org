@@ -109,6 +109,7 @@ pnpm run lint          # Check formatting and lint rules (Biome)
 pnpm run typecheck     # Type checking
 pnpm run test          # Unit tests (Vitest)
 pnpm run test:e2e      # E2E tests (Playwright)
+pnpm run tla           # Model checks with TLA-ts (see tla/README.md)
 pnpm run build         # Production build
 ```
 
@@ -116,7 +117,7 @@ pnpm run build         # Production build
 
 ## Tech Stack
 
-React 19 · TypeScript · Mantine · Vite · Vitest · Playwright · Biome
+React 19 · TypeScript · Mantine · Vite · Vitest · Playwright · Biome · TLA-ts
 
 Runs entirely client-side with no backend. State is persisted in localStorage.
 

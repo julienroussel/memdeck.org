@@ -5,6 +5,7 @@ import {
   useRef,
   useSyncExternalStore,
 } from "react";
+import { forwardCrossTabReset } from "./app-reset";
 import {
   notifyLocalDbCorruption,
   reportLocalDbNotifyFailed,
@@ -209,6 +210,7 @@ const parseRawValue = <T>(
 
 const subscribeToKey = (key: string, onChange: () => void): (() => void) => {
   const onStorage = (event: StorageEvent): void => {
+    forwardCrossTabReset(event);
     // `event.key === null` is fired by `localStorage.clear()` in cross-tab
     // scenarios — re-read the snapshot regardless because our key may have
     // been wiped.

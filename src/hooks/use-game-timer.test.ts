@@ -1,7 +1,11 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TimerDuration } from "../types/timer";
-import { timerReducerCases, useGameTimer } from "./use-game-timer";
+import {
+  timerReducerCases,
+  useGameTimer,
+  usePausedTimerSettings,
+} from "./use-game-timer";
 
 describe("timerReducerCases", () => {
   describe("TICK", () => {
@@ -449,5 +453,40 @@ describe("useGameTimer hook effects", () => {
       expect(onTimeoutIdx).toBeGreaterThanOrEqual(0);
       expect(onTimeoutIdx).toBeLessThan(dispatchIdx);
     });
+  });
+});
+
+describe("usePausedTimerSettings", () => {
+  const settings = { duration: 10, enabled: true } as const;
+
+  it("disables the timer while paused, e.g. behind the session summary", () => {
+    const { result } = renderHook(() => usePausedTimerSettings(settings, true));
+
+    expect(result.current).toEqual({ duration: 10, enabled: false });
+  });
+
+  it("keeps one object across renders, so the game hooks' effects do not restart", () => {
+    const { result, rerender } = renderHook(
+      ({ paused }: { paused: boolean }) =>
+        usePausedTimerSettings(settings, paused),
+      { initialProps: { paused: true } }
+    );
+    const first = result.current;
+
+    rerender({ paused: true });
+
+    expect(result.current).toBe(first);
+  });
+
+  it("hands back the settings unchanged once the pause ends", () => {
+    const { result, rerender } = renderHook(
+      ({ paused }: { paused: boolean }) =>
+        usePausedTimerSettings(settings, paused),
+      { initialProps: { paused: true } }
+    );
+
+    rerender({ paused: false });
+
+    expect(result.current).toBe(settings);
   });
 });

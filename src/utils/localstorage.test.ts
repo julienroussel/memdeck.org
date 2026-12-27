@@ -1,5 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { subscribeToAppReset } from "./app-reset";
 
 const mockNotifyLocalDbCorruption = vi.fn<(key: string) => void>();
 const mockReportLocalDbNotifyFailed =
@@ -1070,6 +1071,31 @@ describe("useLocalDb", () => {
       });
 
       expect(result.current[0]).toBe("default");
+    });
+
+    it("forwards another tab's clear as an app reset before any later storage listener runs", () => {
+      renderHook(() => useLocalDb("k", "default", isString));
+      const onReset = vi.fn();
+      const resetsSeenByNextListener: number[] = [];
+      const nextListener = (): void => {
+        resetsSeenByNextListener.push(onReset.mock.calls.length);
+      };
+      window.addEventListener("storage", nextListener);
+      const unsubscribe = subscribeToAppReset(onReset);
+
+      act(() => {
+        window.dispatchEvent(
+          new StorageEvent("storage", {
+            key: null,
+            storageArea: window.localStorage,
+          })
+        );
+      });
+      unsubscribe();
+      window.removeEventListener("storage", nextListener);
+
+      expect(resetsSeenByNextListener).toEqual([1]);
+      expect(onReset).toHaveBeenCalledOnce();
     });
   });
 

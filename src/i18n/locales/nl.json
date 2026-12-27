@@ -374,6 +374,10 @@
       "title": "Vorige sessie niet opgeslagen",
       "message": "Je vorige sessie kon niet worden opgeslagen — je browseropslag was misschien vol. De sessie is verwijderd."
     },
+    "resetInOtherTab": {
+      "title": "Gegevens gereset in een ander tabblad",
+      "message": "Je hebt in een ander tabblad alles gereset, dus deze sessie is niet opgeslagen."
+    },
     "stackLimitsCorrupt": {
       "title": "Stack-bereiken konden niet worden geladen",
       "message": "Je opgeslagen bereiken per stack zijn niet door de validatie gekomen. Bereikbewerkingen zijn uitgeschakeld om de opgeslagen gegevens niet te overschrijven. Wis de browseropslag voor deze site om opnieuw te beginnen — opnieuw proberen helpt niet."

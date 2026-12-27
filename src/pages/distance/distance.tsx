@@ -1,5 +1,4 @@
 import { Grid, Text } from "@mantine/core";
-import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { buildBreadcrumbSchema, JsonLd } from "../../components/json-ld";
 import { RevealButton } from "../../components/reveal-button";
@@ -8,6 +7,7 @@ import { TrainingHeader } from "../../components/training-header";
 import { MIN_DISTANCE_RANGE, ROUTES } from "../../constants";
 import { useCardImagePreload } from "../../hooks/use-card-image-preload";
 import { useDocumentMeta } from "../../hooks/use-document-meta";
+import { usePausedTimerSettings } from "../../hooks/use-game-timer";
 import { useRequiredStack } from "../../hooks/use-selected-stack";
 import { useSession } from "../../hooks/use-session";
 import { useStackLimits } from "../../hooks/use-stack-limits";
@@ -80,16 +80,12 @@ export const Distance = () => {
 
   const rangeTooSmall = rangeSize < MIN_DISTANCE_RANGE;
 
-  // Disable the timer when the range is too small to play. The page hides
-  // the prompt UI in that branch, but the hook is still mounted (rules of
-  // hooks); without this override the timer would tick on placeholder state
-  // and accumulate phantom fails into the active session. Memoized so the
-  // override branch doesn't allocate a fresh object every render — that
-  // would thrash any effect in useGameTimer keyed on timerSettings identity.
-  const effectiveTimerSettings = useMemo(
-    () =>
-      rangeTooSmall ? { ...timerSettings, enabled: false } : timerSettings,
-    [rangeTooSmall, timerSettings]
+  // Pause the timer while the range is too small to play or the session summary
+  // is open: the hook stays mounted (rules of hooks), so it would otherwise tick
+  // on placeholder state and add phantom fails to the session.
+  const effectiveTimerSettings = usePausedTimerSettings(
+    timerSettings,
+    rangeTooSmall || status.phase === "summary"
   );
 
   // Safe to invoke unconditionally even when rangeTooSmall: the reducer's

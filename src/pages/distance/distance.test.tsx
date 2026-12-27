@@ -1,6 +1,8 @@
 import { screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "../../test-utils";
+import { makeSummary } from "../../test-utils/session-factories";
+import type { SessionPhase } from "../../types/session";
 import { createDeckPosition, stacks } from "../../types/stacks";
 
 // Mock the timer hook so we can capture the options it was invoked with.
@@ -9,8 +11,10 @@ type CapturedTimerOpts = {
   timeRemaining: number;
 };
 let capturedTimerCalls: CapturedTimerOpts[] = [];
+// The session phase the mocked useSession reports.
+let mockPhase: "idle" | "summary" = "idle";
 
-vi.mock("../../hooks/use-game-timer", () => ({
+vi.mock("../../hooks/use-game-timer", async (importOriginal) => ({
   timerReducerCases: {
     RESET_TIMER: (
       s: { timeRemaining: number; timerDuration: number },
@@ -24,6 +28,9 @@ vi.mock("../../hooks/use-game-timer", () => ({
   useGameTimer: vi.fn((opts: CapturedTimerOpts) => {
     capturedTimerCalls.push(opts);
   }),
+  usePausedTimerSettings: (
+    await importOriginal<typeof import("../../hooks/use-game-timer")>()
+  ).usePausedTimerSettings,
 }));
 
 vi.mock("@mantine/notifications", () => ({
@@ -109,7 +116,9 @@ vi.mock("../../hooks/use-session", () => ({
     handleAnswer: vi.fn(),
     startNewSession: vi.fn(),
     startSession: vi.fn(),
-    status: { phase: "idle" },
+    status: (mockPhase === "summary"
+      ? { phase: "summary", summary: makeSummary() }
+      : { phase: "idle" }) satisfies SessionPhase,
     stopSession: vi.fn(),
   }),
 }));
@@ -135,6 +144,7 @@ vi.mock("../../components/json-ld", () => ({
 
 beforeEach(() => {
   capturedTimerCalls = [];
+  mockPhase = "idle";
   // Default to the too-small range; happy-path test overrides per-case.
   mockUseStackLimits.mockReturnValue({
     isFullDeck: false,
@@ -188,5 +198,33 @@ describe("Distance — happy path with a valid range", () => {
 
     expect(screen.getByTestId("distance-prompt-card")).toBeInTheDocument();
     expect(screen.queryByText(RANGE_TOO_SMALL_REGEX)).not.toBeInTheDocument();
+  });
+});
+
+describe("Distance — timer behind the session summary", () => {
+  const playable = () => {
+    mockUseStackLimits.mockReturnValue({
+      isFullDeck: false,
+      limits: validLimits,
+      rangeSize: 20,
+      setLimits: vi.fn(),
+    });
+  };
+
+  it("runs the question timer while no summary is open", async () => {
+    playable();
+    const { Distance } = await import("./distance");
+    render(<Distance />);
+
+    expect(capturedTimerCalls.at(-1)?.timerSettings.enabled).toBe(true);
+  });
+
+  it("stops the question timer while the session summary is open", async () => {
+    playable();
+    mockPhase = "summary";
+    const { Distance } = await import("./distance");
+    render(<Distance />);
+
+    expect(capturedTimerCalls.at(-1)?.timerSettings.enabled).toBe(false);
   });
 });

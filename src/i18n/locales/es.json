@@ -379,6 +379,10 @@
       "title": "La sesión anterior no se guardó",
       "message": "Tu sesión anterior no pudo guardarse — puede que el almacenamiento del navegador estuviera lleno. Se ha descartado."
     },
+    "resetInOtherTab": {
+      "title": "Datos restablecidos en otra pestaña",
+      "message": "Restableciste todo en otra pestaña, así que esta sesión no se guardó."
+    },
     "stackLimitsCorrupt": {
       "title": "No se pudieron cargar los rangos del stack",
       "message": "Tus rangos guardados por cada stack no pasaron la validación. La edición de rangos está desactivada para no sobrescribirlos. Borra el almacenamiento del navegador para este sitio para empezar de cero — reintentar no servirá."

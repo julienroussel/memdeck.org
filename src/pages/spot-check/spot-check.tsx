@@ -10,6 +10,7 @@ import { TrainingHeader } from "../../components/training-header";
 import { ROUTES } from "../../constants";
 import { useCardImagePreload } from "../../hooks/use-card-image-preload";
 import { useDocumentMeta } from "../../hooks/use-document-meta";
+import { usePausedTimerSettings } from "../../hooks/use-game-timer";
 import { useRequiredStack } from "../../hooks/use-selected-stack";
 import { useSession } from "../../hooks/use-session";
 import { useStackLimits } from "../../hooks/use-stack-limits";
@@ -79,6 +80,11 @@ export const SpotCheck = () => {
     timed: timerSettings.enabled,
   });
 
+  const gameTimerSettings = usePausedTimerSettings(
+    timerSettings,
+    status.phase === "summary"
+  );
+
   const {
     score,
     puzzleCards,
@@ -86,7 +92,7 @@ export const SpotCheck = () => {
     timerDuration,
     submitAnswer,
     revealAnswer,
-  } = useSpotCheckGame(stackOrder, stackName, mode, timerSettings, limits, {
+  } = useSpotCheckGame(stackOrder, stackName, mode, gameTimerSettings, limits, {
     onAnswer: handleAnswer,
   });
 

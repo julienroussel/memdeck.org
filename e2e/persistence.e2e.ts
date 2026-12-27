@@ -1,5 +1,9 @@
 import { expect } from "@playwright/test";
-import { COLOR_SCHEME_LSK } from "../src/constants";
+import {
+  COLOR_SCHEME_LSK,
+  SELECTED_STACK_LSK,
+  SESSION_HISTORY_LSK,
+} from "../src/constants";
 import { test } from "./fixtures/test-setup";
 
 test.describe("localStorage Persistence", () => {
@@ -185,6 +189,39 @@ test.describe("localStorage Persistence", () => {
       page2.locator("[data-testid='stack-picker']").first()
     ).toHaveValue("particle");
 
+    await page2.close();
+  });
+
+  test("should not save a running session back after another tab resets everything", async ({
+    page,
+    context,
+  }) => {
+    await page.goto("/");
+    await page.evaluate(
+      (key) => localStorage.setItem(key, '"mnemonica"'),
+      SELECTED_STACK_LSK
+    );
+    await page.goto("/flashcard/");
+    const reveal = page.getByRole("button", { name: "Reveal answer" });
+    for (let i = 0; i < 4; i += 1) {
+      await expect(reveal).toBeVisible();
+      await reveal.click();
+    }
+
+    const page2 = await context.newPage();
+    await page2.goto("/");
+    await page2.getByRole("button", { name: "Reset app" }).click();
+    await Promise.all([
+      page2.waitForEvent("load"),
+      page2.getByRole("button", { name: "Reset everything" }).click(),
+    ]);
+
+    await expect(reveal).toHaveCount(0);
+    const history = await page.evaluate(
+      (key) => localStorage.getItem(key),
+      SESSION_HISTORY_LSK
+    );
+    expect(history).toBeNull();
     await page2.close();
   });
 

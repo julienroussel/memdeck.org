@@ -144,9 +144,11 @@ function clearReloadGuard(): void {
 
 let changeLanguageCallId = 0;
 
+type LanguageChange = "applied" | "superseded" | "reloading";
+
 export const changeLanguage = async (
   lang: SupportedLanguage
-): Promise<void> => {
+): Promise<LanguageChange> => {
   changeLanguageCallId += 1;
   const callId = changeLanguageCallId;
 
@@ -156,12 +158,17 @@ export const changeLanguage = async (
       try {
         const module = await loader();
         if (callId !== changeLanguageCallId) {
-          return;
+          return "superseded";
         }
         i18n.addResourceBundle(lang, "translation", module.default);
       } catch (error: unknown) {
+        // A newer pick replaced this one: its failure must not reload the
+        // page or show an error over the language now displayed.
+        if (callId !== changeLanguageCallId) {
+          return "superseded";
+        }
         if (await reloadOnStaleChunk(error)) {
-          return;
+          return "reloading";
         }
         throw error;
       }
@@ -174,7 +181,7 @@ export const changeLanguage = async (
 
   await i18n.changeLanguage(lang);
   if (callId !== changeLanguageCallId) {
-    return;
+    return "superseded";
   }
   try {
     localStorage.setItem(LANGUAGE_LSK, lang);
@@ -182,4 +189,5 @@ export const changeLanguage = async (
     // localStorage may be unavailable (private browsing, sandboxed iframe, etc.)
   }
   document.documentElement.lang = lang;
+  return "applied";
 };

@@ -20,6 +20,7 @@ import { CARD_HEIGHT, CARD_WIDTH, ROUTES } from "../../constants";
 import { useCardImagePreload } from "../../hooks/use-card-image-preload";
 import { useDocumentMeta } from "../../hooks/use-document-meta";
 import { useFormatCardName } from "../../hooks/use-format-card-name";
+import { usePausedTimerSettings } from "../../hooks/use-game-timer";
 import { useRequiredStack } from "../../hooks/use-selected-stack";
 import { useSession } from "../../hooks/use-session";
 import { useSuggestionDeepLink } from "../../hooks/use-suggestion-deep-link";
@@ -60,6 +61,11 @@ export const Acaan = () => {
     timed: timerSettings.enabled,
   });
 
+  const gameTimerSettings = usePausedTimerSettings(
+    timerSettings,
+    status.phase === "summary"
+  );
+
   const {
     scenario,
     score,
@@ -67,7 +73,7 @@ export const Acaan = () => {
     timerDuration,
     submitAnswer,
     revealAnswer,
-  } = useAcaanGame(stackOrder, stackName, timerSettings, {
+  } = useAcaanGame(stackOrder, stackName, gameTimerSettings, {
     onAnswer: handleAnswer,
   });
 
