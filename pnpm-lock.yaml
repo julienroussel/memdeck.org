@@ -283,8 +283,8 @@ importers:
         specifier: 0.35.6
         version: 0.35.6(@types/node@26.6.12)
       tla:
-        specifier: 0.0.32
-        version: 0.0.32
+        specifier: 0.0.33
+        version: 0.0.33
       typescript:
         specifier: 7.1.2
         version: 7.1.2
@@ -4161,8 +4161,8 @@ packages:
     resolution: {integrity: sha512-LgO3D9yZJjApUiuUfl9iFAwrtaX4+lok3wJIqttGoKCHlWUqHqbQpnxCf82L8FjgKsh4iGo78hqJwgL8F6To2A==}
     engines: {node: '>=14.0.0'}
 
-  tla@0.0.32:
-    resolution: {integrity: sha512-j8kspbQiWQRa9ugvAHhWTAohJRtqM4frZ4KVwWzPJhuNh6o5JvYAmAF8MZ/QN3K1VWZ6Waw1elODGY/JxETDDQ==}
+  tla@0.0.33:
+    resolution: {integrity: sha512-cAlc0UEqP+RaqAVN0xpOcJltqSKShvWOui8O18BNdiIbMXgcBGraUh//hH5jhvPWdL4DFgITxwXSTt6iN93iYg==}
     hasBin: true
 
   tldts-core@7.6.9:
@@ -8480,7 +8480,7 @@ snapshots:
 
   tinyrainbow@3.2.0: {}
 
-  tla@0.0.32:
+  tla@0.0.33:
     dependencies:
       '@typescript/typescript6': 6.0.2
 
