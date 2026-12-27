@@ -182,7 +182,6 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  '@sentry/bundler-plugins>glob': ^14.0.2
   get-uri>basic-ftp: ^6.2.4
 
 importers:
