@@ -24,7 +24,8 @@ permissions:
 # glob 11.1.0 and its minimatch 10.2.6, via vite-plugin-pwa > workbox-build
 # 7.4.1 (the latest, which declares glob ^11.0.1). They run at build time only,
 # on the build config's own patterns, and workbox-build calls `globSync` with
-# no AbortSignal. Drop these once `pnpm audit --fix update` can clear them.
+# no AbortSignal. Drop these once `pnpm audit --fix update` can clear them, and
+# keep CI.yml's `allow-ghsas` the same.
 audit:
   ignore:
     - GHSA-3g3m-2fjr-6pw4
