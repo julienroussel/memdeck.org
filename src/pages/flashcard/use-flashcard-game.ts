@@ -30,24 +30,24 @@ import type { FlashcardPool } from "./flashcard-pool";
 import { isSamePool } from "./flashcard-pool";
 import { getRandomDisplayMode } from "./utils";
 
-type UseFlashcardGameOptions = {
+interface UseFlashcardGameOptions {
   onAnswer?: (outcome: AnswerOutcome) => void;
-};
+}
 
-type UseFlashcardGameResult = {
-  score: GameScore;
-  card: PlayingCardPosition;
+interface UseFlashcardGameResult {
   /** Same as `card` except in neighbor mode. */
   answerCard: PlayingCardPosition;
+  card: PlayingCardPosition;
   choices: PlayingCardPosition[];
-  shouldShowCard: boolean;
-  timeRemaining: number;
-  timerDuration: number;
   isNeighborMode: boolean;
   resolvedDirection: ResolvedDirection | null;
-  submitAnswer: (item: PlayingCard | number) => void;
   revealAnswer: () => void;
-};
+  score: GameScore;
+  shouldShowCard: boolean;
+  submitAnswer: (item: PlayingCard | number) => void;
+  timeRemaining: number;
+  timerDuration: number;
+}
 
 export const useFlashcardGame = (
   stackOrder: Stack,

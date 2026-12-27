@@ -9,10 +9,10 @@ import {
 } from "../utils/session-formatting";
 import { Score } from "./score";
 
-type SessionBannerProps = {
-  session: ActiveSession;
+interface SessionBannerProps {
   onStop: () => void;
-};
+  session: ActiveSession;
+}
 
 export const SessionBanner = memo(({ session, onStop }: SessionBannerProps) => {
   const {

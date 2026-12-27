@@ -5,11 +5,11 @@ import { DECK_SIZE } from "../constants";
 import type { SessionConfig } from "../types/session";
 import { SESSION_PRESETS } from "../types/session";
 
-type SessionStartControlsProps = {
-  onStart: (config: SessionConfig) => void;
+interface SessionStartControlsProps {
   onAfterStart?: () => void;
+  onStart: (config: SessionConfig) => void;
   rangeSize?: number;
-};
+}
 
 export const SessionStartControls = ({
   onStart,

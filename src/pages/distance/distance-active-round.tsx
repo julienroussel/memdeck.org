@@ -14,17 +14,20 @@ import type {
 } from "./distance-game-reducer";
 import { DistancePromptDisplay } from "./distance-prompt-display";
 
-type DistanceActiveRoundProps = {
+interface DistanceActiveRoundProps {
   card: PlayingCardPosition;
   round: PlayableDistanceRound;
   roundConvention: DistanceConvention;
   submitAnswer: (answer: DistanceAnswer) => void;
-  timerSettings: TimerSettings;
   timeRemaining: number;
   timerDuration: number;
-};
+  timerSettings: TimerSettings;
+}
 
-type Announcement = { id: number; text: string };
+interface Announcement {
+  id: number;
+  text: string;
+}
 
 export const DistanceActiveRound = ({
   card,

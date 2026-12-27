@@ -13,13 +13,13 @@ const CARD_CELL_STYLE = {
   gap: 6,
 } as const;
 
-type SpellingStep = {
+interface SpellingStep {
+  card: PlayingCard | undefined;
+  isLast: boolean;
   key: string;
   letter: string;
   position: number;
-  card: PlayingCard | undefined;
-  isLast: boolean;
-};
+}
 
 export const buildSpellingSteps = (
   cardName: string,
@@ -35,11 +35,11 @@ export const buildSpellingSteps = (
   }));
 };
 
-type SpellingDetailProps = {
+interface SpellingDetailProps {
   cardName: string;
-  stackOrder: Stack;
   formatCardName: (card: PlayingCard) => string;
-};
+  stackOrder: Stack;
+}
 
 export const SpellingDetail = ({
   cardName,

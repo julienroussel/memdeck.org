@@ -3,14 +3,14 @@ import type { SupportedLanguage } from "../i18n/supported-languages";
 export type WhatsNewType = "stack" | "feature" | "fix";
 
 /** Copy is rewritten prose, never a raw `feat:`/`fix:` commit subject. */
-export type WhatsNewEntry = {
+export interface WhatsNewEntry {
+  body?: Record<SupportedLanguage, string>;
   /** Never change a shipped id: localStorage stores it as last seen and last announced. */
   id: string;
   releasedAt: string;
-  type: WhatsNewType;
   title: Record<SupportedLanguage, string>;
-  body?: Record<SupportedLanguage, string>;
-};
+  type: WhatsNewType;
+}
 
 /** Newest first. Dates before 2026-05-09 (start of git history) are approximate. */
 export const WHATS_NEW_ENTRIES: readonly WhatsNewEntry[] = [

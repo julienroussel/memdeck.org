@@ -7,9 +7,9 @@ import { useStackLimits } from "../hooks/use-stack-limits";
 import type { StackKey } from "../types/stacks";
 import { StackLimitsControl } from "./stack-limits-control";
 
-type StackRangeBadgeProps = {
+interface StackRangeBadgeProps {
   stackKey: StackKey;
-};
+}
 
 export const StackRangeBadge = ({ stackKey }: StackRangeBadgeProps) => {
   const { t } = useTranslation();

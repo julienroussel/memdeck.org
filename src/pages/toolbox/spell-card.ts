@@ -1,13 +1,13 @@
 import type { PlayingCard } from "../../types/playingcard";
 import type { Stack } from "../../types/stacks";
 
-export type SpellingEntry = {
-  position: number;
+export interface SpellingEntry {
   card: PlayingCard;
-  letterCount: number;
-  landingCard: PlayingCard | undefined;
   isSelfSpelling: boolean;
-};
+  landingCard: PlayingCard | undefined;
+  letterCount: number;
+  position: number;
+}
 
 export const getLetterCount = (name: string): number =>
   name.replaceAll(" ", "").length;

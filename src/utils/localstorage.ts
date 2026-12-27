@@ -68,12 +68,14 @@ export const getStoredValue = <T>(
   return probe.status === "valid" ? probe.value : defaultValue;
 };
 
-export type UseLocalDbSetOptions = { onSuccess?: () => void };
+export interface UseLocalDbSetOptions {
+  onSuccess?: () => void;
+}
 
-export type UseLocalDbOptions = {
+export interface UseLocalDbOptions {
   onCorrupt?: (key: string, error: unknown) => void;
   onWriteFailed?: (key: string, error: unknown) => void;
-};
+}
 
 type UseLocalDbSetter<T> = (
   value: T | ((prevState: T) => T),
@@ -84,7 +86,9 @@ type UseLocalDbSetter<T> = (
 // on a key are told of a write through this one.
 const LOCAL_STORAGE_EVENT = "memdeck-localstorage";
 
-type LocalStorageEventDetail = { key: string };
+interface LocalStorageEventDetail {
+  key: string;
+}
 
 const isLocalStorageEvent = (
   event: Event

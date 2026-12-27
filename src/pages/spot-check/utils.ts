@@ -5,27 +5,27 @@ export type PuzzleState =
   | { mode: "swapped"; puzzle: SwappedCardsPuzzle }
   | { mode: "moved"; puzzle: MovedCardPuzzle };
 
-type MissingCardPuzzle = {
+interface MissingCardPuzzle {
   cards: PlayingCard[];
   missingCard: PlayingCard;
   /** 0-based. */
   missingIndex: number;
-};
+}
 
-type SwappedCardsPuzzle = {
+interface SwappedCardsPuzzle {
   cards: PlayingCard[];
   /** 0-based. */
   indexA: number;
   /** 0-based. */
   indexB: number;
-};
+}
 
-type MovedCardPuzzle = {
+interface MovedCardPuzzle {
   cards: PlayingCard[];
   movedCard: PlayingCard;
   /** 0-based. */
   newIndex: number;
-};
+}
 
 export const removeSingleCard = (
   cards: readonly PlayingCard[]

@@ -689,7 +689,10 @@ describe("useAcaanGame hook", () => {
 
   describe("when stack changes", () => {
     it("resets score and draws scenario from the new stack", () => {
-      type Props = { stack: Stack; name: string };
+      interface Props {
+        name: string;
+        stack: Stack;
+      }
       const initialProps: Props = {
         name: "Mnemonica",
         stack: mnemonica.order,

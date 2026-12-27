@@ -1,6 +1,6 @@
 import type { Stack } from "./stacks";
 
-export type BaseResetGameAction = {
+export interface BaseResetGameAction {
   stackOrder: Stack;
   timerDuration: number;
-};
+}

@@ -11,7 +11,9 @@ import { stacks } from "../../types/stacks";
 import type { TimerSettings } from "../../types/timer";
 import type { useAcaanGame } from "./use-acaan-game";
 
-type CapturedSessionOpts = { autoStart: boolean };
+interface CapturedSessionOpts {
+  autoStart: boolean;
+}
 let capturedSessionCalls: CapturedSessionOpts[] = [];
 let mockPhase: "idle" | "summary" = "idle";
 

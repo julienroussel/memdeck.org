@@ -30,11 +30,11 @@ export const isTimerSettings = (value: unknown): value is TimerSettings =>
   "duration" in value &&
   isTimerDuration(value.duration);
 
-export type UseTimerSettingsResult = {
-  timerSettings: TimerSettings;
-  setTimerEnabled: (enabled: boolean, options?: UseLocalDbSetOptions) => void;
+export interface UseTimerSettingsResult {
   setTimerDuration: (duration: TimerDuration) => void;
-};
+  setTimerEnabled: (enabled: boolean, options?: UseLocalDbSetOptions) => void;
+  timerSettings: TimerSettings;
+}
 
 type TimerStorageKey =
   | typeof FLASHCARD_TIMER_LSK

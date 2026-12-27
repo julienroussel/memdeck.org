@@ -8,26 +8,18 @@ import type { SpotCheckMode } from "./spot-check";
 
 export type DiscoverySurface = "home" | "summary" | "stats";
 
-export type UsageFlags = {
-  modes: Record<TrainingMode, boolean>;
-  flashcardModes: Record<FlashcardMode, boolean>;
-  spotCheckModes: Record<SpotCheckMode, boolean>;
-  distanceModes: Record<DistanceMode, boolean>;
+export interface UsageFlags {
   distanceConventions: Record<DistanceConvention, boolean>;
+  distanceModes: Record<DistanceMode, boolean>;
+  flashcardModes: Record<FlashcardMode, boolean>;
+  modes: Record<TrainingMode, boolean>;
+  mostUsedMode: TrainingMode | null;
+  spotCheckModes: Record<SpotCheckMode, boolean>;
   /** Per mode: true once the user has completed a *timed* session of it. */
   timedModes: Record<TrainingMode, boolean>;
-  mostUsedMode: TrainingMode | null;
-};
+}
 
-export type FeatureSuggestion = {
-  id: string;
-  mode: TrainingMode;
-  isUsed: (usage: UsageFlags) => boolean;
-  /** Whole modes are always applicable; variants require the parent mode tried. */
-  isApplicable: (usage: UsageFlags) => boolean;
-  /** Lower sorts first. Whole modes outrank variants. */
-  priority: number;
-  route: AppRoute;
+export interface FeatureSuggestion {
   /** Applied on mount by `useSuggestionDeepLink` through the target page's own guard and setter. */
   deepLink?:
     | {
@@ -39,12 +31,20 @@ export type FeatureSuggestion = {
           | DistanceConvention;
       }
     | { param: "timed"; value: "1" };
-  icon: Icon;
   i18n: { titleKey: ParseKeys; ctaKey?: ParseKeys };
-};
+  icon: Icon;
+  id: string;
+  /** Whole modes are always applicable; variants require the parent mode tried. */
+  isApplicable: (usage: UsageFlags) => boolean;
+  isUsed: (usage: UsageFlags) => boolean;
+  mode: TrainingMode;
+  /** Lower sorts first. Whole modes outrank variants. */
+  priority: number;
+  route: AppRoute;
+}
 
 /** `snoozedUntil` is a completed-session count, not a time. */
-export type FeatureDiscoveryState = {
+export interface FeatureDiscoveryState {
   dismissed: string[];
   snoozedUntil: number;
-};
+}

@@ -16,9 +16,9 @@ import { useAccuracyFilter } from "./use-accuracy-filter";
 
 const CHART_SIZE = 20;
 
-type AccuracyChartProps = {
+interface AccuracyChartProps {
   history: SessionRecord[];
-};
+}
 
 export const getAccuracyColor = (percent: number): string => {
   if (percent >= 80) {

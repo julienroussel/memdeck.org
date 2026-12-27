@@ -1,10 +1,10 @@
 import { Paper, Stack, Text } from "@mantine/core";
 
-type StatDisplayProps = {
+interface StatDisplayProps {
   label: string;
   value: string;
   withBorder?: boolean;
-};
+}
 
 export const StatDisplay = ({
   label,

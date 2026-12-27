@@ -21,29 +21,29 @@ const NEIGHBOR_PITCH_PATTERN = /before or after/iu;
 const STATS_URL_PATTERN = /\/stats\/?$/u;
 
 test.describe("Statistics Page", () => {
-  type SessionSeed = {
-    id: string;
-    mode: string;
-    stackKey: string;
-    config: { type: string; totalQuestions: number };
-    flashcardMode?: string;
-    startedAt: string;
-    endedAt: string;
-    durationSeconds: number;
-    successes: number;
-    fails: number;
-    questionsCompleted: number;
+  interface SessionSeed {
     accuracy: number;
     bestStreak: number;
-  };
+    config: { type: string; totalQuestions: number };
+    durationSeconds: number;
+    endedAt: string;
+    fails: number;
+    flashcardMode?: string;
+    id: string;
+    mode: string;
+    questionsCompleted: number;
+    stackKey: string;
+    startedAt: string;
+    successes: number;
+  }
 
-  type StatsSeed = {
-    totalSessions: number;
-    totalQuestions: number;
-    totalSuccesses: number;
-    totalFails: number;
+  interface StatsSeed {
     globalBestStreak: number;
-  };
+    totalFails: number;
+    totalQuestions: number;
+    totalSessions: number;
+    totalSuccesses: number;
+  }
 
   async function seedAndNavigate(
     page: import("@playwright/test").Page,

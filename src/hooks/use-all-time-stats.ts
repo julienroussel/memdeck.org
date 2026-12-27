@@ -21,14 +21,14 @@ const isDefined = (
   entry: AllTimeStatsEntry | undefined
 ): entry is AllTimeStatsEntry => entry !== undefined;
 
-type UseAllTimeStatsResult = {
-  stats: AllTimeStats;
-  statsStatus: LocalDbStatus;
+interface UseAllTimeStatsResult {
+  getGlobalStats: () => AllTimeStatsEntry;
   getStats: (mode: TrainingMode, stackKey: StackKey) => AllTimeStatsEntry;
   getStatsByMode: (mode: TrainingMode) => AllTimeStatsEntry;
   getStatsByStack: (stackKey: StackKey) => AllTimeStatsEntry;
-  getGlobalStats: () => AllTimeStatsEntry;
-};
+  stats: AllTimeStats;
+  statsStatus: LocalDbStatus;
+}
 
 export const useAllTimeStats = (): UseAllTimeStatsResult => {
   const [statsStatus, setStatsStatus] = useState<LocalDbStatus>("ready");

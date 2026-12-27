@@ -35,17 +35,17 @@ const DEFAULT_DISCOVERY_STATE: FeatureDiscoveryState = {
 const isBoolean = (value: unknown): value is boolean =>
   typeof value === "boolean";
 
-export type UseFeatureDiscoveryResult = {
-  nextSuggestion: FeatureSuggestion | null;
+export interface UseFeatureDiscoveryResult {
   /** Retires the suggestion permanently. */
   accept: (id: string, surface: DiscoverySurface) => void;
   /** Retires the suggestion and snoozes the whole surface for a few sessions. */
   dismiss: (id: string, surface: DiscoverySurface) => void;
   exploredCount: number;
+  nextSuggestion: FeatureSuggestion | null;
   totalCount: number;
-};
+}
 
-export type UseFeatureDiscoveryOptions = {
+export interface UseFeatureDiscoveryOptions {
   /**
    * The just-finished session. Restricting suggestions to its mode is the
    * load-bearing effect. Folding it into usage is belt-and-suspenders: the
@@ -53,7 +53,7 @@ export type UseFeatureDiscoveryOptions = {
    * re-reads localStorage every render, so history already includes it.
    */
   completedRecord?: SessionRecord;
-};
+}
 
 export const useFeatureDiscovery = (
   options: UseFeatureDiscoveryOptions = {}

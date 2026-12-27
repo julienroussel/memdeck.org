@@ -15,13 +15,13 @@ import { getNeighborCard } from "../src/utils/neighbor";
 
 type Position = 1 | 2 | 7 | 8 | 47 | 52;
 type Convention = DistanceConvention;
-type Question = {
-  start: Position;
+interface Question {
+  convention: Convention;
   end: Position;
   from: Position;
+  start: Position;
   to: Position;
-  convention: Convention;
-};
+}
 
 let question: Question | null = null;
 

@@ -26,19 +26,19 @@ import { isSpotCheckAnswerCorrect } from "./utils";
 // stacking permanently-open notifications (Mantine shows at most 5).
 const SPOT_CHECK_REVEAL_NOTIFICATION_ID = "spot-check-reveal";
 
-type UseSpotCheckGameOptions = {
+interface UseSpotCheckGameOptions {
   onAnswer?: (outcome: AnswerOutcome) => void;
-};
+}
 
-type UseSpotCheckGameResult = {
-  score: GameScore;
+interface UseSpotCheckGameResult {
   puzzleCards: PlayingCard[];
   puzzleState: PuzzleState;
+  revealAnswer: () => void;
+  score: GameScore;
+  submitAnswer: (card: PlayingCard, index: number) => void;
   timeRemaining: number;
   timerDuration: number;
-  submitAnswer: (card: PlayingCard, index: number) => void;
-  revealAnswer: () => void;
-};
+}
 
 export const useSpotCheckGame = (
   stackOrder: Stack,

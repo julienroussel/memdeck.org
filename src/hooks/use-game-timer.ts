@@ -5,18 +5,18 @@ import { pauseTimerSettings } from "../utils/timer";
 type TimerAction =
   { type: "TICK" } | { type: "RESET_TIMER"; payload: { duration: number } };
 
-type UseGameTimerOptions<TTimeoutAction extends { type: string }> = {
-  timerSettings: TimerSettings;
-  timeRemaining: number;
+interface UseGameTimerOptions<TTimeoutAction extends { type: string }> {
+  createTimeoutAction: () => TTimeoutAction;
+  dispatch: (action: TimerAction | TTimeoutAction) => void;
+  onTimeout?: () => void;
   /**
    * One stable object per question: a new one restarts the tick even when
    * `timeRemaining` is unchanged, and one rebuilt every render freezes it.
    */
   roundKey: object;
-  dispatch: (action: TimerAction | TTimeoutAction) => void;
-  createTimeoutAction: () => TTimeoutAction;
-  onTimeout?: () => void;
-};
+  timeRemaining: number;
+  timerSettings: TimerSettings;
+}
 
 export const useGameTimer = <TTimeoutAction extends { type: string }>({
   timerSettings,

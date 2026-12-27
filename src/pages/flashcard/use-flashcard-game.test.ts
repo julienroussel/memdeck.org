@@ -787,7 +787,10 @@ describe("useFlashcardGame hook", () => {
 
   describe("when stack changes", () => {
     it("resets score and draws cards from the new stack", () => {
-      type Props = { stack: Stack; name: string };
+      interface Props {
+        name: string;
+        stack: Stack;
+      }
       const initialProps: Props = { name: "Mnemonica", stack: testStack };
       const { result, rerender } = renderHook(
         ({ stack, name }: Props) =>

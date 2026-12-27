@@ -6,10 +6,10 @@ const IOS_PATTERN = /iPhone|iPad|iPod/u;
 const isIos = (): boolean =>
   IOS_PATTERN.test(navigator.userAgent) && !("MSStream" in window);
 
-type PwaInstallPromptProps = {
-  opened: boolean;
+interface PwaInstallPromptProps {
   onClose: () => void;
-};
+  opened: boolean;
+}
 
 export const PwaInstallPrompt = ({
   opened,

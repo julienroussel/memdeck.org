@@ -8,11 +8,11 @@ import { FocusPositionsControl } from "./focus-positions-control";
 
 const focusList = [23, 24, 28, 29, 30, 31, 42].map(createDeckPosition);
 
-type HarnessProps = {
+interface HarnessProps {
   initial: readonly DeckPosition[];
   onChange: (positions: readonly DeckPosition[]) => void;
   saves: boolean;
-};
+}
 
 const Harness = ({ initial, onChange, saves }: HarnessProps) => {
   const [positions, setPositions] = useState(initial);

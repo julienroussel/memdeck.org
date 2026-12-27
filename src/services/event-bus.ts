@@ -5,17 +5,20 @@ import type { SpotCheckMode } from "../types/spot-check";
 
 // Events here are e2e-observable through `window.__memdeckEventBus`; direct
 // `analytics.*` calls are not. Route an event here when an e2e test must see it.
-type AnalyticsEvents = {
-  STACK_SELECTED: { stackName: string };
+interface AnalyticsEvents {
+  ACAAN_ANSWER: { correct: boolean; stackName: string };
+  DISTANCE_ANSWER: { correct: boolean; stackName: string };
+  DISTANCE_CONVENTION_CHANGED: { convention: DistanceConvention };
+  DISTANCE_MODE_CHANGED: { mode: DistanceMode };
   FLASHCARD_ANSWER: { correct: boolean; stackName: string };
   FLASHCARD_MODE_CHANGED: { mode: FlashcardMode };
   NEIGHBOR_DIRECTION_CHANGED: { direction: NeighborDirection };
-  ACAAN_ANSWER: { correct: boolean; stackName: string };
-  SPOT_CHECK_ANSWER: { correct: boolean; stackName: string };
-  SPOT_CHECK_MODE_CHANGED: { mode: SpotCheckMode };
-  DISTANCE_ANSWER: { correct: boolean; stackName: string };
-  DISTANCE_MODE_CHANGED: { mode: DistanceMode };
-  DISTANCE_CONVENTION_CHANGED: { convention: DistanceConvention };
+  SESSION_COMPLETED: {
+    mode: TrainingMode;
+    accuracy: number;
+    questionsCompleted: number;
+    saved: boolean;
+  };
   SESSION_STARTED: {
     mode: TrainingMode;
     config: SessionConfig;
@@ -24,30 +27,27 @@ type AnalyticsEvents = {
     /** A Flashcard focus list replaced the stack range. */
     focused: boolean;
   };
-  SESSION_COMPLETED: {
-    mode: TrainingMode;
-    accuracy: number;
-    questionsCompleted: number;
-    saved: boolean;
-  };
+  SPOT_CHECK_ANSWER: { correct: boolean; stackName: string };
+  SPOT_CHECK_MODE_CHANGED: { mode: SpotCheckMode };
   STACK_LIMITS_CHANGED: {
     start: number;
     end: number;
     rangeSize: number;
     stackName: string;
   };
-};
+  STACK_SELECTED: { stackName: string };
+}
 
 type Listener<T> = (payload: T) => void;
 
-type EventBus<TEvents extends Record<string, unknown>> = {
+interface EventBus<TEvents extends object> {
   emit: { [K in keyof TEvents]: (payload: TEvents[K]) => void };
   subscribe: {
     [K in keyof TEvents]: (listener: Listener<TEvents[K]>) => () => void;
   };
-};
+}
 
-function createEventBus<TEvents extends Record<string, unknown>>(
+function createEventBus<TEvents extends object>(
   eventNames: readonly [keyof TEvents, ...(keyof TEvents)[]]
 ): EventBus<TEvents> {
   const emit: Record<string, unknown> = Object.create(null);
@@ -88,7 +88,7 @@ function createEventBus<TEvents extends Record<string, unknown>>(
 }
 
 /** Enforces that a readonly tuple contains every key of T (order-independent) */
-function allEventNames<T extends Record<string, unknown>>() {
+function allEventNames<T extends object>() {
   return <const U extends readonly (keyof T)[]>(
     names: Exclude<keyof T, U[number]> extends never ? U : never
   ) => names;

@@ -4,15 +4,15 @@ import { probeStoredValue } from "./localstorage";
 
 // Written when a save on page exit or hide fails, as no toast can be relied on
 // then. `sessionId` is absent on breadcrumbs stored by older builds.
-type LastSaveFailedBreadcrumb = {
+interface LastSaveFailedBreadcrumb {
+  failedAt: string;
   reason:
     | "write-failed"
     | "serialize-failed"
     | "corrupt"
     | "corrupt-prior-state";
-  failedAt: string;
   sessionId?: string;
-};
+}
 
 const isReason = (
   value: unknown

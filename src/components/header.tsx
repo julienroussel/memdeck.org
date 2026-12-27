@@ -27,10 +27,10 @@ const renderHomeLinkRoot = (props: React.ComponentPropsWithoutRef<"a">) => (
   <Link {...props} style={homeLinkStyle} to="/" />
 );
 
-type HeaderProps = {
+interface HeaderProps {
   opened: boolean;
   toggle: () => void;
-};
+}
 
 export const Header = memo(({ opened, toggle }: HeaderProps) => {
   const { setColorScheme, colorScheme } = useMantineColorScheme();

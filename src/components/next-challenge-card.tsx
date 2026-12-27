@@ -7,9 +7,9 @@ import { useFeatureDiscovery } from "../hooks/use-feature-discovery";
 import { analytics } from "../services/analytics";
 import type { DiscoverySurface } from "../types/discovery";
 
-type NextChallengeCardProps = {
+interface NextChallengeCardProps {
   surface: DiscoverySurface;
-};
+}
 
 export const NextChallengeCard = ({ surface }: NextChallengeCardProps) => {
   const { t } = useTranslation();

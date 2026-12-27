@@ -11,7 +11,10 @@ const CONTROL_CHARS_RE = /\p{Cc}/gu;
 export const printable = (text: string): string =>
   text.replace(CONTROL_CHARS_RE, "\uFFFD");
 
-type DraftSubject = { type: Exclude<WhatsNewType, "stack">; text: string };
+interface DraftSubject {
+  text: string;
+  type: Exclude<WhatsNewType, "stack">;
+}
 
 // A raw candidate only: entries are still written by hand, decoupled from commits.
 export const cleanCommitSubject = (subject: string): DraftSubject | null => {
@@ -32,7 +35,10 @@ export const cleanCommitSubject = (subject: string): DraftSubject | null => {
 
 type DraftCandidate = DraftSubject & { hash: string; date: string };
 
-type LoggedCommit = { hash: string; subject: string };
+interface LoggedCommit {
+  hash: string;
+  subject: string;
+}
 
 // A line that does not start with a full commit hash is ignored: `log.showSignature`
 // prints the signature check on stdout, and its signer text can hold `|`.

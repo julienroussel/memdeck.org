@@ -67,12 +67,12 @@ const fullLimits = {
   start: createDeckPosition(1),
 };
 
-type StackLimitsResult = {
-  limits: typeof fullLimits;
-  setLimits: ReturnType<typeof vi.fn>;
-  rangeSize: number;
+interface StackLimitsResult {
   isFullDeck: boolean;
-};
+  limits: typeof fullLimits;
+  rangeSize: number;
+  setLimits: ReturnType<typeof vi.fn>;
+}
 
 const limitsResult = (start: number, end: number): StackLimitsResult => ({
   isFullDeck: start === 1 && end === 52,
@@ -87,15 +87,15 @@ vi.mock("../../hooks/use-stack-limits", () => ({
   useStackLimits: () => mockUseStackLimits(),
 }));
 
-type FlashcardSettingsResult = {
+interface FlashcardSettingsResult {
+  handleDirectionChange: ReturnType<typeof vi.fn>;
+  handleModeChange: ReturnType<typeof vi.fn>;
+  handleTimerEnabledChange: ReturnType<typeof vi.fn>;
   mode: FlashcardMode;
   neighborDirection: NeighborDirection;
-  timerSettings: { enabled: boolean; duration: number };
   setTimerDuration: ReturnType<typeof vi.fn>;
-  handleModeChange: ReturnType<typeof vi.fn>;
-  handleDirectionChange: ReturnType<typeof vi.fn>;
-  handleTimerEnabledChange: ReturnType<typeof vi.fn>;
-};
+  timerSettings: { enabled: boolean; duration: number };
+}
 
 const settingsResult = (
   mode: FlashcardMode,
@@ -123,11 +123,11 @@ vi.mock("../../hooks/use-suggestion-deep-link", () => ({
   useSuggestionDeepLink: () => mockDeepLinkPending,
 }));
 
-type CapturedSessionOpts = {
+interface CapturedSessionOpts {
   autoStart: boolean;
   focusPositions?: readonly number[];
   stackLimits?: unknown;
-};
+}
 let capturedSessionOpts: CapturedSessionOpts[] = [];
 let mockPhase: "idle" | "summary" = "idle";
 
@@ -148,11 +148,11 @@ vi.mock("../../hooks/use-session", () => ({
   },
 }));
 
-type CapturedRoundProps = {
-  card: PlayingCardPosition;
+interface CapturedRoundProps {
   answerCard: PlayingCardPosition;
+  card: PlayingCardPosition;
   resolvedDirection: ResolvedDirection | null;
-};
+}
 let capturedRoundProps: CapturedRoundProps[] = [];
 
 vi.mock("./flashcard-active-round", () => ({
@@ -162,7 +162,10 @@ vi.mock("./flashcard-active-round", () => ({
   },
 }));
 
-type CapturedHeaderProps = { rangeSize?: number; subtitle?: unknown };
+interface CapturedHeaderProps {
+  rangeSize?: number;
+  subtitle?: unknown;
+}
 let capturedHeaderProps: CapturedHeaderProps[] = [];
 
 vi.mock("../../components/training-header", () => ({

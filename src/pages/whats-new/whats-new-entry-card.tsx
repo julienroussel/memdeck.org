@@ -16,10 +16,10 @@ const TYPE_COLORS = {
   stack: "grape",
 } as const satisfies Record<WhatsNewType, string>;
 
-type WhatsNewEntryCardProps = {
+interface WhatsNewEntryCardProps {
   entry: WhatsNewEntry;
   lang: SupportedLanguage;
-};
+}
 
 export const WhatsNewEntryCard = ({ entry, lang }: WhatsNewEntryCardProps) => {
   const { t } = useTranslation();

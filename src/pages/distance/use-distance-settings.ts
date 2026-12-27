@@ -16,15 +16,15 @@ import {
   reportLocalDbCorruption,
 } from "../../utils/localstorage-telemetry";
 
-type UseDistanceSettingsResult = {
-  mode: DistanceMode;
+interface UseDistanceSettingsResult {
   convention: DistanceConvention;
-  timerSettings: TimerSettings;
-  setTimerDuration: (duration: TimerDuration) => void;
-  handleModeChange: (value: DistanceMode) => void;
   handleConventionChange: (value: DistanceConvention) => void;
+  handleModeChange: (value: DistanceMode) => void;
   handleTimerEnabledChange: (enabled: boolean) => void;
-};
+  mode: DistanceMode;
+  setTimerDuration: (duration: TimerDuration) => void;
+  timerSettings: TimerSettings;
+}
 
 export const useDistanceSettings = (): UseDistanceSettingsResult => {
   const [mode, setMode] = useLocalDb<DistanceMode>(

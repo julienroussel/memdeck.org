@@ -206,10 +206,10 @@ export type FinalizeSessionResult =
 
 // `record` lets a later save of the same id add only what changed since; the
 // summary compares against `baselineEntry`, the stats before the first save.
-export type SessionCheckpoint = {
-  record: SessionRecord;
+export interface SessionCheckpoint {
   baselineEntry: AllTimeStatsEntry | undefined;
-};
+  record: SessionRecord;
+}
 
 type CheckpointSessionResult =
   | { ok: true; checkpoint: SessionCheckpoint }
@@ -343,11 +343,11 @@ const saveRecord = (
   return { ok: true, prevAllTimeStats, prevHistory };
 };
 
-type SerializedPayloads = {
-  nextHistoryStr: string;
+interface SerializedPayloads {
   nextAllTimeStr: string;
+  nextHistoryStr: string;
   prevHistoryStr: string;
-};
+}
 
 // Serialized before any write, so a stringify failure writes nothing. GA reporting
 // is left to the callers in use-session.ts and use-session-auto-save.ts, which hold

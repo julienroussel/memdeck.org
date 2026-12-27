@@ -7,9 +7,9 @@ import {
   toAccuracyPercent,
 } from "../../utils/session-formatting";
 
-type StatsOverviewProps = {
+interface StatsOverviewProps {
   stats: AllTimeStatsEntry;
-};
+}
 
 export const StatsOverview = ({ stats }: StatsOverviewProps) => {
   const { t } = useTranslation();

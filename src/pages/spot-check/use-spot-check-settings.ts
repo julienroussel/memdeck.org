@@ -12,13 +12,13 @@ import {
   reportLocalDbCorruption,
 } from "../../utils/localstorage-telemetry";
 
-type UseSpotCheckSettingsResult = {
-  mode: SpotCheckMode;
-  timerSettings: TimerSettings;
-  setTimerDuration: (duration: TimerDuration) => void;
+interface UseSpotCheckSettingsResult {
   handleModeChange: (value: SpotCheckMode) => void;
   handleTimerEnabledChange: (enabled: boolean) => void;
-};
+  mode: SpotCheckMode;
+  setTimerDuration: (duration: TimerDuration) => void;
+  timerSettings: TimerSettings;
+}
 
 export const useSpotCheckSettings = (): UseSpotCheckSettingsResult => {
   const [mode, setMode] = useLocalDb<SpotCheckMode>(

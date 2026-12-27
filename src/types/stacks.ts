@@ -59,10 +59,10 @@ export const getCardAt = (stack: Stack, index: number): PlayingCard => {
   return card;
 };
 
-export type PlayingCardPosition = {
-  index: DeckPosition;
+export interface PlayingCardPosition {
   card: PlayingCard;
-};
+  index: DeckPosition;
+}
 
 export const getRandomPlayingCard = (
   stack: Stack,

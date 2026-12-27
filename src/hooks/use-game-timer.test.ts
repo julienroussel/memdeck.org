@@ -86,13 +86,13 @@ describe("timerReducerCases", () => {
   });
 });
 
-type HookProps = {
-  enabled: boolean;
+interface HookProps {
   duration: TimerDuration;
-  timeRemaining: number;
+  enabled: boolean;
   onTimeout?: () => void;
   roundKey?: object;
-};
+  timeRemaining: number;
+}
 
 const DEFAULT_ROUND = { round: 1 };
 

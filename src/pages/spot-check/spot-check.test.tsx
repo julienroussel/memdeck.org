@@ -11,7 +11,9 @@ import { createDeckPosition, stacks } from "../../types/stacks";
 import type { TimerSettings } from "../../types/timer";
 import type { useSpotCheckGame } from "./use-spot-check-game";
 
-type CapturedSessionOpts = { autoStart: boolean };
+interface CapturedSessionOpts {
+  autoStart: boolean;
+}
 let capturedSessionCalls: CapturedSessionOpts[] = [];
 let mockPhase: "idle" | "summary" = "idle";
 

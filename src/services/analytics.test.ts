@@ -9,7 +9,11 @@ import {
   vi,
 } from "vitest";
 
-type WebVitalMetric = { id: string; name: string; value: number };
+interface WebVitalMetric {
+  id: string;
+  name: string;
+  value: number;
+}
 type WebVitalCallback = (metric: WebVitalMetric) => void;
 
 const mockInitialize = vi.fn();

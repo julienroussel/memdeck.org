@@ -7,23 +7,23 @@ import {
   generateAcaanScenario,
 } from "../../utils/acaan-scenario";
 
-export type GameState = {
+export interface GameState {
+  fails: number;
   scenario: AcaanScenario;
   successes: number;
-  fails: number;
   timeRemaining: number;
   timerDuration: number;
-};
+}
 
-type TimeoutAction = {
-  type: "TIMEOUT";
+interface TimeoutAction {
   payload: { newScenario: AcaanScenario };
-};
+  type: "TIMEOUT";
+}
 
-type AcaanResetAction = {
-  type: "RESET_GAME";
+interface AcaanResetAction {
   payload: BaseResetGameAction;
-};
+  type: "RESET_GAME";
+}
 
 export type GameAction =
   | { type: "CORRECT_ANSWER"; payload: { newScenario: AcaanScenario } }

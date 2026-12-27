@@ -3,11 +3,11 @@ import type { PlayingCard } from "../types/playingcard";
 import type { DeckPosition, Stack } from "../types/stacks";
 import { createDeckPosition, getCardAt } from "../types/stacks";
 
-export type AcaanScenario = {
+export interface AcaanScenario {
   card: PlayingCard;
   cardPosition: DeckPosition;
   targetPosition: DeckPosition;
-};
+}
 
 export const getRandomTargetPosition = (
   excludePosition: DeckPosition

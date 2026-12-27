@@ -36,13 +36,13 @@ const CHEVRON_COLLAPSED_STYLE = {
   transition: "transform 200ms",
 } as const;
 
-type SpellingRowProps = {
+interface SpellingRowProps {
   entry: SpellingEntry;
+  formatCardName: (card: PlayingCard) => string;
   isExpanded: boolean;
   onToggle: (position: number) => void;
-  formatCardName: (card: PlayingCard) => string;
   stackOrder: Stack;
-};
+}
 
 export const SpellingRow = memo(
   ({

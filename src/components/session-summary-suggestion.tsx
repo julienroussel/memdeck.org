@@ -7,11 +7,11 @@ import { useFeatureDiscovery } from "../hooks/use-feature-discovery";
 import { analytics } from "../services/analytics";
 import type { SessionRecord } from "../types/session";
 
-type SessionSummarySuggestionProps = {
+interface SessionSummarySuggestionProps {
+  onClose: () => void;
   /** The just-finished session: keeps the prompt same-mode and fresh. */
   record: SessionRecord;
-  onClose: () => void;
-};
+}
 
 export const SessionSummarySuggestion = ({
   record,

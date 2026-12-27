@@ -18,19 +18,19 @@ export const SESSION_PRESETS = [10, 20, 30, 52] as const;
 export type SessionConfig =
   { type: "structured"; totalQuestions: number } | { type: "open" };
 
-export type ActiveSessionBase = {
-  id: string;
-  stackKey: StackKey;
+export interface ActiveSessionBase {
+  bestStreak: number;
   config: SessionConfig;
+  currentStreak: number;
+  fails: number;
+  id: string;
+  questionsCompleted: number;
+  stackKey: StackKey;
+  stackLimits?: StackLimits;
   startedAt: string;
   successes: number;
-  fails: number;
-  questionsCompleted: number;
-  currentStreak: number;
-  bestStreak: number;
-  stackLimits?: StackLimits;
   timed: boolean;
-};
+}
 
 export type ActiveSession =
   | (ActiveSessionBase & {
@@ -47,23 +47,23 @@ export type ActiveSession =
       distanceConvention: DistanceConvention;
     });
 
-type SessionRecordBase = {
-  id: string;
-  stackKey: StackKey;
-  config: SessionConfig;
-  startedAt: string;
-  endedAt: string;
-  durationSeconds: number;
-  successes: number;
-  fails: number;
-  questionsCompleted: number;
+interface SessionRecordBase {
   accuracy: number;
   bestStreak: number;
+  config: SessionConfig;
+  durationSeconds: number;
+  endedAt: string;
+  fails: number;
+  id: string;
+  questionsCompleted: number;
+  stackKey: StackKey;
   // Plain numbers: the DeckPosition brand does not survive JSON. Spelled out so
   // a new StackLimits field does not silently widen the persisted shape.
   stackLimits?: { start: number; end: number };
+  startedAt: string;
+  successes: number;
   timed?: boolean;
-};
+}
 
 export type SessionRecord =
   | (SessionRecordBase & {
@@ -84,13 +84,13 @@ export type SessionRecord =
       distanceConvention?: DistanceConvention;
     });
 
-export type AllTimeStatsEntry = {
-  totalSessions: number;
-  totalQuestions: number;
-  totalSuccesses: number;
-  totalFails: number;
+export interface AllTimeStatsEntry {
   globalBestStreak: number;
-};
+  totalFails: number;
+  totalQuestions: number;
+  totalSessions: number;
+  totalSuccesses: number;
+}
 
 export type StatsKey = `${TrainingMode}:${StackKey}`;
 
@@ -100,23 +100,23 @@ type EncouragementMessages = (typeof en)["session"]["encouragement"];
 type EncouragementKey =
   `session.encouragement.${keyof EncouragementMessages & string}`;
 
-export type Encouragement = {
+export interface Encouragement {
   key: EncouragementKey;
   params?: Record<string, number>;
-};
+}
 
-export type SessionSummary = {
-  record: SessionRecord;
+export interface SessionSummary {
   encouragement: Encouragement;
   isAccuracyImprovement: boolean;
   isNewGlobalBestStreak: boolean;
   previousAverageAccuracy: number | null;
-};
+  record: SessionRecord;
+}
 
-export type AnswerOutcome = {
+export interface AnswerOutcome {
   correct: boolean;
   questionAdvanced: boolean;
-};
+}
 
 export type SessionPhase =
   | { phase: "idle" }

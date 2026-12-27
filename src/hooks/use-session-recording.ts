@@ -2,15 +2,15 @@ import type { Dispatch, SetStateAction } from "react";
 import { useCallback } from "react";
 import type { SessionPhase } from "../types/session";
 
-type UseSessionRecordingOptions = {
+interface UseSessionRecordingOptions {
   setStatus: Dispatch<SetStateAction<SessionPhase>>;
-};
+}
 
-type UseSessionRecordingResult = {
+interface UseSessionRecordingResult {
   recordCorrect: () => void;
   recordIncorrect: () => void;
   recordQuestionAdvanced: () => void;
-};
+}
 
 export const useSessionRecording = ({
   setStatus,
