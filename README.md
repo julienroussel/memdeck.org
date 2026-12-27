@@ -14,11 +14,10 @@ A free, open-source training tool for mastering memorized deck systems. Built fo
 
 ### Flashcard Trainer
 
-Test your recall with three training modes:
+Test your recall with two training modes:
 
-- **Card → Position** — See a card, guess its position in the stack
-- **Position → Card** — See a position, pick the correct card
-- **Mixed** — Randomly alternates between the two
+- **Position** — See a card and recall its position, see a position and pick its card, or get either at random
+- **Neighbor** — See a card and a direction, pick the card just before or after it in the stack
 
 Each mode presents five choices and tracks your score in real time. An optional timer adds time pressure (5s, 10s, 15s, or 30s).
 
