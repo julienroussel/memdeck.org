@@ -14,9 +14,6 @@ const useTestHarness = (initialSession: ActiveSession) => {
   return { recording, status };
 };
 
-// Replaces the prior `as { phase: "active"; session: ActiveSession }` cast
-// pattern across this file. `asserts` lets the compiler narrow the
-// discriminated `SessionPhase` union without an `as` cast.
 const useDedupedEffect = (onSideEffect: (id: string) => void): void => {
   const requestedRef = useRef(new Set<string>());
   useEffect(() => {
@@ -129,12 +126,8 @@ describe("useSessionRecording", () => {
     });
 
     it("accumulates a recordCorrect bump and a recordQuestionAdvanced bump from the same event", () => {
-      // Same-event invariant: applyAnswerOutcome (session-phase.ts) calls
-      // recordCorrect() then recordQuestionAdvanced() inside one handler.
-      // Both updaters must apply via the queued `prev`, so the next render's
-      // status reflects BOTH the success/streak bump AND the questionsCompleted
-      // bump. End-to-end finalization of this batched state is covered by the
-      // auto-finalize effect tests in use-session.test.ts.
+      // applyAnswerOutcome calls both in one handler, so each updater must
+      // build on the queued `prev`.
       const { result } = renderHook(() => useTestHarness(makeActiveSession()));
 
       act(() => {
@@ -151,16 +144,8 @@ describe("useSessionRecording", () => {
     });
 
     it("setters remain idempotent under StrictMode re-render (committed state matches single-invoke)", () => {
-      // Smoke test: drives the setters under React 19 StrictMode and verifies
-      // committed state matches the non-StrictMode case (single increment per
-      // call, not double). It does NOT pin internal-updater purity — under
-      // StrictMode React invokes the updater body twice but discards the
-      // second return value, so an impure-updater regression that mutates a
-      // closure variable would still produce identical committed state and
-      // pass this test. Closure-write purity is enforced by source review and
-      // the absence of any closure variables in useSessionRecording, not by
-      // this test. The next test ("dedupe-ref pattern …") covers the
-      // architectural piece that replaced useSetStateWithSideEffect.
+      // Committed state only: StrictMode discards the second updater result,
+      // so an updater that mutates a closure variable would still pass.
       const { result } = renderHook(() => useTestHarness(makeActiveSession()), {
         wrapper: ({ children }) => createElement(StrictMode, null, children),
       });
@@ -181,19 +166,8 @@ describe("useSessionRecording", () => {
     });
 
     it("dedupe-ref pattern: useEffect-driven side effect fires exactly once under StrictMode", () => {
-      // Pins the architectural pattern that replaced useSetStateWithSideEffect
-      // (production site: use-session.ts auto-finalize useEffect). Under
-      // React 19 StrictMode dev-mode mount, the effect runs twice (mount →
-      // simulated unmount → re-mount). A useRef-backed Set persists across
-      // the cycle so the second run short-circuits via `has()`; the
-      // production code at use-session.ts:401-417 uses exactly this shape
-      // with `requestedFinalizationIdsRef` keyed on session.id.
-      //
-      // A regression that removed the dedupe check entirely, or used a
-      // per-render variable instead of cross-render persistent storage, would
-      // let the effect fire twice under StrictMode. This test catches that.
-      // Note: a `useState<Set>` substitution would NOT be caught here —
-      // useState also persists across StrictMode's mount→unmount→remount.
+      // The shape of use-session.ts's `requestedFinalizationIdsRef`. A
+      // `useState<Set>` substitute would also pass: it survives the remount too.
       const onSideEffect = vi.fn();
 
       renderHook(() => useDedupedEffect(onSideEffect), {

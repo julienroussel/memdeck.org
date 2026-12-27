@@ -171,15 +171,7 @@ describe("CardSpread", () => {
   });
 
   describe("Keyboard navigation", () => {
-    // The component tracks an `offset` value that shifts all cards visually.
-    // The offset is applied as a `--offset` CSS custom property on the
-    // CONTAINER (so each drag/keyboard step re-renders one node instead of
-    // all 52 buttons), while each card keeps a static `--i` computed as:
-    //   index + 1 - (items.length / 2)
-    // styles.css combines them: calc((var(--i) + var(--offset)) * ...).
-    // ArrowRight increases offset by KEYBOARD_STEP (3), ArrowLeft decreases it.
-    // maxOffset = items.length / 2. Using 6 cards: maxOffset = 3, KEYBOARD_STEP = 3.
-    // Initial --offset = 0; card[0] --i = 0 + 1 - 3 = -2 and never changes.
+    // 6 cards: maxOffset = 3 = KEYBOARD_STEP, and card[0] --i = 0 + 1 - 3 = -2.
 
     const sixUniqueCards = [
       AceOfHearts,
@@ -241,11 +233,9 @@ describe("CardSpread", () => {
 
       const group = screen.getByRole("group");
 
-      // One press reaches maxOffset (3 === KEYBOARD_STEP for 6 cards).
       fireEvent.keyDown(group, { key: "ArrowRight" });
       expect(getCssVar(group, "--offset")).toBe("3");
 
-      // Additional presses should not change the value beyond the boundary.
       fireEvent.keyDown(group, { key: "ArrowRight" });
       expect(getCssVar(group, "--offset")).toBe("3");
     });
@@ -255,11 +245,9 @@ describe("CardSpread", () => {
 
       const group = screen.getByRole("group");
 
-      // One press reaches -maxOffset (-3 === -KEYBOARD_STEP for 6 cards).
       fireEvent.keyDown(group, { key: "ArrowLeft" });
       expect(getCssVar(group, "--offset")).toBe("-3");
 
-      // Additional presses should not change the value beyond the boundary.
       fireEvent.keyDown(group, { key: "ArrowLeft" });
       expect(getCssVar(group, "--offset")).toBe("-3");
     });
@@ -424,8 +412,6 @@ describe("CardSpread", () => {
   });
 
   describe("Drag panning", () => {
-    // 6 cards: maxOffset = 3. Movement is batched per animation frame, so the
-    // rAF stub queues callbacks and flushFrames() runs them like a real frame.
     const sixUniqueCards = [
       AceOfHearts,
       TwoOfHearts,
@@ -540,7 +526,6 @@ describe("CardSpread", () => {
   });
 
   describe("Pan on keyboard focus", () => {
-    // 52 items so cards far from the centre would be clipped by the container.
     const fiftyTwo = Array.from({ length: 52 }, (_, i) => i + 1);
 
     const getNumberButton = (position: number) =>
@@ -555,7 +540,6 @@ describe("CardSpread", () => {
       const first = getNumberButton(1);
       vi.spyOn(first, "matches").mockReturnValue(true);
       act(() => first.focus());
-      // index 0 of 52: --i = 0 + 1 - 26 = -25.
       expect(first.style.getPropertyValue("--i")).toBe("-25");
       expect(group.style.getPropertyValue("--offset")).toBe("25");
 

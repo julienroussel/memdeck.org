@@ -42,7 +42,6 @@ describe("filterByRange", () => {
   });
 
   it("intersects with a search result, keeping only matches inside the range", () => {
-    // "1" matches positions 1, 10-19, 21, 31, 41, 51 (plus any rank match).
     const searched = filterStack(stackOrder, "1", formatCardName);
     const positions = positionsOf(filterByRange(searched, range(10, 20)));
     expect(positions).toEqual(

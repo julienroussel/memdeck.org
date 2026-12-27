@@ -39,7 +39,6 @@ describe("ErrorBoundary", () => {
 
   beforeEach(() => {
     mockTrackError.mockClear();
-    // React logs every caught render error; silence it to keep test output clean.
     consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {
       // Intentionally empty
     });

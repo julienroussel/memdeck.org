@@ -16,8 +16,6 @@ import type { PlayableDistanceRound } from "./distance-game-reducer";
 
 const SELECT_POSITION_REGEX = /Select position/u;
 
-// Count CardSpread renders while keeping the real component, so these tests
-// still click real buttons.
 const cardSpreadRenders = vi.hoisted(() => ({ count: 0 }));
 vi.mock("../../components/card-spread/card-spread", async (importOriginal) => {
   const actual =
@@ -76,8 +74,7 @@ const applyRound: PlayableDistanceRound = {
 
 const noTimerSettings: TimerSettings = { duration: 30, enabled: false };
 
-// DistanceActiveRound emits Grid.Col children, which require a Grid ancestor
-// from Mantine. Wrap every render in a Grid so the components mount cleanly.
+// Grid.Col needs a Mantine Grid ancestor.
 const renderInGrid = (ui: ReactNode) => render(<Grid>{ui}</Grid>);
 
 describe("DistanceActiveRound — compute round", () => {
@@ -93,11 +90,8 @@ describe("DistanceActiveRound — compute round", () => {
         timerSettings={noTimerSettings}
       />
     );
-    // The compute branch of DistancePromptDisplay renders both prompt and
-    // target card images with these test ids.
     expect(screen.getByTestId("distance-prompt-card")).toBeInTheDocument();
     expect(screen.getByTestId("distance-target-card")).toBeInTheDocument();
-    // No offset badge in compute mode.
     expect(
       screen.queryByTestId("distance-offset-badge")
     ).not.toBeInTheDocument();
@@ -118,7 +112,6 @@ describe("DistanceActiveRound — compute round", () => {
       />
     );
 
-    // Compute-round number buttons are named "Select distance {n}".
     await user.click(screen.getByRole("button", { name: "Select distance 3" }));
 
     expect(submitAnswer).toHaveBeenCalledWith({ kind: "compute", value: 3 });
@@ -199,8 +192,6 @@ describe("DistanceActiveRound — apply round", () => {
 });
 
 describe("DistanceActiveRound — live region after a wrong pick", () => {
-  // A wrong pick keeps the same round open, so the announcement must not
-  // hand screen-reader users the answer.
   const getLiveRegion = (container: HTMLElement) => {
     const region = container.querySelector('[aria-live="polite"]');
     if (!region) {
@@ -227,7 +218,6 @@ describe("DistanceActiveRound — live region after a wrong pick", () => {
 
     const text = getLiveRegion(container).textContent ?? "";
     expect(text).toContain("Wrong answer. Try again!");
-    // The expected distance is 3.
     expect(text).not.toContain("3");
   });
 

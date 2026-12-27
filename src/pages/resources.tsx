@@ -17,11 +17,9 @@ import { GITHUB_URL, ROUTES } from "../constants";
 import { useDocumentMeta } from "../hooks/use-document-meta";
 import type en from "../i18n/locales/en.json";
 
-/** Valid i18n keys for resource description translations, derived from en.json */
 type ResourceI18nKey =
   `resources.descriptions.${keyof (typeof en)["resources"]["descriptions"] & string}`;
 
-/** Valid i18n keys for common translations, derived from en.json */
 type CommonI18nKey = `common.${keyof (typeof en)["common"] & string}`;
 
 type Resource = {

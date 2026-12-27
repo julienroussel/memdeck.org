@@ -44,11 +44,8 @@ const formatError = (
 };
 
 /**
- * Text field for Flashcard's focus list. The draft is parsed only on Apply
- * (or Enter), so a half-typed range is not flagged while typing; an empty
- * field applied clears the list. The field follows the stored list: it shows
- * the tidy form once a change is saved, and keeps what was typed when a save
- * fails, so an unsaved list is never shown as applied.
+ * Parsed only on Apply or Enter, so a half-typed range is not flagged. The
+ * field keeps the draft when a save fails, so an unsaved list never looks applied.
  */
 export const FocusPositionsControl = ({
   positions,
@@ -103,9 +100,8 @@ export const FocusPositionsControl = ({
   };
 
   return (
-    // `contain: inline-size` keeps the description from widening the settings
-    // popover: the field takes the width the mode and timer controls give it,
-    // and the text wraps (without it the popover ran past a 320 px screen).
+    // `contain: inline-size` stops the description widening the settings
+    // popover past a 320 px screen.
     <form onSubmit={handleSubmit} style={{ contain: "inline-size" }}>
       <Stack gap="xs">
         <TextInput

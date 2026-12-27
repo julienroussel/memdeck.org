@@ -19,11 +19,8 @@ updates:
     labels:
       - "dependencies"
     ignore:
-      # biome 2.5.3 regressed: its module-graph scanner panics on this repo's
-      # React/hook files and hides real lint errors (biomejs/biome#7355, #7324).
-      # Held at 2.5.2 in package.json. Auto-merge would otherwise silently
-      # re-land 2.5.3 because `pnpm run lint` exits 0 even while biome panics.
-      # Blocking only 2.5.3 lets a future fixed release be proposed for review.
+      # biome 2.5.3's module-graph scanner panics on this repo and hides lint
+      # errors while `pnpm run lint` exits 0 (biomejs/biome#7355, #7324).
       - dependency-name: "@biomejs/biome"
         versions: [ "2.5.3" ]
       # These are an unrelated 2019 package that held the `tla` name before
@@ -31,7 +28,6 @@ updates:
       - dependency-name: "tla"
         versions: [ "1.0.0", "1.0.1", "3.0.0" ]
     groups:
-      # Catch-all for remaining packages; dependency-review job gates merges
       all-minor-patch:
         update-types:
           - minor

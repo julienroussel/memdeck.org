@@ -1,10 +1,5 @@
-/**
- * Type-safe array inclusion check that narrows the value to a member of the array.
- *
- * Replaces the unsafe `(ARRAY as readonly string[]).includes(value)` pattern
- * by centralizing the single `as readonly unknown[]` cast and providing a
- * type predicate that narrows `value` to `T[number]`.
- */
+// The one `as readonly unknown[]` cast, so callers narrow through this predicate
+// instead of casting their tuple to call `.includes` with an `unknown`.
 export const includes = <T extends readonly unknown[]>(
   arr: T,
   value: unknown

@@ -6,9 +6,8 @@ import { isStaleChunkError } from "./stale-chunk";
 
 const CHUNK_RELOADED_PARAM = "chunk-reloaded";
 
-// A successful load ends the recovery, so clear its guard: left in place, it
-// would turn the next stale-chunk error on this path (a later deploy in a
-// long-lived tab or PWA window) into the error page instead of a reload.
+// Left in place, the guard would turn the next stale-chunk error on this path (a
+// later deploy in a long-lived tab or PWA window) into the error page.
 function clearReloadGuard<M>(module: M): M {
   try {
     sessionStorage.removeItem(`${CHUNK_RELOAD_SSK}${window.location.pathname}`);
@@ -47,9 +46,8 @@ export function lazyWithReload<T extends ComponentType<unknown>>(
       try {
         hasReloadSentinel = sessionStorage.getItem(key) !== null;
       } catch {
-        // Accessing sessionStorage itself can throw (SecurityError when
-        // storage is disabled). Treat as "no sentinel present" — the setItem
-        // below fails the same way and falls back to the URL-param guard.
+        // SecurityError when storage is disabled: setItem below fails too and
+        // takes the URL-param guard.
       }
 
       if (hasReloadSentinel || params.has(CHUNK_RELOADED_PARAM)) {
@@ -59,11 +57,7 @@ export function lazyWithReload<T extends ComponentType<unknown>>(
       try {
         sessionStorage.setItem(key, "1");
       } catch {
-        // sessionStorage write failed (quota / disabled / private browsing) —
-        // fall back to a URL-param guard so we still avoid an infinite reload
-        // loop. Report once so the rate of this fallback path is observable
-        // in GA. Wrapped in its own try/catch because telemetry MUST NOT
-        // break recovery.
+        // The URL-param guard still prevents an infinite reload loop.
         try {
           const wrapped = new Error("sessionStorage unavailable");
           wrapped.name = "StaleChunkReloadGuardFallback";

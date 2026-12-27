@@ -122,7 +122,7 @@ export const useAccuracyFilter = (
         if (flashcardSubFilter === "neighbor") {
           return r.flashcardMode === "neighbor";
         }
-        // "position" includes legacy records (no flashcardMode) and all non-neighbor modes
+        // Legacy records (no flashcardMode) count as "position".
         return r.flashcardMode !== "neighbor";
       });
     }

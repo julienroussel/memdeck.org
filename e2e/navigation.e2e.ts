@@ -1,7 +1,6 @@
 import { expect } from "@playwright/test";
 import { test } from "./fixtures/test-setup";
 
-// URL patterns
 const HOME_URL_PATTERN = /\/$/u;
 const RESOURCES_URL_PATTERN = /\/resources\/?$/u;
 const FLASHCARD_URL_PATTERN = /\/flashcard\/?$/u;
@@ -10,9 +9,7 @@ const TOOLBOX_URL_PATTERN = /\/toolbox\/?$/u;
 
 test.describe("Navigation", () => {
   test.beforeEach(async ({ page }) => {
-    // Navigate to home page before each test
     await page.goto("/");
-    // Wait for app to load
     await page.waitForLoadState("networkidle");
   });
 
@@ -36,10 +33,8 @@ test.describe("Navigation", () => {
   test("should navigate to home page when clicking home link", async ({
     page,
   }) => {
-    // Click on home link
     await page.locator("a:has-text('Home')").first().click();
 
-    // Verify we're on home page
     await expect(page).toHaveURL(HOME_URL_PATTERN);
     await expect(
       page.getByRole("heading", { name: "Master your memorized deck" })
@@ -47,26 +42,21 @@ test.describe("Navigation", () => {
   });
 
   test("should navigate to resources page", async ({ page }) => {
-    // Click on resources link
     await page.locator("a:has-text('Resources')").first().click();
 
-    // Verify we're on resources page
     await expect(page).toHaveURL(RESOURCES_URL_PATTERN);
   });
 
   test("should navigate to flashcard page when stack is selected", async ({
     page,
   }) => {
-    // Select a stack first
     await page
       .locator("[data-testid='stack-picker']")
       .first()
       .selectOption("mnemonica");
 
-    // Click on flashcard link in nav
     await page.locator("#main-nav a:has-text('Flashcard')").click();
 
-    // Verify we're on flashcard page
     await expect(page).toHaveURL(FLASHCARD_URL_PATTERN);
     await expect(
       page.getByRole("heading", { name: "Flashcard" })
@@ -76,53 +66,43 @@ test.describe("Navigation", () => {
   test("should navigate to ACAAN page when stack is selected", async ({
     page,
   }) => {
-    // Select a stack first
     await page
       .locator("[data-testid='stack-picker']")
       .first()
       .selectOption("mnemonica");
 
-    // Click on ACAAN link in nav
     await page.locator("#main-nav a:has-text('ACAAN')").click();
 
-    // Verify we're on ACAAN page
     await expect(page).toHaveURL(ACAAN_URL_PATTERN);
   });
 
   test("should navigate to toolbox page when stack is selected", async ({
     page,
   }) => {
-    // Select a stack first
     await page
       .locator("[data-testid='stack-picker']")
       .first()
       .selectOption("mnemonica");
 
-    // Click on toolbox link in nav
     await page.locator("#main-nav a:has-text('Toolbox')").click();
 
-    // Verify we're on toolbox page
     await expect(page).toHaveURL(TOOLBOX_URL_PATTERN);
   });
 
   test("should update URL path when navigating between pages", async ({
     page,
   }) => {
-    // Select a stack
     await page
       .locator("[data-testid='stack-picker']")
       .first()
       .selectOption("mnemonica");
 
-    // Navigate to flashcard
     await page.locator("#main-nav a:has-text('Flashcard')").click();
     await expect(page).toHaveURL(FLASHCARD_URL_PATTERN);
 
-    // Navigate to resources
     await page.locator("#main-nav a:has-text('Resources')").click();
     await expect(page).toHaveURL(RESOURCES_URL_PATTERN);
 
-    // Navigate back to home
     await page.locator("#main-nav a:has-text('Home')").click();
     await expect(page).toHaveURL(HOME_URL_PATTERN);
   });
@@ -130,17 +110,13 @@ test.describe("Navigation", () => {
   test("should open menu on mobile view when burger is clicked", async ({
     page,
   }) => {
-    // Resize to mobile
     await page.setViewportSize({ height: 667, width: 375 });
 
-    // Find burger button (may be hidden on desktop)
     const burgerButton = page.locator("button").filter({ hasText: "" }).first();
 
-    // Menu should not be visible initially on mobile
     const resourcesLink = page.locator("a:has-text('Resources')");
     let isVisible = await resourcesLink.isVisible().catch(() => false);
 
-    // If menu was hidden, click burger
     if (!isVisible) {
       await burgerButton.click();
       await expect(resourcesLink).toBeVisible();

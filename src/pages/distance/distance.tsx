@@ -80,18 +80,13 @@ export const Distance = () => {
 
   const rangeTooSmall = rangeSize < MIN_DISTANCE_RANGE;
 
-  // Pause the timer while the range is too small to play or the session summary
-  // is open: the hook stays mounted (rules of hooks), so it would otherwise tick
-  // on placeholder state and add phantom fails to the session.
+  // The game hook stays mounted (rules of hooks), so an unpaused timer would
+  // tick on placeholder state and add phantom fails.
   const effectiveTimerSettings = usePausedTimerSettings(
     timerSettings,
     rangeTooSmall || status.phase === "summary"
   );
 
-  // Safe to invoke unconditionally even when rangeTooSmall: the reducer's
-  // generateNextDistanceRound short-circuits to a `range-too-small` round
-  // when cycleSize < MIN_DISTANCE_RANGE, the timer is force-disabled above,
-  // and the page renders the alert instead of the prompt UI.
   const {
     score,
     card,

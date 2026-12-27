@@ -18,7 +18,6 @@ import {
 
 const UPDATE_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
-/** Fixed notification id so the in-message link can dismiss the toast it lives in. */
 const PWA_UPDATE_TOAST_ID = "pwa-update";
 
 const dismissPwaUpdateToast = () => notifications.hide(PWA_UPDATE_TOAST_ID);
@@ -42,12 +41,6 @@ const safeSetItem = (key: string, value: string): void => {
   }
 };
 
-/**
- * Silently auto-updates the service worker. On the user's next visit after a new
- * version is applied, shows a brief "Updated" toast — but only when there's a
- * genuinely new, unannounced What's New entry to point at (silent on
- * dependency-bump / noise deploys). At most once per entry. Renders nothing.
- */
 export const PwaUpdateNotifier = () => {
   const { t } = useTranslation();
   const intervalRef = useRef<ReturnType<typeof setInterval> | undefined>(
@@ -56,8 +49,6 @@ export const PwaUpdateNotifier = () => {
 
   useRegisterSW({
     immediate: true,
-    // A failed registration (workbox-window import or `register()` rejection)
-    // silently disables offline support and the autoUpdate flow, so report it.
     onRegisterError(error: unknown) {
       const wrapped =
         error instanceof Error
@@ -72,9 +63,7 @@ export const PwaUpdateNotifier = () => {
           clearInterval(intervalRef.current);
         }
         intervalRef.current = setInterval(() => {
-          // `Promise.resolve` wraps so a non-Promise return (e.g. test mocks)
-          // doesn't throw on `.catch`. Production browsers always return a
-          // Promise per the ServiceWorkerRegistration spec.
+          // `Promise.resolve` because test mocks may return a non-Promise.
           Promise.resolve(registration.update()).catch((error: unknown) => {
             const wrapped =
               error instanceof Error
@@ -121,8 +110,6 @@ export const PwaUpdateNotifier = () => {
     // tracked, even when the toast stays silent because nothing new shipped.
     analytics.trackFeatureUsed("PWA Update Applied");
 
-    // Gate the toast on a genuinely new, unannounced changelog entry. Silent on
-    // dependency-bump / noise deploys that ship no What's New entry.
     const lastAnnounced = safeGetItem(WHATS_NEW_LAST_ANNOUNCED_LSK);
     if (!latestEntryId || latestEntryId === lastAnnounced) {
       return;

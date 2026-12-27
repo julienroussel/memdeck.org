@@ -19,8 +19,6 @@ const INDEX_ANSWER_PATTERN = /^\d+$/u;
 
 const defaultTimerSettings: TimerSettings = { duration: 15, enabled: false };
 
-// --- Mocks for hook-level tests ---
-
 vi.mock("@mantine/notifications", () => ({
   notifications: { show: vi.fn() },
 }));
@@ -86,7 +84,6 @@ describe("useFlashcardGame hook", () => {
         )
       );
 
-      // Default mode is "bothmodes", initial display is "card", so the answer is the index
       act(() => {
         result.current.revealAnswer();
       });
@@ -103,7 +100,7 @@ describe("useFlashcardGame hook", () => {
       const { notifications } = vi.mocked(
         await import("@mantine/notifications")
       );
-      // Mock random to always return "index" display mode
+      // 0.99 makes getRandomDisplayMode pick "index".
       vi.spyOn(Math, "random").mockReturnValue(0.99);
 
       const { result } = renderHook(() =>
@@ -117,12 +114,10 @@ describe("useFlashcardGame hook", () => {
         )
       );
 
-      // Reveal once to advance past the initial "card" display
       act(() => {
         result.current.revealAnswer();
       });
 
-      // Now display should be "index", so the answer is the card name
       const currentCard = result.current.card;
       act(() => {
         result.current.revealAnswer();
@@ -432,7 +427,6 @@ describe("useFlashcardGame hook", () => {
     });
 
     it("returns true when mode is bothmodes and display is card", () => {
-      // Initial display is always "card" from createInitialState
       const { result } = renderHook(() =>
         useFlashcardGame(
           testStack,
@@ -448,7 +442,7 @@ describe("useFlashcardGame hook", () => {
     });
 
     it("returns false when mode is bothmodes and display is index", () => {
-      // Force Math.random to return 0.99 so getRandomDisplayMode picks "index"
+      // 0.99 makes getRandomDisplayMode pick "index".
       vi.spyOn(Math, "random").mockReturnValue(0.99);
 
       const { result } = renderHook(() =>
@@ -462,13 +456,11 @@ describe("useFlashcardGame hook", () => {
         )
       );
 
-      // Initial display is "card"; advance to get a new display mode
       const correctCard = result.current.card.card;
       act(() => {
         result.current.submitAnswer(correctCard);
       });
 
-      // After advancing, display should be "index" because Math.random returns 0.99
       expect(result.current.shouldShowCard).toBe(false);
     });
   });
@@ -515,7 +507,6 @@ describe("useFlashcardGame hook", () => {
         )
       );
 
-      // Submit a correct answer to advance to the next round
       const correctChoice = result.current.choices.find(
         (c) => c.index === result.current.card.index
       );
@@ -525,7 +516,6 @@ describe("useFlashcardGame hook", () => {
         );
       });
 
-      // Next round should still respect the range
       expect(result.current.card.index).toBeGreaterThanOrEqual(1);
       expect(result.current.card.index).toBeLessThanOrEqual(10);
 
@@ -560,14 +550,12 @@ describe("useFlashcardGame hook", () => {
         { initialProps: { limits: initialLimits } }
       );
 
-      // Submit a correct answer to increment successes
       const correctCard = result.current.card.card;
       act(() => {
         result.current.submitAnswer(correctCard);
       });
       expect(result.current.score.successes).toBe(1);
 
-      // Change limits to trigger reset
       rerender({ limits: newLimits });
 
       expect(result.current.score).toEqual({ fails: 0, successes: 0 });
@@ -596,7 +584,6 @@ describe("useFlashcardGame hook", () => {
         { initialProps: { limits: initialLimits } }
       );
 
-      // Change limits
       rerender({ limits: newLimits });
 
       expect(result.current.card.index).toBeGreaterThanOrEqual(1);
@@ -682,7 +669,6 @@ describe("useFlashcardGame hook", () => {
       const direction = result.current.resolvedDirection;
       expect(direction).not.toBeNull();
 
-      // Compute the expected neighbor index
       let expectedIndex: number;
       if (direction === "before") {
         expectedIndex = questionCard.index === 1 ? 52 : questionCard.index - 1;
@@ -690,13 +676,11 @@ describe("useFlashcardGame hook", () => {
         expectedIndex = questionCard.index === 52 ? 1 : questionCard.index + 1;
       }
 
-      // Find the answer card in the choices
       const answerChoice = result.current.choices.find(
         (c) => c.index === expectedIndex
       );
       expect(answerChoice).toBeDefined();
 
-      // The answer card should differ from the question card
       expect(answerChoice?.index).not.toBe(questionCard.index);
 
       expect(result.current.score.successes).toBe(0);
@@ -726,7 +710,6 @@ describe("useFlashcardGame hook", () => {
       const direction = result.current.resolvedDirection;
       expect(direction).not.toBeNull();
 
-      // Compute the expected neighbor index to find a wrong choice
       let expectedIndex: number;
       if (direction === "before") {
         expectedIndex = questionCard.index === 1 ? 52 : questionCard.index - 1;
@@ -734,7 +717,6 @@ describe("useFlashcardGame hook", () => {
         expectedIndex = questionCard.index === 52 ? 1 : questionCard.index + 1;
       }
 
-      // Find a wrong choice (not the correct neighbor)
       const wrongChoice = result.current.choices.find(
         (c) => c.index !== expectedIndex
       );
@@ -797,7 +779,6 @@ describe("useFlashcardGame hook", () => {
       expect(notifications.show).toHaveBeenCalledWith(
         expect.objectContaining({
           color: "yellow",
-          // In neighbor mode, the reveal message should be a card name (not a number)
           message: expect.not.stringMatching(INDEX_ANSWER_PATTERN),
         })
       );

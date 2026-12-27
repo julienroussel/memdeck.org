@@ -14,7 +14,6 @@ type HarnessProps = {
   saves: boolean;
 };
 
-// Stands in for the stored list: a change is kept only when the save succeeds.
 const Harness = ({ initial, onChange, saves }: HarnessProps) => {
   const [positions, setPositions] = useState(initial);
   const handleChange = (next: readonly DeckPosition[]) => {

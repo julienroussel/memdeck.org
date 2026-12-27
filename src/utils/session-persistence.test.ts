@@ -30,7 +30,6 @@ import {
 
 const { storage, mockLocalStorage } = createMockLocalStorage();
 
-// Mock event bus so finalizeSession doesn't trigger real analytics
 vi.mock("../services/event-bus", () => ({
   eventBus: {
     emit: { SESSION_COMPLETED: vi.fn() },
@@ -38,17 +37,12 @@ vi.mock("../services/event-bus", () => ({
   },
 }));
 
-// Mock analytics so trackError doesn't try to talk to GA in tests
 vi.mock("../services/analytics", () => ({
   analytics: {
     trackError: vi.fn(),
   },
 }));
 
-// Per-key read-error overrides for simulating Safari ITP / security failures
-// during `localStorage.getItem`. Tests register a key here to make
-// `localStorage.getItem` throw for that key only, which the real
-// `probeStoredValue` must surface as `read-error`.
 const readErrorKeys = new Map<string, unknown>();
 
 mockLocalStorage.getItem = (key: string) => {
@@ -388,7 +382,6 @@ describe("finalizeSession", () => {
   });
 
   it("computes summary against previous stats so new-best comparisons use pre-update values", () => {
-    // Seed all-time stats with a globalBestStreak of 3
     const existingStats: AllTimeStats = {
       "flashcard:mnemonica": {
         globalBestStreak: 3,
@@ -400,22 +393,17 @@ describe("finalizeSession", () => {
     };
     storage.set(ALL_TIME_STATS_LSK, JSON.stringify(existingStats));
 
-    // Seed history so there's a previous average accuracy
     const oldRecord = makeRecord({ accuracy: 0.5, bestStreak: 3, id: "old" });
     storage.set(SESSION_HISTORY_LSK, JSON.stringify([oldRecord]));
 
-    // Finalize a session with bestStreak=5, which exceeds the old globalBestStreak of 3
     const session = makeSession({ bestStreak: 5, id: "new-session" });
     const result = finalizeSession(session);
 
     if (!result.ok) {
       throw new Error("Expected finalizeSession to succeed");
     }
-    // The summary should detect this as a new global best streak because
-    // stats are updated AFTER summary computation
     expect(result.summary.isNewGlobalBestStreak).toBe(true);
 
-    // After finalization, the stored stats should now reflect the updated streak
     const updatedStats: AllTimeStats = JSON.parse(
       storage.get(ALL_TIME_STATS_LSK) ?? "{}"
     );
@@ -469,8 +457,6 @@ describe("finalizeSession", () => {
     };
 
     const session = makeSession();
-    // Should not throw — errors are swallowed internally and surfaced via the
-    // discriminated result.
     const result = finalizeSession(session);
 
     expect(result).toEqual({ ok: false, reason: "write-failed" });
@@ -479,23 +465,19 @@ describe("finalizeSession", () => {
   });
 
   it("returns { ok: false, reason: 'corrupt' } when the rollback write also fails", () => {
-    // Seed a valid history so finalizeSession proceeds past the dedupe check.
     const seed = makeRecord({ id: "seed" });
     storage.set(SESSION_HISTORY_LSK, JSON.stringify([seed]));
 
-    // Fail only the all-time stats write AND the rollback write (both target
-    // setItem). Sequence: history write succeeds, all-time stats write fails,
-    // rollback write fails — leaving on-disk state inconsistent.
     let callCount = 0;
     const originalSetItem = mockLocalStorage.setItem;
     mockLocalStorage.setItem = (key: string, value: string) => {
       callCount += 1;
       if (callCount === 1) {
-        // First setItem: history write — let it through.
+        // The history write goes through.
         originalSetItem.call(mockLocalStorage, key, value);
         return;
       }
-      // Second + third setItem (all-time stats, then rollback) both fail.
+      // The stats write and the rollback both fail.
       throw new Error("QuotaExceededError");
     };
 
@@ -507,9 +489,6 @@ describe("finalizeSession", () => {
     mockLocalStorage.setItem = originalSetItem;
   });
 
-  // `serializePayloads` calls JSON.stringify three times in a single try block,
-  // in this order: (1) nextHistory, (2) nextAllTimeStats, (3) prevHistory. Each
-  // variant must surface as `serialize-failed` regardless of which call throws.
   it.each([
     { failingCall: 1, label: "nextHistory" },
     { failingCall: 2, label: "nextAllTimeStats" },
@@ -517,8 +496,6 @@ describe("finalizeSession", () => {
   ])(
     "returns { ok: false, reason: 'serialize-failed' } when JSON.stringify throws on call $failingCall ($label)",
     ({ failingCall }) => {
-      // serialize-failed is distinct from write-failed so triage can split a
-      // bad payload (cyclic ref, BigInt) from a quota or permissions issue.
       const originalStringify = JSON.stringify;
       let callCount = 0;
       const stringifySpy = vi
@@ -541,10 +518,6 @@ describe("finalizeSession", () => {
   );
 
   it("returns { ok: false, reason: 'corrupt-prior-state' } and refuses to overwrite when stored history fails validation", () => {
-    // Simulate corrupt prior history (e.g. partial write or schema drift after
-    // an app update). finalizeSession must refuse to overwrite — otherwise the
-    // user's previously-recoverable history would be silently destroyed by a
-    // single new record.
     storage.set(
       SESSION_HISTORY_LSK,
       JSON.stringify([{ a: "session", record: true, totally: "not" }])
@@ -555,17 +528,13 @@ describe("finalizeSession", () => {
 
     expect(result).toEqual({ ok: false, reason: "corrupt-prior-state" });
 
-    // Importantly, the history was NOT overwritten — the corrupt blob is still
-    // present so the user can attempt manual recovery (export, repair, etc.).
     expect(storage.get(SESSION_HISTORY_LSK)).toBe(
       JSON.stringify([{ a: "session", record: true, totally: "not" }])
     );
-    // Stats must also be untouched.
     expect(storage.get(ALL_TIME_STATS_LSK)).toBeUndefined();
   });
 
   it("returns { ok: false, reason: 'corrupt-prior-state' } when stored all-time stats fail validation", () => {
-    // History is fine but stats are corrupt — same refusal applies.
     storage.set(SESSION_HISTORY_LSK, JSON.stringify([]));
     storage.set(
       ALL_TIME_STATS_LSK,
@@ -577,7 +546,6 @@ describe("finalizeSession", () => {
 
     expect(result).toEqual({ ok: false, reason: "corrupt-prior-state" });
 
-    // Neither key was overwritten.
     expect(storage.get(SESSION_HISTORY_LSK)).toBe(JSON.stringify([]));
     expect(storage.get(ALL_TIME_STATS_LSK)).toBe(
       JSON.stringify({ "flashcard:mnemonica": "not an entry shape" })
@@ -585,20 +553,11 @@ describe("finalizeSession", () => {
   });
 
   it("repairs stats on retry after a prior 'corrupt' failure (history written, stats failed, rollback failed)", () => {
-    // Simulate the on-disk state left behind by a corrupt finalize:
-    // history was successfully written (record at position 0) but the
-    // all-time stats write failed AND the history rollback also failed,
-    // so stats are missing for this stack. The record's id sits in
-    // history[0] but stats have no entry.
     const session = makeSession();
     const record = {
-      // Build the same record finalizeSession would produce. Date fields are
-      // overridden inside buildSessionRecord, but the dedupe check only
-      // compares ids, so the seed shape just needs the id to match.
       ...makeRecord({ accuracy: 0.8, id: session.id }),
     };
     storage.set(SESSION_HISTORY_LSK, JSON.stringify([record]));
-    // Stats intentionally absent — this is the "corrupt" inconsistency.
 
     const result = finalizeSession(session);
 
@@ -609,14 +568,10 @@ describe("finalizeSession", () => {
       );
     }
 
-    // History must NOT have been duplicated — still a single entry with the
-    // same id.
     const storedHistory = JSON.parse(storage.get(SESSION_HISTORY_LSK) ?? "[]");
     expect(storedHistory).toHaveLength(1);
     expect(storedHistory[0].id).toBe(session.id);
 
-    // Stats must now exist and reflect a single session — the retry repaired
-    // the inconsistency rather than short-circuiting on dedupe.
     const stats: AllTimeStats = JSON.parse(
       storage.get(ALL_TIME_STATS_LSK) ?? "{}"
     );
@@ -628,10 +583,6 @@ describe("finalizeSession", () => {
   });
 
   it("returns { ok: false, reason: 'corrupt-prior-state' } when the history read throws (Safari ITP / security error)", () => {
-    // A transient `localStorage.getItem` failure (Safari ITP, SecurityError,
-    // quota during read) is indistinguishable from intact-data-we-can't-read.
-    // Refusing to overwrite is the safe default — otherwise the next write
-    // would silently destroy data the user might still recover.
     readErrorKeys.set(
       SESSION_HISTORY_LSK,
       new Error("SecurityError: ITP read denied")
@@ -642,14 +593,11 @@ describe("finalizeSession", () => {
 
     expect(result).toEqual({ ok: false, reason: "corrupt-prior-state" });
 
-    // Nothing was written.
     expect(storage.get(SESSION_HISTORY_LSK)).toBeUndefined();
     expect(storage.get(ALL_TIME_STATS_LSK)).toBeUndefined();
   });
 
   it("returns { ok: false, reason: 'corrupt-prior-state' } without writing when localStorage.getItem throws for every key", () => {
-    // getItem throws while setItem would succeed: without the read-error
-    // refusal, `[record]` would overwrite the whole unreadable history.
     storage.set(SESSION_HISTORY_LSK, JSON.stringify([makeRecord()]));
     vi.spyOn(mockLocalStorage, "getItem").mockImplementation(() => {
       throw new DOMException("Access denied", "SecurityError");
@@ -674,20 +622,11 @@ describe("finalizeSession", () => {
 
     expect(result).toEqual({ ok: false, reason: "corrupt-prior-state" });
 
-    // History was not overwritten beyond the seeded empty array.
     expect(storage.get(SESSION_HISTORY_LSK)).toBe(JSON.stringify([]));
     expect(storage.get(ALL_TIME_STATS_LSK)).toBeUndefined();
   });
 
   it("does not duplicate the history entry when the same session is finalized twice (history-level dedupe only)", () => {
-    // Per-record dedupe at the persistence layer was removed (it relied on a
-    // heuristic that conflated 'any prior session in this mode+stack' with
-    // 'this specific record persisted', causing silent stats loss on retry
-    // after a `corrupt` failure when the user already had prior sessions in
-    // the same bucket). In-mount retry safety lives upstream in
-    // `finalizedIdsRef` (use-session.ts). Here we only guarantee that history
-    // isn't duplicated. The cross-tab finalize-twice race may double-increment
-    // stats by 1 — accepted as strictly better than silent loss.
     const session = makeSession();
     const first = finalizeSession(session);
     if (!first.ok) {
@@ -699,17 +638,10 @@ describe("finalizeSession", () => {
       throw new Error("Expected second finalizeSession to succeed");
     }
 
-    // History must contain a single entry with the same id — not duplicated.
     const stored = JSON.parse(storage.get(SESSION_HISTORY_LSK) ?? "[]");
     expect(stored).toHaveLength(1);
     expect(stored[0].id).toBe(session.id);
 
-    // Stats, however, are incremented on every successful finalize call —
-    // there's no per-record stats dedupe at this layer. Two finalize calls for
-    // the same session means totalSessions=2 (and the per-attempt counts also
-    // doubled). This is the documented "double-increment on retry" tradeoff:
-    // strictly better than silently dropping the stats increment when a prior
-    // `corrupt` failure left history written but stats unwritten.
     const stats: AllTimeStats = JSON.parse(
       storage.get(ALL_TIME_STATS_LSK) ?? "{}"
     );
@@ -722,8 +654,6 @@ describe("finalizeSession", () => {
     expect(entry?.globalBestStreak).toBe(5);
   });
 });
-
-// --- Same-id upsert: a session saved on page hide, then saved again ---
 
 const readHistory = (): SessionRecord[] =>
   JSON.parse(storage.get(SESSION_HISTORY_LSK) ?? "[]");
@@ -814,7 +744,6 @@ describe("checkpointSession and same-id upsert", () => {
       totalSessions: 1,
       totalSuccesses: 4,
     });
-    // The session has not ended, so GA must not see a completion.
     expect(eventBus.emit.SESSION_COMPLETED).not.toHaveBeenCalled();
   });
 
@@ -859,7 +788,6 @@ describe("checkpointSession and same-id upsert", () => {
       JSON.stringify([makeRecord({ id: "old" })])
     );
     const checkpoint = checkpointOrThrow(atHide);
-    // Another tab saves a session while this one is hidden.
     finalizeSession(makeSession({ id: "other-tab" }));
     finalizeSession(atStop, checkpoint);
 
@@ -881,8 +809,6 @@ describe("checkpointSession and same-id upsert", () => {
       },
     };
     storage.set(ALL_TIME_STATS_LSK, JSON.stringify(existingStats));
-    // The streak of 5 was reached before the hide, so the checkpoint has
-    // already raised the stored best to 5.
     const checkpoint = checkpointOrThrow({ ...atHide, bestStreak: 5 });
     const result = finalizeSession({ ...atStop, bestStreak: 5 }, checkpoint);
 
@@ -912,8 +838,6 @@ describe("checkpointSession and same-id upsert", () => {
     restore();
     expect(failed).toEqual({ ok: false, reason: "corrupt" });
 
-    // No checkpoint was stored for the failed save, so the next one adds the
-    // full counts and replaces the stray history record.
     finalizeSession(atStop);
 
     expect(readHistory()).toHaveLength(1);
@@ -937,7 +861,6 @@ describe("checkpointSession and same-id upsert", () => {
     expect(checkpointSession(atHide).ok).toBe(false);
     restore();
     writeLastSaveFailedBreadcrumb("write-failed", atHide.id);
-    // Page killed here: nothing saved the session, so the breadcrumb stays.
     expect(storage.has(LAST_SAVE_FAILED_LSK)).toBe(true);
 
     expect(finalizeSession(atStop).ok).toBe(true);
@@ -962,8 +885,6 @@ describe("checkpointSession and same-id upsert", () => {
     expect(storage.has(LAST_SAVE_FAILED_LSK)).toBe(true);
   });
 });
-
-// --- Same-tab notification of useLocalDb subscribers ---
 
 const EMPTY_HISTORY: SessionRecord[] = [];
 const EMPTY_STATS: AllTimeStats = {};

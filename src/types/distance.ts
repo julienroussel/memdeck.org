@@ -1,6 +1,5 @@
 import type en from "../i18n/locales/en.json";
 
-/** Valid i18n keys for distance-related translations, derived from en.json */
 type DistanceI18nKey = `distance.${keyof (typeof en)["distance"] & string}`;
 
 const DISTANCE_MODE_OPTIONS = [

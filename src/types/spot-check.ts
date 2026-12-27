@@ -1,6 +1,5 @@
 import type en from "../i18n/locales/en.json";
 
-/** Valid i18n keys for spot-check-related translations, derived from en.json */
 export type SpotCheckI18nKey =
   `spotCheck.${keyof (typeof en)["spotCheck"] & string}`;
 

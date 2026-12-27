@@ -208,8 +208,6 @@ describe("generateNextDistanceRound", () => {
   });
 
   it("generates a real (non-placeholder) round at exactly cycleSize === MIN_DISTANCE_RANGE", () => {
-    // MIN_DISTANCE_RANGE is 6 — verify the boundary case generates a real
-    // round (non-empty choices) rather than the placeholder.
     const exactlyMin = {
       end: createDeckPosition(6),
       start: createDeckPosition(1),
@@ -282,8 +280,6 @@ describe("isCorrectAnswer", () => {
   });
 
   it("rejects every answer (including 0) when the round is range-too-small", () => {
-    // Without this guard an answer could silently score against an
-    // unplayable round and pollute session stats. This test pins it.
     const round: DistanceRound = { display: "range-too-small" };
     expect(isCorrectAnswer({ kind: "compute", value: 0 }, round)).toBe(false);
     expect(isCorrectAnswer({ kind: "compute", value: 1 }, round)).toBe(false);

@@ -30,8 +30,6 @@ import type { FlashcardPool } from "./flashcard-pool";
 import { isSamePool } from "./flashcard-pool";
 import { getRandomDisplayMode } from "./utils";
 
-// --- Hook ---
-
 type UseFlashcardGameOptions = {
   onAnswer?: (outcome: AnswerOutcome) => void;
 };
@@ -39,7 +37,7 @@ type UseFlashcardGameOptions = {
 type UseFlashcardGameResult = {
   score: GameScore;
   card: PlayingCardPosition;
-  /** The card the user must select as the answer. Same as `card` for standard modes. */
+  /** Same as `card` except in neighbor mode. */
   answerCard: PlayingCardPosition;
   choices: PlayingCardPosition[];
   shouldShowCard: boolean;
@@ -66,7 +64,6 @@ export const useFlashcardGame = (
   const onAnswerRef = useRef(options?.onAnswer);
   onAnswerRef.current = options?.onAnswer;
 
-  // Use refs to access latest values in callbacks without adding to dependencies
   const stackOrderRef = useRef(stackOrder);
   stackOrderRef.current = stackOrder;
 
@@ -111,10 +108,8 @@ export const useFlashcardGame = (
           })
   );
 
-  // Reset game synchronously when stack, mode, direction, or pool change.
-  // This uses React's "store previous props" pattern to avoid the flicker
-  // caused by useEffect (which fires after render, committing an intermediate
-  // state with stale choices to the DOM).
+  // Reset during render, not in an effect, so a change never paints stale
+  // choices.
   const prevStackOrderRef = useRef(stackOrder);
   const prevModeRef = useRef(mode);
   const prevDirectionRef = useRef(neighborDirection);
@@ -127,8 +122,7 @@ export const useFlashcardGame = (
   // leaves the pool, and so the round, unchanged.
   const poolChanged = !isSamePool(prevPoolRef.current, pool);
 
-  // Note: timerSettings.duration is intentionally excluded from change detection.
-  // Duration changes are handled by useGameTimer via the RESET_TIMER action.
+  // timerSettings.duration is left out: useGameTimer handles it with RESET_TIMER.
   if (stackChanged || modeChanged || directionChanged || poolChanged) {
     prevStackOrderRef.current = stackOrder;
     prevModeRef.current = mode;

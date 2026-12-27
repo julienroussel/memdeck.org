@@ -5,7 +5,6 @@ import { aronson } from "../types/stacks/aronson";
 import { mnemonica } from "../types/stacks/mnemonica";
 import { StackPicker } from "./stack-picker";
 
-// vi.hoisted runs before vi.mock hoisting, so these are safe to reference in factories
 const { mockUseSelectedStack, mockEmitStackSelected } = vi.hoisted(() => ({
   mockEmitStackSelected: vi.fn(),
   mockUseSelectedStack: vi.fn(),
@@ -60,8 +59,6 @@ describe("StackPicker", () => {
     it("renders all available stack options", () => {
       render(<StackPicker />);
 
-      // Stack display names come from each stack's `name` property, not the key.
-      // mnemonica -> "Tamariz", redford -> "Redford Stack"
       expect(
         screen.getByRole("option", { name: "Aronson" })
       ).toBeInTheDocument();
@@ -153,7 +150,6 @@ describe("StackPicker", () => {
       const select = screen.getByRole("combobox", {
         name: "Select memorized deck",
       });
-      // The mnemonica key maps to display name "Tamariz"
       fireEvent.change(select, { target: { value: "mnemonica" } });
 
       expect(mockEmitStackSelected).toHaveBeenCalledWith({

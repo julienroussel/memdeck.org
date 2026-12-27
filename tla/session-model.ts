@@ -227,7 +227,6 @@ export const clearInOtherTab = clearStorage;
 /** The unmount cleanup when `RequireStack` drops the page. */
 export const unmountAfterClear = saveAfterReset;
 
-/** All-time stats and history describe the same sessions. */
 export const statsMatchHistory = (m: Model): boolean =>
   (["aronson", "mnemonica"] as const).every((deck) => {
     const records = m.history.filter((r) => r.deck === deck);

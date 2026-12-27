@@ -10,16 +10,12 @@ const TIMEOUT = 10_000;
 const { ROUTES, SELECTED_STACK_LSK } = await import("../src/constants.ts");
 const routePaths = Object.values(ROUTES);
 
-// Error-boundary fallback headings: the English "errors.somethingWentWrong"
-// string from src/components/error-boundary.tsx (translated) and the
-// hardcoded copy in src/provider.tsx. No fallback carries a stable attribute,
-// so the copy is the detection signal: keep in sync. Detection relies on the
-// prerender context's pinned English locale below.
+// No error fallback carries a stable attribute, so its English copy is the signal:
+// keep in sync with "errors.somethingWentWrong" (error-boundary.tsx) and provider.tsx.
 const ERROR_FALLBACK_HEADINGS = ["Something went wrong", "Application Error"];
 
-// The attribute list of one start tag. Quoted values may hold `>` or
-// newlines, so multi-line tags match, and lookaheads built on it find an
-// attribute in any position, since index.html puts `content`/`href` first.
+// One start tag's attributes: quoted values may hold `>` or newlines, and
+// lookaheads on it find an attribute in any position (index.html puts `content`/`href` first).
 const TAG_ATTRS = /(?:[^>"']|"[^"]*"|'[^']*')*/u.source;
 
 type HtmlPatch = {
@@ -46,8 +42,7 @@ const attributePatch = (
     ),
 });
 
-// Applies each patch and reports any whose target did not match exactly once,
-// because String.replace silently returns its input when nothing matches.
+// String.replace silently returns its input when nothing matches.
 const applyPatches = (
   source: string,
   patches: readonly HtmlPatch[]
@@ -67,10 +62,9 @@ const applyPatches = (
   return { failures, html };
 };
 
-// Read the original built index.html once before any modifications
+// Read once: the "/" route overwrites dist/index.html.
 const originalHtml = readFileSync(join(DIST_DIR, "index.html"), "utf-8");
 
-// Start Vite's preview server to serve the production build
 const { preview } = await import("vite");
 const server = await preview({ preview: { port: PORT, strictPort: true } });
 
@@ -78,17 +72,12 @@ const browser = await chromium.launch();
 
 try {
   for (const routePath of routePaths) {
-    // Fresh context per route so localStorage writes from one prerendered
-    // page can't leak into the next. The locale is pinned because the app
-    // picks its language from navigator.language, so the output and the
-    // fallback detection above would otherwise follow the machine's locale.
+    // Fresh context so localStorage cannot leak between routes. English pinned: the
+    // app follows navigator.language, and ERROR_FALLBACK_HEADINGS is English.
     const context = await browser.newContext({ locale: "en-US" });
 
-    // Seed a stack so RequireStack pages prerender their real content.
-    // useLocalDb JSON-parses stored values — a bare string is classified as
-    // corrupt and ignored, so the seed must be JSON-encoded. The home route
-    // stays unseeded on purpose: its prerendered HTML must keep the no-stack
-    // welcome/picker that crawlers and first-time visitors should see.
+    // JSON-encoded: useLocalDb ignores a bare string as corrupt. Home stays unseeded
+    // so its HTML keeps the no-stack welcome crawlers and first visitors see.
     if (routePath !== ROUTES.home) {
       await context.addInitScript(
         ({ key, value }: { key: string; value: string }) => {
@@ -108,7 +97,6 @@ try {
       waitUntil: "networkidle",
     });
 
-    // Wait for splash screen to be dismissed and content to render
     await page.waitForFunction(
       () => {
         const splash = document.querySelector("#splash");
@@ -118,7 +106,6 @@ try {
     );
     await page.waitForTimeout(300);
 
-    // Extract the rendered content and meta values from the page
     const extracted = await page.evaluate((fallbackHeadings: string[]) => {
       const root = document.querySelector("#root");
       const headings = Array.from(root?.querySelectorAll("h1, h2") ?? []);
@@ -138,9 +125,8 @@ try {
       };
     }, ERROR_FALLBACK_HEADINGS);
 
-    // Patch the original HTML with route-specific meta, then content. The
-    // head is patched first so tags rendered inside #root (an SVG <title>,
-    // for instance) cannot be counted as patch targets.
+    // Head before #root, so tags rendered inside it (an SVG <title>) are not
+    // counted as patch targets.
     const { canonicalUrl, description, title } = extracted;
     const { failures, html } = applyPatches(originalHtml, [
       {
@@ -189,7 +175,6 @@ try {
       );
     }
 
-    // Write the pre-rendered HTML to the appropriate path
     if (routePath === "/") {
       writeFileSync(join(DIST_DIR, "index.html"), html);
       console.log("Pre-rendered: / -> dist/index.html");
@@ -213,7 +198,7 @@ try {
   try {
     await browser.close();
   } catch {
-    // Best-effort cleanup — original error is re-thrown below
+    // Best effort: the original error is rethrown below.
   }
   server.httpServer?.close();
   throw error;

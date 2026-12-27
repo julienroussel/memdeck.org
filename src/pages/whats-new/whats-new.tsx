@@ -19,7 +19,6 @@ export const WhatsNew = () => {
     title: t("whatsNew.pageTitle"),
   });
 
-  // Opening the page clears the nav "New" badge (marks the newest id seen).
   useEffect(() => {
     markLatestSeen();
   }, [markLatestSeen]);

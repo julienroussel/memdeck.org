@@ -383,9 +383,8 @@
         // Silently ignore localStorage access errors
       }
     })();
-    // If the app bundle fails to load or throws while evaluating, React never
-    // mounts and nothing removes the opaque #splash, which then hides the page
-    // for good. Capture phase, because script load errors do not bubble.
+    // If the bundle fails to load or throws, React never mounts and the opaque
+    // #splash hides the page for good. Capture phase: load errors do not bubble.
     (() => {
       window.addEventListener(
         "error",

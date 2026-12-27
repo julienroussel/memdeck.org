@@ -37,9 +37,8 @@ export const Toolbox = () => {
     (sections: string[]) => {
       const opened = sections.filter((s) => !openSections.includes(s));
       setOpenSections(sections, {
-        // Gate analytics on a real persisted write so quota / ITP failures
-        // don't inflate "Toolbox - X" feature-used counts. Mirrors the
-        // pattern used in useStackLimits for STACK_LIMITS_CHANGED.
+        // Only on a persisted write, so quota or ITP failures do not inflate
+        // feature-used counts.
         onSuccess: () => {
           for (const section of opened) {
             analytics.trackFeatureUsed(`Toolbox - ${section}`);

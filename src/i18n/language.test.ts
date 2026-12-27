@@ -379,19 +379,15 @@ describe("changeLanguage", () => {
     });
     vi.spyOn(languageLoaders, "fr").mockReturnValue(frPromise);
 
-    // Start slow "fr" call (call A) — do not await
     const callA = changeLanguage("fr");
 
-    // Start "es" call (call B) — this supersedes call A
     const callB = changeLanguage("es");
 
-    // Now resolve call A's loader after call B has already started
     resolveFr?.({ default: fr });
 
     await expect(callA).resolves.toBe("superseded");
     await expect(callB).resolves.toBe("applied");
 
-    // Only "es" should have persisted — call A was stale
     expect(storage.get(LANGUAGE_LSK)).toBe("es");
     expect(document.documentElement.lang).toBe("es");
   });
@@ -508,7 +504,6 @@ describe("changeLanguage", () => {
     const updateMock = vi.fn().mockResolvedValue(undefined);
     const waitingWorker = {
       addEventListener: vi.fn((_event: string, cb: () => void) => {
-        // Simulate immediate activation
         waitingWorker.state = "activated";
         cb();
       }),

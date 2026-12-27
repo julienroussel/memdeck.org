@@ -1,10 +1,6 @@
 import { SHARE_NUDGE_MIN_SESSIONS } from "../constants";
 
-/**
- * Whether the share nudge would currently show. Shared by `ShareNudge` and the
- * discovery card so only one home card surfaces at a time — the discovery card
- * yields (renders nothing) while the share nudge is still pending.
- */
+// Also gates the discovery card, so only one home card shows at a time.
 export const isShareNudgePending = (
   shareDismissed: boolean,
   totalSessions: number

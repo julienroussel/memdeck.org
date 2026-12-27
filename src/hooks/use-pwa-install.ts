@@ -116,14 +116,8 @@ export const usePwaInstall = (): UsePwaInstallResult => {
     }
     deferredPromptRef.current = null;
     setEligible(false);
-    // Handle rejection without changing the sync return signature: emit
-    // telemetry once and leave the ref empty — prompt() may only be called
-    // once per BeforeInstallPromptEvent, so restoring the consumed event
-    // would make every retry reject again. A fresh beforeinstallprompt
-    // event (captured by the listener above) re-enables the native flow.
-    // The returned promise from prompt() is intentionally fire-and-forget
-    // after the catch handler — callers only care whether the native flow
-    // was *initiated* synchronously.
+    // prompt() works once per event, so a rejection leaves the ref empty: a
+    // restored event would reject every retry. A fresh event re-enables it.
     event.prompt().catch((error: unknown) => {
       const wrapped =
         error instanceof Error

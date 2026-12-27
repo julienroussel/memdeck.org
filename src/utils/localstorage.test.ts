@@ -6,11 +6,6 @@ const mockNotifyLocalDbCorruption = vi.fn<(key: string) => void>();
 const mockReportLocalDbNotifyFailed =
   vi.fn<(key: string, cause: unknown) => void>();
 
-// Mock the telemetry module so cross-tab corruption tests can assert the
-// wrapper's notification + analytics calls without exercising real Mantine
-// `notifications`, i18next lookups, or GA. `localstorage.ts` only imports
-// `notifyLocalDbCorruption` and `reportLocalDbNotifyFailed` from this module,
-// so a full replacement is safe.
 vi.mock("./localstorage-telemetry", () => ({
   notifyLocalDbCorruption: mockNotifyLocalDbCorruption,
   reportLocalDbNotifyFailed: mockReportLocalDbNotifyFailed,
@@ -19,8 +14,6 @@ vi.mock("./localstorage-telemetry", () => ({
 const { getStoredValue, probeStoredValue, useLocalDb } = await import(
   "./localstorage"
 );
-
-// --- Shared validators for tests ---
 
 const isString = (value: unknown): value is string => typeof value === "string";
 
@@ -46,14 +39,10 @@ const isTestObj = (value: unknown): value is TestObj =>
 const isPositiveNumber = (value: unknown): value is number =>
   typeof value === "number" && value > 0;
 
-// `probeStoredValue` (and `getStoredValue` through it) reads
-// `window.localStorage.getItem` directly; the probe blocks below stub it so
-// each test chooses what the read returns or throws.
 const mockGetItem = vi.fn<(key: string) => string | null>();
 const stubGetItem = (): void => {
   vi.stubGlobal("localStorage", { getItem: mockGetItem });
 };
-/** Stores `value` as JSON; `undefined` means the key is absent. */
 const storeValue = (value: unknown): void => {
   mockGetItem.mockReturnValue(
     value === undefined ? null : JSON.stringify(value)
@@ -466,16 +455,8 @@ describe("probeStoredValue", () => {
   });
 });
 
-// useLocalDb no longer wraps Mantine's `useLocalStorage`. It reads via
-// `useSyncExternalStore` and writes via direct `localStorage.setItem`, so
-// these tests drive `window.localStorage` directly and dispatch real DOM
-// events to simulate cross-tab and same-tab updates.
-//
-// happy-dom@20 + vitest@4 in this project's configuration exposes
-// `window.localStorage` as a plain `{}` without the Storage API methods, so
-// each test installs a hand-rolled mock via `vi.stubGlobal("localStorage", …)`
-// backed by an in-memory map. Write-failure tests override the
-// `setItemMock` implementation to throw.
+// happy-dom here exposes `window.localStorage` as a plain `{}` without the
+// Storage methods, so each test stubs an in-memory one.
 describe("useLocalDb", () => {
   let store: Record<string, string>;
   let getItemMock: ReturnType<typeof vi.fn>;
@@ -539,10 +520,6 @@ describe("useLocalDb", () => {
     });
 
     it("returns defaultValue when localStorage.getItem throws (storage-blocked environments)", () => {
-      // Simulates Safari ITP / private mode / SecurityError. The wrapper
-      // collapses read errors to "absent" — onCorrupt is NOT called from
-      // this path (consumers needing the distinction call probeStoredValue
-      // directly; see use-stack-limits.ts).
       getItemMock.mockImplementation(() => {
         throw new DOMException("Access denied", "SecurityError");
       });
@@ -586,11 +563,6 @@ describe("useLocalDb", () => {
     });
   });
 
-  // Issue #639 regression: Mantine's useLocalStorage used to write the
-  // deserialize-fallback (e.g. {}) back to localStorage on mount, silently
-  // destroying corrupt-but-recoverable state before any consumer-level
-  // corrupt-lock could fire. The new implementation must never write to disk
-  // as a side effect of mounting.
   describe("mount-time corrupt blob preservation (issue #639)", () => {
     type Rec = Record<string, number>;
     const isRec = (v: unknown): v is Rec =>
@@ -716,9 +688,6 @@ describe("useLocalDb", () => {
     });
 
     it("invokes onCorrupt with the thrown error when the validator itself throws (read-error branch)", () => {
-      // parseRawValue's `try { validate(parsed) } catch` returns
-      // { status: "read-error", error } and the corruption effect forwards
-      // the thrown error rather than the parsed value.
       window.localStorage.setItem("k", JSON.stringify({ ok: true }));
       const validatorError = new TypeError("validator boom");
       const validateThrows = (_v: unknown): _v is string => {
@@ -814,11 +783,6 @@ describe("useLocalDb", () => {
       expect(result.current[1]).not.toBe(initial);
     });
 
-    // Pins the dispatchKeyChange throw-isolation contract: setItem succeeds
-    // but a synchronous listener throws → onSuccess fires, onWriteFailed
-    // does NOT fire, value is on disk. A future refactor that re-folds
-    // dispatch into the outer try/catch would silently regress to false
-    // write-failure toasts and a stuck dedup latch.
     it("fires onSuccess (not onWriteFailed) when a same-tab listener throws after a successful write", () => {
       const onSuccess = vi.fn();
       const onWriteFailed = vi.fn();
@@ -846,15 +810,8 @@ describe("useLocalDb", () => {
     });
   });
 
-  // Pins the safeJsonReviver prototype-pollution defense. The reviver strips
-  // `__proto__` / `constructor` / `prototype` keys at JSON.parse time so a
-  // tampered blob cannot pollute the prototype chain when a downstream
-  // consumer spreads the parsed value (`{ ...parsed }`). Without these
-  // tests, a future refactor that drops the reviver argument from
-  // JSON.parse, shortens the key list, or "simplifies" the function would
-  // silently re-open the prototype-pollution surface — every behavioral
-  // test still passes because the parsed VALUE is structurally fine; only
-  // the prototype chain is poisoned.
+  // Security: every other test still passes if the reviver is dropped or its
+  // key list shortened, because only the prototype chain is poisoned.
   describe("safeJsonReviver / prototype pollution", () => {
     type Bag = Record<string, unknown>;
     const isBag = (value: unknown): value is Bag =>
@@ -869,13 +826,11 @@ describe("useLocalDb", () => {
       const { result } = renderHook(() => useLocalDb<Bag>("k", {}, isBag));
       const [parsed] = result.current;
 
-      // Use Object.keys (own enumerable keys) — `in` walks the prototype
-      // chain and would mask a successful pollution.
+      // `Object.keys`, not `in`: `in` walks the prototype chain.
       expect(Object.keys(parsed)).not.toContain("polluted");
       expect(parsed.polluted).toBeUndefined();
       expect(parsed.a).toBe(1);
-      // The smoking-gun assertion: a brand-new {} must NOT have `polluted`
-      // anywhere in its prototype chain.
+      // A fresh object must not inherit `polluted` from Object.prototype.
       const fresh: Bag = {};
       expect(fresh.polluted).toBeUndefined();
     });
@@ -909,9 +864,7 @@ describe("useLocalDb", () => {
       const { result } = renderHook(() => useLocalDb<Bag>("k", {}, isBag));
       const [parsed] = result.current;
 
-      // Object.keys returns own enumerable keys — `"constructor" in parsed`
-      // would return true because of the inherited Object.prototype.constructor,
-      // but the reviver only strips own properties.
+      // `Object.keys`: `"constructor" in parsed` is true through inheritance.
       const ownKeys = Object.keys(parsed);
       expect(ownKeys).not.toContain("constructor");
       expect(ownKeys).not.toContain("prototype");
@@ -931,11 +884,6 @@ describe("useLocalDb", () => {
     });
   });
 
-  // Reset-on-write is the documented corruption-recovery path for low-stakes
-  // single-value consumers (see use-selected-stack.ts:34-37). Multi-record
-  // consumers like useStackLimits gate the setter at the consumer level.
-  // The wrapper itself must NOT block writes when storage is corrupt — that
-  // would trap users in an unrecoverable state for stack/timer/etc.
   describe("setter overwrites a corrupt blob (reset-on-write)", () => {
     it("overwrites a typeguard-failing blob when the consumer calls the setter", () => {
       window.localStorage.setItem("k", JSON.stringify(42));
@@ -1040,8 +988,6 @@ describe("useLocalDb", () => {
 
       act(() => {
         window.localStorage.setItem("k", JSON.stringify("from-other-tab"));
-        // happy-dom doesn't fire `storage` for the writing tab; dispatching
-        // manually simulates the cross-tab notification.
         window.dispatchEvent(
           new StorageEvent("storage", {
             key: "k",
@@ -1099,11 +1045,6 @@ describe("useLocalDb", () => {
     });
   });
 
-  // Issue #628 regression: when a cross-tab `storage` event delivers a value
-  // that fails JSON.parse / validate, the wrapper used to roll the rendered
-  // `value` (and the setter's `prev`) back to `defaultValue`, silently
-  // discarding the user's in-flight edits. The fix tracks the last-known-
-  // valid value in a ref and prefers it on corrupt/read-error probes.
   describe("cross-tab corruption preserves in-memory state (issue #628)", () => {
     type Rec = { a: number; b: number };
     const isRec = (value: unknown): value is Rec =>
@@ -1139,8 +1080,6 @@ describe("useLocalDb", () => {
         fireCrossTabRaw("k", "{not valid json");
       });
 
-      // Without the rollback fix this would be "default"; with it the user's
-      // last-known-valid in-memory state survives.
       expect(result.current[0]).toBe("user-edit");
     });
 
@@ -1160,10 +1099,6 @@ describe("useLocalDb", () => {
         result.current[1]((prev) => ({ ...prev, a: 99 }));
       });
 
-      // Without the write-side fix `prev` would be the defaultValue
-      // { a: 0, b: 0 } and the persisted blob would be { a: 99, b: 0 } —
-      // silently dropping the user's `b: 2`. The fix uses the last valid
-      // in-memory state as `prev`, so `b: 2` survives.
       const persisted: unknown = JSON.parse(
         window.localStorage.getItem("rec") ?? "null"
       );
@@ -1230,11 +1165,6 @@ describe("useLocalDb", () => {
     });
 
     it("does not toast on an absent→corrupt sequence (cross-tab clear() then cross-tab corrupt write)", () => {
-      // After an `absent` probe (cross-tab clear), `wasValidRef` is reset to
-      // false, so the subsequent corrupt probe is treated as mount-like
-      // rather than a valid→corrupt transition. Pins the invariant: a
-      // future refactor that flipped `wasValidRef` to true on `absent`
-      // would start firing phantom toasts on clear-then-corrupt sequences.
       window.localStorage.setItem("k", JSON.stringify("ok"));
       renderHook(() => useLocalDb("k", "default", isString));
 
@@ -1272,9 +1202,6 @@ describe("useLocalDb", () => {
         );
       });
 
-      // `absent` keeps current semantics: a deliberate cross-tab clear is
-      // not corruption, so the value falls back to defaultValue and no
-      // toast fires.
       expect(result.current[0]).toBe("default");
       expect(mockNotifyLocalDbCorruption).not.toHaveBeenCalled();
     });
@@ -1305,9 +1232,6 @@ describe("useLocalDb", () => {
 
       rerender({ k: "key-b" });
 
-      // Without the per-key guard, latestValidRef would still carry
-      // "from-a" and the corrupt key-b would surface it as if it were a
-      // valid key-b value. With the guard, the consumer sees `defaultValue`.
       expect(result.current[0]).toBe("default");
     });
 
@@ -1323,9 +1247,6 @@ describe("useLocalDb", () => {
 
       rerender({ k: "key-b" });
 
-      // A `key` swap is not a valid→corrupt transition for the new key —
-      // the new key's first probe is mount-time corruption from its
-      // perspective, which is documented to stay silent.
       expect(mockNotifyLocalDbCorruption).not.toHaveBeenCalled();
     });
 
@@ -1348,9 +1269,6 @@ describe("useLocalDb", () => {
       const persisted: unknown = JSON.parse(
         window.localStorage.getItem("key-b") ?? "null"
       );
-      // Without the per-key guard, `prev` would be { a: 1, b: 2 } from
-      // key-a and the persisted record would mix keys. With the guard,
-      // `prev` falls back to the consumer's `defaultValue`.
       expect(persisted).toEqual({ a: 99, b: 0 });
     });
 
@@ -1358,9 +1276,8 @@ describe("useLocalDb", () => {
       window.localStorage.setItem("k", JSON.stringify("user-edit"));
       const validatorError = new TypeError("validator boom");
       let throwOnNext = false;
-      // Validator throws ONLY on the cross-tab post-image so the initial
-      // mount produces a valid probe (otherwise latestValidRef never
-      // populates and the test only exercises the mount-time-corrupt path).
+      // Throws only after mount, so a valid value is cached first; otherwise
+      // only the mount-time path runs.
       const validateMaybeThrows = (value: unknown): value is string => {
         if (throwOnNext) {
           throw validatorError;
@@ -1378,8 +1295,6 @@ describe("useLocalDb", () => {
         fireCrossTabRaw("k", JSON.stringify("post-image"));
       });
 
-      // Read-error branch must preserve in-memory state, not roll back to
-      // `defaultValue`.
       expect(result.current[0]).toBe("user-edit");
     });
 
@@ -1425,13 +1340,8 @@ describe("useLocalDb", () => {
         fireCrossTabRaw("rec", JSON.stringify({ a: "tampered" }));
       });
 
-      // Keep `throwOnNext = true` through the setter so the setter's own
-      // `parseRawValue(readRawValue(key), validate)` re-read hits the
-      // read-error branch (validate throws) — NOT the corrupt branch
-      // (validate returns false). Without this discipline, a regression
-      // that dropped `read-error` from the setter's else-if would survive
-      // the suite. The read-error throw is caught inside `parseRawValue`
-      // and surfaces as `currentProbe.status === "read-error"`.
+      // `throwOnNext` stays true so the setter's own re-read takes the
+      // read-error branch, not the corrupt one.
       act(() => {
         result.current[1]((prev) => ({ ...prev, a: 99 }));
       });
@@ -1461,22 +1371,11 @@ describe("useLocalDb", () => {
         fireCrossTabRaw("k", "{bad-2");
       });
 
-      // Toast fires every fresh transition (UI signal must track each
-      // drift). `onCorrupt` is once-per-mount-key by design — telemetry
-      // intentionally does not repeat for the same session.
       expect(mockNotifyLocalDbCorruption).toHaveBeenCalledTimes(2);
       expect(onCorrupt).toHaveBeenCalledTimes(1);
     });
 
     it("does not pollute `latestValidRef` with corrupt-probe data (valid → corrupt → valid')", () => {
-      // Cache-purity invariant: only `valid` probes may update
-      // `latestValidRef`. A regression where a corrupt probe overwrote the
-      // cache (e.g. with `{ has: true, value: probe.raw }`) would not be
-      // caught by the existing valid→corrupt tests because they assert the
-      // pre-corruption value. This test pins the invariant by interposing a
-      // valid' (different) value AFTER the corrupt event and asserting the
-      // in-memory state reflects valid', not the corrupt blob's parsed-but-
-      // invalid form.
       window.localStorage.setItem("k", JSON.stringify("first-valid"));
       const { result } = renderHook(() => useLocalDb("k", "default", isString));
       expect(result.current[0]).toBe("first-valid");
@@ -1484,16 +1383,11 @@ describe("useLocalDb", () => {
       act(() => {
         fireCrossTabRaw("k", "{not valid json");
       });
-      // Corrupt probe must not have overwritten the cache.
       expect(result.current[0]).toBe("first-valid");
 
       act(() => {
         fireCrossTabRaw("k", JSON.stringify("second-valid"));
       });
-      // After a fresh valid probe, the cache must update — and any
-      // subsequent corrupt event must fall back to `second-valid`, not
-      // `first-valid` (which would indicate the corrupt probe had silently
-      // pinned the cache to the wrong slot).
       expect(result.current[0]).toBe("second-valid");
 
       act(() => {
@@ -1510,8 +1404,6 @@ describe("useLocalDb", () => {
         useLocalDb<Rec>("rec", { a: 0, b: 0 }, isRec)
       );
 
-      // Several user-driven valid writes after mount — `latestValidRef`
-      // must track the most recent, not the mount-time blob.
       act(() => {
         result.current[1]({ a: 10, b: 20 });
       });
@@ -1530,9 +1422,6 @@ describe("useLocalDb", () => {
       const persisted: unknown = JSON.parse(
         window.localStorage.getItem("rec") ?? "null"
       );
-      // `prev` must be the LAST setter-written record, not the mount-time
-      // one — otherwise post-mount edits silently disappear under
-      // cross-tab corruption.
       expect(persisted).toEqual({ a: 999, b: 200 });
     });
 
@@ -1550,13 +1439,9 @@ describe("useLocalDb", () => {
         fireCrossTabRaw("k", "{not valid json");
       });
 
-      // Each instance has its own `latestValidRef` — both should
-      // independently keep the last-known-valid value.
       expect(result.current.a[0]).toBe("seed");
       expect(result.current.b[0]).toBe("seed");
-      // Each instance fires its own toast call; Mantine's `id` field on
-      // the notification is what dedups at the UI layer (out of scope
-      // here). Pin the per-instance call-count contract.
+      // One call per instance: the notification's `id` dedups them in the UI.
       expect(mockNotifyLocalDbCorruption).toHaveBeenCalledTimes(2);
     });
 
@@ -1567,10 +1452,6 @@ describe("useLocalDb", () => {
 
       act(() => {
         window.localStorage.removeItem("k");
-        // Cross-tab targeted removal arrives with the specific key and a
-        // null newValue — distinct from `event.key === null` which fires
-        // on `localStorage.clear()`. Both must collapse to `absent` and
-        // stay silent on the toast surface.
         window.dispatchEvent(
           new StorageEvent("storage", {
             key: "k",
@@ -1585,14 +1466,6 @@ describe("useLocalDb", () => {
     });
 
     it("clears `wasValid` BEFORE invoking `notifyLocalDbCorruption` so a throw doesn't pin re-toast on every subsequent probe", () => {
-      // Pins the ordering invariant in the toast effect: the ref must be
-      // assigned before the call, otherwise a throw inside
-      // `notifyLocalDbCorruption` (e.g. notifications provider not mounted
-      // during prerender or pre-i18n init) leaves `wasValidRef` true and
-      // causes every subsequent probe to re-attempt the toast.
-      // Suppress the catch block's DEV-only console.warn so the test output
-      // stays quiet — match the suppression pattern used elsewhere in this
-      // file for intentional throw paths.
       const consoleWarnSpy = vi
         .spyOn(console, "warn")
         .mockImplementation(() => {
@@ -1608,22 +1481,13 @@ describe("useLocalDb", () => {
         act(() => {
           fireCrossTabRaw("k", "{bad-1");
         });
-        // First fire: throws inside the call. With the ordering fix,
-        // `wasValidRef` was already cleared to `{ wasValid: false }` before
-        // the throw. Without the fix, it would still be true.
         expect(mockNotifyLocalDbCorruption).toHaveBeenCalledTimes(1);
 
+        // Different bytes, so the snapshot changes and the effect runs again.
         act(() => {
           fireCrossTabRaw("k", "{bad-2");
         });
-        // Second fire (different bytes → fresh probe → effect re-runs).
-        // With the ordering fix: wasValid=false → no toast call (count stays 1).
-        // Without the fix: wasValid still true (mock no longer throws this
-        // time) → toast call → count would be 2.
         expect(mockNotifyLocalDbCorruption).toHaveBeenCalledTimes(1);
-        // Telemetry breadcrumb pinned: the catch block must report the
-        // toast-pipeline failure to analytics so a regressed Mantine
-        // provider doesn't silently disable corruption toasts in production.
         expect(mockReportLocalDbNotifyFailed).toHaveBeenCalledTimes(1);
         expect(mockReportLocalDbNotifyFailed).toHaveBeenCalledWith(
           "k",
@@ -1635,8 +1499,6 @@ describe("useLocalDb", () => {
     });
 
     it("does not fire the toast when `key` changes to a key whose blob triggers a read-error (validator throws)", () => {
-      // Symmetric to the corrupt-branch key-swap test above. Pins the
-      // per-key guard's read-error variant.
       let throwForKey: string | null = null;
       const validateMaybeThrows = (value: unknown): value is string => {
         if (throwForKey !== null) {
@@ -1657,9 +1519,6 @@ describe("useLocalDb", () => {
       throwForKey = "key-b";
       rerender({ k: "key-b" });
 
-      // First probe of key-b is read-error (validator throws). The per-key
-      // guard rejects the stale `wasValidRef.current.key === "key-a"`, so
-      // this looks like mount-time corruption for key-b, not a transition.
       expect(mockNotifyLocalDbCorruption).not.toHaveBeenCalled();
     });
 
@@ -1671,17 +1530,12 @@ describe("useLocalDb", () => {
         b: useLocalDb("k", "default", isString),
       }));
 
-      // Peer A writes a fresh value via the setter; the same-tab custom
-      // event propagates to peer B, so both update their own
-      // `latestValidRef` to "fresh-from-a".
       act(() => {
         result.current.a[1]("fresh-from-a");
       });
       expect(result.current.a[0]).toBe("fresh-from-a");
       expect(result.current.b[0]).toBe("fresh-from-a");
 
-      // Cross-tab corrupt event arrives — both peers' in-memory state
-      // must hold the post-write value, not the seed and not the default.
       act(() => {
         fireCrossTabRaw("k", "{not valid json");
       });
@@ -1692,8 +1546,6 @@ describe("useLocalDb", () => {
   });
 
   describe("write failures", () => {
-    // The outer beforeEach already stubs window.localStorage and exposes
-    // setItemMock. These tests just override its implementation to throw.
     const quotaError = (): DOMException =>
       new DOMException("quota", "QuotaExceededError");
 
@@ -1739,7 +1591,7 @@ describe("useLocalDb", () => {
           throw quotaError();
         })
         .mockImplementationOnce(() => {
-          // Pretend the second write succeeded — should reset the dedup latch.
+          // The second write succeeds.
         })
         .mockImplementationOnce(() => {
           throw quotaError();
@@ -1797,11 +1649,6 @@ describe("useLocalDb", () => {
     });
 
     it("isolates onWriteFailed exceptions: setter does not throw and dedup latch is still set", () => {
-      // Realistic failure mode: notifications.show could throw if the
-      // provider isn't mounted yet. The wrapped setter must swallow the
-      // callback exception so the consumer's UI handler doesn't crash, AND
-      // the dedup latch must still register so a second failure doesn't
-      // re-fire telemetry on every render.
       const onWriteFailed = vi.fn(() => {
         throw new Error("notifications provider not mounted");
       });

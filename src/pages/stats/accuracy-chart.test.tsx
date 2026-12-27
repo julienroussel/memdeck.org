@@ -185,11 +185,9 @@ describe("AccuracyChart", () => {
 
   it("shows empty state message when filter excludes all sessions", async () => {
     const user = userEvent.setup();
-    // Only has ACAAN sessions, no flashcard neighbor sessions
     const acaanOnly = [acaanSession];
     render(<AccuracyChart history={acaanOnly} />);
 
-    // Filter to flashcard mode — no flashcard sessions exist
     const modeFilter = screen.getByRole("radiogroup", {
       name: "Filter by mode",
     });
@@ -229,8 +227,8 @@ describe("AccuracyChart", () => {
     render(<AccuracyChart history={sessions} />);
 
     const progressBars = screen.getAllByRole("progressbar");
-    // History is newest-first, slice(0, 20) takes the 20 most recent, reverse() displays oldest-first
-    // So the first bar should be session-19 (20th item, reversed to first) and last bar should be session-0
+    // History is newest-first and the 20 most recent show oldest-first, so bar 0
+    // is session-19.
     expect(progressBars[0]).toHaveAttribute(
       "aria-label",
       expect.stringContaining("20/25")
@@ -287,24 +285,20 @@ describe("AccuracyChart", () => {
       name: "Filter by mode",
     });
 
-    // Select flashcard → neighbor sub-filter
     await user.click(within(modeFilter).getByText("Flashcard"));
     const flashcardSubFilter = screen.getByRole("radiogroup", {
       name: "Filter by flashcard sub-mode",
     });
     await user.click(within(flashcardSubFilter).getByText("Neighbor"));
 
-    // Switch to spotcheck → missing sub-filter
     await user.click(within(modeFilter).getByText("Spot Check"));
     const spotCheckSubFilter = screen.getByRole("radiogroup", {
       name: "Filter by spot check sub-mode",
     });
     await user.click(within(spotCheckSubFilter).getByText("Missing"));
 
-    // Switch back to flashcard — flashcard sub-filter should be reset to "all"
     await user.click(within(modeFilter).getByText("Flashcard"));
     const progressBars = screen.getAllByRole("progressbar");
-    // All 3 flashcard sessions (neighbor + position + legacy) should show
     expect(progressBars).toHaveLength(3);
   });
 
@@ -312,29 +306,24 @@ describe("AccuracyChart", () => {
     const user = userEvent.setup();
     render(<AccuracyChart history={allSessions} />);
 
-    // Select flashcard filter
     const modeFilter = screen.getByRole("radiogroup", {
       name: "Filter by mode",
     });
     await user.click(within(modeFilter).getByText("Flashcard"));
 
-    // Select neighbor sub-filter
     const subFilter = screen.getByRole("radiogroup", {
       name: "Filter by flashcard sub-mode",
     });
     await user.click(within(subFilter).getByText("Neighbor"));
 
-    // Switch to "All" main filter
     await user.click(within(modeFilter).getByText("All"));
 
-    // Sub-filter should be gone
     expect(
       screen.queryByRole("radiogroup", {
         name: "Filter by flashcard sub-mode",
       })
     ).not.toBeInTheDocument();
 
-    // Switch back to flashcard — sub-filter should default to "all" (showing all 3 flashcard sessions)
     await user.click(within(modeFilter).getByText("Flashcard"));
 
     const progressBars = screen.getAllByRole("progressbar");

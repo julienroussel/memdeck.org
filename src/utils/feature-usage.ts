@@ -5,18 +5,9 @@ import type { SessionRecord, TrainingMode } from "../types/session";
 import { TRAINING_MODES } from "../types/session";
 import type { SpotCheckMode } from "../types/spot-check";
 
-/**
- * Derive which training modes and sub-variants a user has tried from their
- * completed-session history. Pure; scans the history once. Optional per-mode
- * fields are guarded against `undefined` on old records (pre-#694 and any
- * record persisted before a sub-variant existed). `timedModes` flags a mode
- * once it has a session with `timed === true`; `undefined`/`false` count as
- * not-timed, so pre-#694 records never falsely mark a mode timed (#697).
- */
 export const deriveFeatureUsage = (history: SessionRecord[]): UsageFlags => {
-  // Explicit `Record<…>` annotations (not `satisfies`) so the fields widen to
-  // `boolean`/`number` for later mutation while still requiring every union
-  // member as a key — a new mode/variant is a compile error here.
+  // `Record<…>` annotations, not `satisfies`: the values must widen for mutation
+  // while every union member stays a required key.
   const modes: Record<TrainingMode, boolean> = {
     acaan: false,
     distance: false,
@@ -82,13 +73,10 @@ export const deriveFeatureUsage = (history: SessionRecord[]): UsageFlags => {
         }
         break;
       default:
-        // acaan has no sub-variants.
         break;
     }
   }
 
-  // Most-used mode by session count; iterating TRAINING_MODES with a strict `>`
-  // keeps the earlier-declared mode on ties, so the result is deterministic.
   let mostUsedMode: TrainingMode | null = null;
   let maxCount = 0;
   for (const mode of TRAINING_MODES) {

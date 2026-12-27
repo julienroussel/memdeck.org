@@ -10,8 +10,6 @@ import { createDeckPosition, stacks } from "../../types/stacks";
 import type { TimerSettings } from "../../types/timer";
 import type { ResolvedDirection } from "../../utils/neighbor";
 
-// Mock the timer hook so useFlashcardGame mounts without a real interval.
-// The timer settings the game hook hands useGameTimer, one entry per render.
 let capturedGameTimerSettings: TimerSettings[] = [];
 vi.mock("../../hooks/use-game-timer", async (importOriginal) => ({
   timerReducerCases: {
@@ -118,7 +116,6 @@ vi.mock("./use-flashcard-settings", () => ({
   useFlashcardSettings: () => mockUseFlashcardSettings(),
 }));
 
-// Controls whether the page believes a ?try= deep link is pending.
 let mockDeepLinkPending = false;
 
 vi.mock("../../hooks/use-suggestion-deep-link", () => ({
@@ -132,7 +129,6 @@ type CapturedSessionOpts = {
   stackLimits?: unknown;
 };
 let capturedSessionOpts: CapturedSessionOpts[] = [];
-// The session phase the mocked useSession reports.
 let mockPhase: "idle" | "summary" = "idle";
 
 vi.mock("../../hooks/use-session", () => ({
@@ -152,8 +148,6 @@ vi.mock("../../hooks/use-session", () => ({
   },
 }));
 
-// Capture the props the page wires into the active round so we can assert
-// the answer card it surfaces, without rendering the heavy card spread.
 type CapturedRoundProps = {
   card: PlayingCardPosition;
   answerCard: PlayingCardPosition;
@@ -171,7 +165,6 @@ vi.mock("./flashcard-active-round", () => ({
 type CapturedHeaderProps = { rangeSize?: number; subtitle?: unknown };
 let capturedHeaderProps: CapturedHeaderProps[] = [];
 
-// Stub the heavy children so the test only exercises the Flashcard page logic.
 vi.mock("../../components/training-header", () => ({
   TrainingHeader: (props: CapturedHeaderProps) => {
     capturedHeaderProps.push(props);
@@ -224,7 +217,6 @@ describe("Flashcard — neighbor mode answer card", () => {
 
     const { card, answerCard, resolvedDirection } = lastRoundProps();
     expect(resolvedDirection).toBe("after");
-    // Direction "after" with full limits: position + 1, wrapping 52 → 1.
     const expectedIndex = card.index === 52 ? 1 : card.index + 1;
     expect(answerCard.index).toBe(expectedIndex);
     expect(answerCard.index).not.toBe(card.index);
@@ -232,8 +224,6 @@ describe("Flashcard — neighbor mode answer card", () => {
   });
 
   it("does not crash when limits narrow past the on-screen card (F5 regression)", async () => {
-    // Start with a range high in the deck so the drawn card is guaranteed
-    // to fall outside the narrowed range below.
     mockUseStackLimits.mockReturnValue(limitsResult(40, 52));
     const { Flashcard } = await import("./flashcard");
     const { rerender } = render(<Flashcard />);
@@ -244,7 +234,6 @@ describe("Flashcard — neighbor mode answer card", () => {
     mockUseStackLimits.mockReturnValue(limitsResult(1, 10));
     expect(() => rerender(<Flashcard />)).not.toThrow();
 
-    // The committed round is drawn entirely from the new range.
     const after = lastRoundProps();
     expect(after.card.index).toBeGreaterThanOrEqual(1);
     expect(after.card.index).toBeLessThanOrEqual(10);

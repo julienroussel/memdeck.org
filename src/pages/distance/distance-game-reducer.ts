@@ -23,14 +23,6 @@ import {
   pickRandomOffset,
 } from "../../utils/distance";
 
-// --- Types ---
-
-/**
- * Round-shaped fields, discriminated by `display`. Compute rounds always have
- * a non-null `expectedDistance` and numeric choices; Apply rounds always have
- * a non-null `offset` and card choices. This makes the impossible states
- * (e.g., display="apply" with offset=null) unrepresentable.
- */
 export type PlayableDistanceRound =
   | {
       display: "compute";
@@ -47,26 +39,15 @@ export type PlayableDistanceRound =
       choices: { kind: "cards"; data: PlayingCardPosition[] };
     };
 
-/**
- * A playable round, or the `range-too-small` state produced when
- * `cycleSize < MIN_DISTANCE_RANGE`. The latter carries no prompt data —
- * consumers must narrow on `display` before reading round fields, which makes
- * reading prompt data from an unplayable round a compile-time error.
- */
 export type DistanceRound =
   PlayableDistanceRound | { display: "range-too-small" };
 
-/**
- * The user's submitted answer, discriminated to match the current round kind.
- * Compute rounds receive a numeric value; Apply rounds receive a `PlayingCard`.
- */
 export type DistanceAnswer =
   { kind: "compute"; value: number } | { kind: "apply"; value: PlayingCard };
 
 type GameStateBase = {
   successes: number;
   fails: number;
-  /** The card displayed as the question prompt. */
   card: PlayingCardPosition;
   /** Convention frozen for the current round (settings change applies next round). */
   convention: DistanceConvention;
@@ -122,12 +103,6 @@ type GameAction =
   | { type: "RESET_TIMER"; payload: { duration: number } }
   | ResetDistanceGameAction;
 
-// --- Pure generators ---
-
-/**
- * Generate a Compute round: two cards in range, the user picks the distance
- * between them.
- */
 export const generateComputePrompt = (
   stackOrder: Stack,
   convention: DistanceConvention,
@@ -162,10 +137,6 @@ export const generateComputePrompt = (
   };
 };
 
-/**
- * Generate an Apply round: one card and an offset; the user picks the card
- * that lies at that offset.
- */
 export const generateApplyPrompt = (
   stackOrder: Stack,
   convention: DistanceConvention,
@@ -206,12 +177,7 @@ const pickPromptKind = (mode: DistanceMode): DistancePromptKind => {
   return _exhaustive;
 };
 
-/**
- * Builds the `range-too-small` payload. The prompt card is a stable
- * placeholder (the first card in range) so `GameState.card` stays populated;
- * the round itself carries no prompt data — consumers must narrow on
- * `display` before reading it.
- */
+/** `newCard` is only a placeholder (first card in range): this round has no prompt. */
 const buildRangeTooSmallPayload = (
   stackOrder: Stack,
   convention: DistanceConvention,
@@ -225,12 +191,6 @@ const buildRangeTooSmallPayload = (
   newDisplay: "range-too-small",
 });
 
-/**
- * Build the next-round payload, used by both initial state and every
- * post-answer transition. When `rangeSize < MIN_DISTANCE_RANGE` (the
- * minimum needed to pick 5 unique choices), returns a `range-too-small`
- * payload — the page renders the rangeTooSmall banner in that case.
- */
 export const generateNextDistanceRound = (
   stackOrder: Stack,
   mode: DistanceMode,
@@ -238,6 +198,7 @@ export const generateNextDistanceRound = (
   limits: StackLimits
 ): AdvancePayload => {
   const cycleSize = limits.end - limits.start + 1;
+  // MIN_DISTANCE_RANGE is the fewest cards that still yield 5 unique choices.
   if (cycleSize < MIN_DISTANCE_RANGE) {
     return buildRangeTooSmallPayload(stackOrder, convention, limits);
   }
@@ -266,12 +227,6 @@ export const generateNextDistanceRound = (
   };
 };
 
-/**
- * Compares a user's discriminated answer against the active round.
- * Compute: numeric value must match `expectedDistance`.
- * Apply: card must match `answerCard.card` by suit and rank.
- * A `range-too-small` round has no answer, so every submission is wrong.
- */
 export const isCorrectAnswer = (
   answer: DistanceAnswer,
   round: DistanceRound
@@ -353,14 +308,9 @@ export const createInitialState = (
   );
 };
 
-// --- Reducer ---
-
 /**
- * Increments `fails` while preserving the caller's `GameState` shape. Generic
- * over `S extends GameState` so the call site keeps the discriminated-union
- * member it had — spreading a bare `GameState` would otherwise widen to the
- * cross-product of `DistanceRound` members and lose the
- * discriminator-correlated fields.
+ * Generic so the caller keeps its union member: spreading a bare `GameState`
+ * widens to the cross-product of `DistanceRound` members.
  */
 const bumpFails = <S extends GameState>(state: S): S => ({
   ...state,
@@ -384,14 +334,7 @@ export const gameReducer = (
         },
         action.payload
       );
-    // WRONG_ANSWER intentionally does not advance — the user retries the same
-    // round until they get it or time runs out. Mirrors flashcard behavior.
-    //
-    // `bumpFails` is generic over `S extends GameState`, so the call site
-    // preserves the union-of-members shape rather than widening to the
-    // cross-product (which would pair `display: "compute"` with
-    // `offset: number`, etc.). This collapses the previously duplicated
-    // per-discriminant arms into a single statement.
+    // Retry until correct, as in flashcard mode: the round does not advance.
     case "WRONG_ANSWER":
       return bumpFails(state);
     case "TIMEOUT":

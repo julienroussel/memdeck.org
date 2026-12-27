@@ -23,7 +23,6 @@ export const finishSession = () => {
   }
 };
 
-/** "Done" closes the summary. */
 export const dismissSummary = () => {
   if (phase === "summary") {
     phase = "idle";

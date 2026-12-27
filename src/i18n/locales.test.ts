@@ -8,10 +8,6 @@ import itLocale from "./locales/it.json";
 import nl from "./locales/nl.json";
 import pt from "./locales/pt.json";
 
-/**
- * Recursively extracts all nested keys from an object as dot-separated paths.
- * For example, `{ common: { learnMore: "..." } }` yields `["common.learnMore"]`.
- */
 function getKeys(obj: Record<string, unknown>, prefix = ""): string[] {
   const keys: string[] = [];
 
@@ -128,10 +124,6 @@ describe("locale plural categories", () => {
   }
 });
 
-/**
- * Extracts all interpolation variables from a string.
- * For example, "Start {{count}} question session" yields ["count"].
- */
 function extractInterpolationVars(value: string): string[] {
   const matches = value.match(/\{\{\w+\}\}/gu);
   if (!matches) {
@@ -140,10 +132,6 @@ function extractInterpolationVars(value: string): string[] {
   return matches.map((match) => match.slice(2, -2)).sort();
 }
 
-/**
- * Recursively extracts all nested key-value pairs from an object.
- * Keys are dot-separated paths, values are the leaf strings.
- */
 function getKeyValuePairs(
   obj: Record<string, unknown>,
   prefix = ""

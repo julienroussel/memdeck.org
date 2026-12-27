@@ -31,12 +31,9 @@ describe("includes", () => {
   it("narrows the type after a truthy check", () => {
     const value: unknown = "banana";
     if (includes(FRUITS, value)) {
-      // At this point, value is narrowed to "apple" | "banana" | "cherry".
-      // We verify the narrowing works at runtime by assigning to the union type.
       const narrowed: (typeof FRUITS)[number] = value;
       expect(narrowed).toBe("banana");
     } else {
-      // This branch should not execute for "banana"
       expect.unreachable("Expected value to be included in FRUITS");
     }
   });
@@ -46,7 +43,6 @@ describe("includes", () => {
     if (includes(FRUITS, value)) {
       expect.unreachable("Expected value to NOT be included in FRUITS");
     } else {
-      // value remains `unknown` here — no narrowing occurred
       expect(value).toBe("dragonfruit");
     }
   });

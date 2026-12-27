@@ -11,11 +11,8 @@ import { createDeckPosition, stacks } from "../../types/stacks";
 import type { TimerSettings } from "../../types/timer";
 import type { useSpotCheckGame } from "./use-spot-check-game";
 
-// Capture every useSession invocation so tests can assert how the page gates
-// autoStart while a deep-link param is pending.
 type CapturedSessionOpts = { autoStart: boolean };
 let capturedSessionCalls: CapturedSessionOpts[] = [];
-// The session phase the mocked useSession reports.
 let mockPhase: "idle" | "summary" = "idle";
 
 vi.mock("../../hooks/use-session", () => ({
@@ -35,12 +32,9 @@ vi.mock("../../hooks/use-session", () => ({
   },
 }));
 
-// Captured settings setters — the deep link must apply the variant through
-// these (the page's existing setters), not through some parallel path.
 const handleModeChange = vi.fn();
 const handleTimerEnabledChange = vi.fn();
 let mockTimerEnabled = false;
-// The timer settings the page hands the game hook, one entry per render.
 let capturedGameTimerSettings: TimerSettings[] = [];
 
 vi.mock("./use-spot-check-settings", () => ({
@@ -119,8 +113,6 @@ vi.mock("../../hooks/use-stack-limits", () => ({
   }),
 }));
 
-// Stub the heavy children so the tests only exercise the page's deep-link
-// wiring.
 vi.mock("../../components/training-header", () => ({
   TrainingHeader: () => null,
 }));
@@ -139,9 +131,8 @@ vi.mock("../../components/json-ld", () => ({
   JsonLd: () => null,
 }));
 
-// Mount the page one commit AFTER the Router so the Router's history listener
-// is attached before useSuggestionDeepLink's layout-effect navigate() fires —
-// same rationale as DeferredMount in use-suggestion-deep-link.test.tsx.
+// Mount one commit after the Router so its history listener is attached before
+// useSuggestionDeepLink's layout-effect navigate() fires.
 function DeferredMount({ children }: { children: ReactNode }) {
   const [mounted, setMounted] = useState(false);
   useEffect(() => {
@@ -151,7 +142,6 @@ function DeferredMount({ children }: { children: ReactNode }) {
 }
 
 const renderPage = async (initialEntry: string) => {
-  // Lazy import after mocks are set up.
   const { SpotCheck } = await import("./spot-check");
   render(
     <MemoryRouter initialEntries={[initialEntry]}>
@@ -182,9 +172,7 @@ describe("SpotCheck — ?try deep-link preselect", () => {
     await waitFor(() => {
       expect(handleModeChange).toHaveBeenCalledWith("swapped");
     });
-    // While the param was pending, the session must not auto-start.
     expect(capturedSessionCalls[0]?.autoStart).toBe(false);
-    // Once the layout effect strips the param, auto-start is released.
     await waitFor(() => {
       expect(capturedSessionCalls.at(-1)?.autoStart).toBe(true);
     });
@@ -197,7 +185,6 @@ describe("SpotCheck — ?try deep-link preselect", () => {
       expect(capturedSessionCalls.at(-1)?.autoStart).toBe(true);
     });
     expect(handleModeChange).not.toHaveBeenCalled();
-    // The pending param still gated the initial auto-start.
     expect(capturedSessionCalls[0]?.autoStart).toBe(false);
   });
 

@@ -59,12 +59,8 @@ describe("lazyWithReload", () => {
       Promise.reject(new TypeError(errorMessage))
     );
 
-    // The recovery factory returns `new Promise<never>(() => {})` after
-    // triggering the reload, so it never resolves. Flush microtasks so the
-    // `.catch` runs, then race against a sentinel to assert "still pending"
-    // without coupling to a wall-clock timeout.
     const factoryPromise = callFactory(result);
-    // Two awaits to drain the chained `.catch` microtask in lazyWithReload.
+    // Two awaits drain the chained rejection handler in lazyWithReload.
     await Promise.resolve();
     await Promise.resolve();
     const pendingSentinel = Symbol("pending");
@@ -145,9 +141,8 @@ describe("lazyWithReload", () => {
   it("falls back to URL param when sessionStorage.setItem throws", async () => {
     const { lazyWithReload } = await import("./lazy-with-reload");
 
-    // happy-dom's Storage is a Proxy that binds its own methods onto the
-    // instance, so a prototype spy is shadowed and an instance spy cannot be
-    // restored. Swap the whole global for a stub the test fully controls.
+    // happy-dom's Storage binds its methods onto the instance: a prototype spy is
+    // shadowed and an instance spy cannot be restored, so stub the whole global.
     vi.stubGlobal("sessionStorage", {
       getItem: () => null,
       setItem: () => {
@@ -163,9 +158,6 @@ describe("lazyWithReload", () => {
       )
     );
 
-    // Same shape as the reload-success test above: the recovery path returns
-    // a never-resolving promise. Flush microtasks and race against a
-    // pending sentinel instead of a wall-clock setTimeout.
     const factoryPromise = callFactory(result);
     await Promise.resolve();
     await Promise.resolve();
@@ -198,17 +190,14 @@ describe("lazyWithReload", () => {
       expect(raceResult).toBe(pendingSentinel);
     };
 
-    // First deploy: stale error triggers a reload and sets the guard.
     await expectPending(callFactory(lazyWithReload(staleError)));
     expect(reloadMock).toHaveBeenCalledOnce();
 
-    // After the reload the chunk loads, which clears the guard.
     await callFactory(
       lazyWithReload(() => Promise.resolve({ default: FakeComponent }))
     );
     expect(sessionStorage.getItem(`${CHUNK_RELOAD_SSK}/flashcard`)).toBeNull();
 
-    // Second deploy in the same tab: reload again instead of throwing.
     await expectPending(callFactory(lazyWithReload(staleError)));
     expect(reloadMock).toHaveBeenCalledTimes(2);
   });

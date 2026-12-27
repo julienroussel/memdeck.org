@@ -181,7 +181,6 @@ describe("generateUniqueCardChoices", () => {
 });
 
 describe("generateNeighborChoices", () => {
-  // Position 1 in mnemonica = FourOfClubs, position 2 = TwoOfHearts
   const answerCard: PlayingCardPosition = {
     card: testStack[1],
     index: createDeckPosition(2),
@@ -231,7 +230,6 @@ describe("generateNeighborChoices", () => {
   });
 
   it("never includes the questionCard in the result", () => {
-    // Run multiple times to reduce false-pass probability
     for (let i = 0; i < 20; i += 1) {
       const choices = generateNeighborChoices(
         testStack,
@@ -305,7 +303,6 @@ describe("generateNeighborChoices", () => {
       index: createDeckPosition(1),
     };
 
-    // Range size is 3, effective pool is 2 (question card excluded), requesting 5
     expect(() =>
       generateNeighborChoices(
         testStack,

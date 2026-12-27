@@ -52,7 +52,6 @@ vi.mock("../../services/event-bus", () => ({
 
 const mockTimerSettings: TimerSettings = { duration: 15, enabled: false };
 
-// Helper to create a test scenario
 const createTestScenario = (
   cardPosition: number,
   targetPosition: number
@@ -62,7 +61,6 @@ const createTestScenario = (
   targetPosition: createDeckPosition(targetPosition),
 });
 
-// Helper to create a test state
 const createTestState = (overrides: Partial<GameState> = {}): GameState => ({
   fails: 0,
   scenario: createTestScenario(10, 5),

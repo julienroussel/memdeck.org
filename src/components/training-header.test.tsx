@@ -16,11 +16,8 @@ const defaultProps = {
   title: "Flashcard",
 };
 
-// happy-dom has no layout: every element is a 0x0 rect at the origin and the
-// viewport is 0x0, which floating-ui's hide middleware reports as a detached
-// reference, so Mantine renders the dropdown with display: none and its focus
-// trap finds nothing focusable. A non-empty rect inside a non-empty viewport
-// keeps the dropdown visible.
+// happy-dom has no layout, so floating-ui's hide middleware sees a detached
+// reference and Mantine hides the dropdown, leaving its focus trap empty.
 const stubLayoutRects = () => {
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(
     new DOMRect(100, 100, 40, 40)
@@ -159,10 +156,9 @@ describe("TrainingHeader", () => {
       <TrainingHeader {...defaultProps} onStartSession={handleStartSession} />
     );
 
-    // Open session popover first
     await user.click(screen.getByRole("button", { name: "Start a session" }));
 
-    // Mantine Popover dropdown may stay hidden in JSDOM; use hidden option to find the button
+    // Without stubLayoutRects the Popover dropdown stays hidden.
     const presetButton = screen.getByRole("button", {
       hidden: true,
       name: "Start 10 question session",

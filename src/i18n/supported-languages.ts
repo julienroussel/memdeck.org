@@ -1,11 +1,5 @@
-/**
- * Canonical list of supported language codes and the type derived from it.
- *
- * This is a dependency-free leaf module: it imports nothing, so it can be pulled
- * into a Node context (e.g. the `whats-new:draft` script, via the type chain
- * `whats-new.ts` → here) without dragging in i18next, analytics, or any other
- * browser-coupled runtime. `language.ts` imports both names; app consumers import them directly from this leaf.
- */
+// Imports nothing, so Node scripts such as `whats-new:draft` can load it
+// without i18next or other browser-coupled code.
 export const SUPPORTED_LANGUAGES = [
   "en",
   "fr",

@@ -45,9 +45,6 @@ describe("WHATS_NEW_ENTRIES", () => {
   });
 
   it("has a non-empty body in all supported languages when present", () => {
-    // Every entry currently carries a body, so this guard runs for each one; the
-    // `continue` keeps it correct if a future entry ever omits `body`.
-    // WhatsNewEntryCard's body rendering is covered in its own test.
     for (const entry of WHATS_NEW_ENTRIES) {
       if (!entry.body) {
         continue;

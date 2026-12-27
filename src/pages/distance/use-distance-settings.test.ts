@@ -12,8 +12,6 @@ import { isDistanceConvention, isDistanceMode } from "../../types/distance";
 let currentMode: DistanceMode = "compute";
 let currentConvention: DistanceConvention = "cyclic";
 
-// `mockSetValueSucceeds` gates all three setters together — flip to false
-// before a handler call to simulate a Mantine-swallowed quota-exceeded write.
 let mockSetValueSucceeds = true;
 const succeeds = () => mockSetValueSucceeds;
 
@@ -160,9 +158,6 @@ describe("useDistanceSettings", () => {
         });
       }
     );
-    // Runtime input validation lives in DistanceSettingsContent, where the
-    // SegmentedControl emits a raw string. By the time handleModeChange is
-    // reached, the value is already narrowed to DistanceMode.
 
     it("does not emit DISTANCE_MODE_CHANGED when the wrapped setter's write fails", () => {
       mockSetValueSucceeds = false;
@@ -191,7 +186,6 @@ describe("useDistanceSettings", () => {
         });
       }
     );
-    // Runtime input validation lives in DistanceSettingsContent.
 
     it("does not emit DISTANCE_CONVENTION_CHANGED when the wrapped setter's write fails", () => {
       mockSetValueSucceeds = false;

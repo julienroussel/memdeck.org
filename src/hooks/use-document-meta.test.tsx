@@ -55,7 +55,6 @@ describe("useDocumentMeta", () => {
   let canonicalEl: HTMLLinkElement;
 
   beforeEach(() => {
-    // Create real DOM elements that the hook queries
     descEl = document.createElement("meta");
     descEl.setAttribute("name", "description");
     descEl.content = "Default description";
@@ -101,12 +100,10 @@ describe("useDocumentMeta", () => {
     canonicalEl.href = "https://memdeck.org/";
     document.head.appendChild(canonicalEl);
 
-    // Set initial document title
     document.title = "MemDeck";
   });
 
   afterEach(() => {
-    // Clean up DOM elements
     descEl.remove();
     titleEl.remove();
     ogTitleEl.remove();
@@ -196,7 +193,6 @@ describe("useDocumentMeta", () => {
       { wrapper }
     );
 
-    // Verify meta tags were set to new values
     expect(document.title).toBe("Stats | MemDeck");
     expect(descEl.content).toBe("Stats page description");
     expect(titleEl.content).toBe("Stats | MemDeck");
@@ -210,7 +206,6 @@ describe("useDocumentMeta", () => {
 
     unmount();
 
-    // Verify all values are restored to their originals
     expect(document.title).toBe("MemDeck");
     expect(descEl.content).toBe("Default description");
     expect(titleEl.content).toBe("Default title");

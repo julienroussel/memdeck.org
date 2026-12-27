@@ -59,7 +59,6 @@ import {
   TwoOfSpades,
 } from "./suits/spades";
 
-/** All 52 playing cards as a runtime array, ordered by suit (hearts, diamonds, clubs, spades). */
 export const ALL_CARDS = [
   AceOfHearts,
   TwoOfHearts,
@@ -115,7 +114,6 @@ export const ALL_CARDS = [
   KingOfSpades,
 ] as const;
 
-/** Union type of all 52 playing card objects, derived from the runtime ALL_CARDS array. */
 export type PlayingCard = (typeof ALL_CARDS)[number];
 
 export type Suit = PlayingCard["suit"];

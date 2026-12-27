@@ -1,4 +1,3 @@
-/* General */
 .fullMantineContainerHeight {
   height: calc(
     100dvh -
@@ -9,7 +8,6 @@
   );
 }
 
-/* Training header */
 .trainingHeaderTitle {
   font-size: var(--mantine-h1-font-size);
 }
@@ -20,7 +18,6 @@
   }
 }
 
-/* Clickable table rows */
 .clickableRow {
   cursor: pointer;
 }
@@ -34,7 +31,6 @@
   outline-offset: -2px;
 }
 
-/* Card spread */
 .cardSpreadContainer {
   position: relative;
   width: 100%;
@@ -70,10 +66,8 @@
   outline-offset: 2px;
 }
 
-/* Spot Check spread: wider per-card offset so each overlapped card keeps a
-   ≥24px unobscured tap strip (WCAG 2.2 SC 2.5.8 Target Size Minimum).
-   26px (not 24px) leaves margin for the per-card rotation, which shrinks the
-   axis-aligned strip on outer cards. */
+/* Each overlapped card keeps a ≥24px tap strip (WCAG 2.2 SC 2.5.8); 26px leaves
+   margin for the rotation, which narrows the strip on outer cards. */
 .spotCheckSpread {
   --spread-gap: 26px;
 }
@@ -83,7 +77,6 @@
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.25);
 }
 
-/* Number card */
 .numberCardContainer {
   position: relative;
   color: black;
@@ -112,7 +105,6 @@
   transform: scale(-1, -1);
 }
 
-/* Screen reader only */
 .sr-only {
   position: absolute;
   width: 1px;
@@ -125,7 +117,6 @@
   clip-path: inset(50%);
 }
 
-/* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

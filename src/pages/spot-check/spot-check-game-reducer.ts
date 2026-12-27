@@ -7,8 +7,6 @@ import type { Stack } from "../../types/stacks";
 import type { PuzzleState } from "./utils";
 import { moveCard, removeSingleCard, swapTwoCards } from "./utils";
 
-// --- State ---
-
 export type GameState = {
   successes: number;
   fails: number;
@@ -16,8 +14,6 @@ export type GameState = {
   timeRemaining: number;
   timerDuration: number;
 };
-
-// --- Actions ---
 
 export type AdvancePayload = {
   newPuzzle: PuzzleState;
@@ -38,8 +34,6 @@ export type GameAction =
         spotCheckMode: SpotCheckMode;
       };
     };
-
-// --- Helpers ---
 
 export const getCardsForPuzzle = (
   stackOrder: Stack,
@@ -80,8 +74,6 @@ export const createInitialState = (
   timeRemaining: timerDuration,
   timerDuration,
 });
-
-// --- Reducer ---
 
 export const gameReducer = (
   state: GameState,

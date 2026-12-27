@@ -5,13 +5,9 @@ import { useTranslation } from "react-i18next";
 import { BLANK_CARD_IMAGE, CARD_ASPECT_RATIO } from "../constants";
 
 type NumberCardProps = {
-  /** The number to display on the card (1-52) */
   number: number;
-  /** Card width in pixels */
   width?: number;
-  /** Center number font size in pixels */
   fontSize?: number;
-  /** Optional CSS styles for the container */
   style?: CSSProperties;
 };
 

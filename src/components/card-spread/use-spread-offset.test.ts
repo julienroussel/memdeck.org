@@ -2,7 +2,6 @@ import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useSpreadOffset } from "./use-spread-offset";
 
-// 6 items: maxOffset = 3, which equals one keyboard step.
 const ITEM_COUNT = 6;
 
 const frames: FrameRequestCallback[] = [];
@@ -239,7 +238,6 @@ describe("useSpreadOffset", () => {
     it("sets the offset to minus the focused item's --i", () => {
       const { result } = renderOffset(true, 52);
 
-      // index 0 of 52: --i = 0 + 1 - 26 = -25.
       focusItem(result, { numberIndex: "0" });
       expect(result.current.offset).toBe(25);
 

@@ -27,9 +27,7 @@ const makeCardPosition = (
   index: createDeckPosition(index),
 });
 
-// FourOfClubs is position 1 in mnemonica
 const cardAtPos1 = makeCardPosition(FourOfClubs, 1);
-// TwoOfHearts is position 2 in mnemonica
 const cardAtPos2 = makeCardPosition(TwoOfHearts, 2);
 
 const makeChoices = (): PlayingCardPosition[] => [
@@ -84,7 +82,6 @@ describe("generateNewCardAndChoices", () => {
       stackOrder,
       DEFAULT_STACK_LIMITS
     );
-    // DEFAULT_CHOICES_COUNT is 5
     expect(choices).toHaveLength(5);
   });
 
@@ -130,8 +127,7 @@ describe("generateNewCardAndChoices", () => {
     expect(unique.size).toBe(indices.length);
   });
 
-  // Intentionally probabilistic: with 52 possible cards and 20 draws, the
-  // probability of all 20 being identical is (1/52)^19 ≈ 1.6e-33 — effectively zero.
+  // Probabilistic: 20 identical draws has probability (1/52)^19 ≈ 1.6e-33.
   it("produces varying cards across multiple consecutive calls", () => {
     const results = Array.from({ length: 20 }, () =>
       generateNewCardAndChoices(stackOrder, DEFAULT_STACK_LIMITS)
@@ -181,9 +177,7 @@ describe("generateNeighborCardAndChoices", () => {
       DEFAULT_STACK_LIMITS
     );
 
-    // The answer should be the card before the question in the stack
     expect(result.resolvedDirection).toBe("before");
-    // The question and answer indices should differ by 1 (with wrap-around)
     const expectedIndex = result.card.index === 1 ? 52 : result.card.index - 1;
     expect(result.answerCard.index).toBe(expectedIndex);
   });
@@ -256,7 +250,6 @@ describe("generateNeighborCardAndChoices", () => {
       );
       answerPositions.add(answerIndex);
     }
-    // The answer should appear at multiple positions, not always at 0
     expect(answerPositions.size).toBeGreaterThan(1);
   });
 
@@ -292,7 +285,6 @@ describe("isCorrectAnswer", () => {
 
     it("returns false when rank matches but suit does not", () => {
       const wrongCard = TwoOfHearts;
-      // TwoOfHearts has rank "2", TwoOfClubs has rank "2" but different suit
       expect(isCorrectAnswer(wrongCard, cardAtPos1)).toBe(false);
     });
 

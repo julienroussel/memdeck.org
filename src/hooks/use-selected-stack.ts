@@ -35,10 +35,8 @@ const isStackKeyOrEmpty = (value: unknown): value is StackKey | "" =>
   typeof value === "string" && (value === "" || isStackKey(value));
 
 export const useSelectedStack = (): SelectedStackResult => {
-  // Corruption recovery is reset-on-write — the on-disk value is low-stakes
-  // (a single stack-key string) so we let the next user interaction overwrite
-  // it; see useStackLimits for the locking discipline used when data loss is
-  // unrecoverable.
+  // Low-stakes value, so a corrupt one is left for the next write to overwrite
+  // (unlike useStackLimits, which locks writes).
   const [selectedStackKey, setSelectedStackKey] = useLocalDb<StackKey | "">(
     SELECTED_STACK_LSK,
     "",
@@ -53,7 +51,6 @@ export const useSelectedStack = (): SelectedStackResult => {
     setSelectedStackKey(key);
   };
 
-  // Validate that the key exists in stacks
   if (selectedStackKey !== "" && isStackKey(selectedStackKey)) {
     const stack = stacks[selectedStackKey];
     return {
@@ -74,11 +71,6 @@ export const useSelectedStack = (): SelectedStackResult => {
   };
 };
 
-/**
- * Hook for use in RequireStack-protected pages.
- * Returns guaranteed non-null stack values.
- * Throws if no stack is selected (indicates incorrect usage outside protected routes).
- */
 export const useRequiredStack = (): RequiredStackResult => {
   const result = useSelectedStack();
 

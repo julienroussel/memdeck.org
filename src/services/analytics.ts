@@ -39,11 +39,8 @@ const trackWebVital = ({ id, name, value }: Metric) => {
   });
 };
 
-// A session longer than its stack range names the range, so it stays apart
-// from the same length on a wider range; every other label is unchanged. The
-// range is the one at session start: a mid-session change is not re-sent.
-// A Flashcard focus-list session always names the list's size, so it never
-// aggregates with a range session of the same length or range size.
+// A session longer than its range (taken at session start) names the range, and
+// a focus-list session always names the list size, so GA keeps them apart.
 const formatSessionLabel = (
   mode: TrainingMode,
   config: SessionConfig,
@@ -63,18 +60,9 @@ const formatSessionLabel = (
     : `${mode} (${config.totalQuestions}q)`;
 };
 
-// Wrap a subscriber so an exception inside it surfaces through trackError
-// without aborting iteration over the remaining listeners (eventBus already
-// isolates throws — see event-bus.ts:58 — so the wrap is purely about
-// routing the error to telemetry).
-//
-// Reporting is deferred to a microtask so the throwing listener's stack
-// has fully unwound before re-entering analytics machinery. No re-entry
-// guard is needed: analytics.trackError calls only ReactGA.event/gtag
-// (no bus emits), and listeners on a single channel are iterated as peers
-// — never nested — so the throwing-listener stack is the only reachable
-// source of recursion, and it is already unwound by the time the
-// microtask runs.
+// eventBus already isolates throws; this only routes them to telemetry. The
+// microtask lets the throwing stack unwind first, so no re-entry guard is needed
+// while trackError emits nothing on the bus.
 const safeListener =
   <T>(channel: string, fn: (payload: T) => void): ((payload: T) => void) =>
   (payload: T) => {
@@ -174,20 +162,16 @@ const subscribeToEvents = () => {
   );
 };
 
-// Strips potentially-sensitive substrings from an error message before it is
-// forwarded to GA's `label` field. Conservative by design: only collapses
-// well-known leak patterns and caps the length — preserves the message body
-// when it does not match any pattern so existing taxonomies stay readable.
+// Collapses only known leak patterns and caps the length, so messages that
+// match none stay readable in GA.
 const ABSOLUTE_PATH_RE = /\/(?:Users|home|var|tmp|private|opt|etc|root)\/\S+/gu;
 const ERROR_LABEL_MAX_LENGTH = 200;
 
 export const scrubErrorMessage = (message: string): string => {
-  // Strip everything after the first newline. V8's JSON.parse SyntaxError
-  // appends a snippet of the unparsed input on a new line; this removes it
-  // wholesale without needing to enumerate every leak format.
+  // V8's JSON.parse SyntaxError appends a snippet of the unparsed input on a
+  // new line, so only the first line is kept.
   const firstLine = message.split("\n", 1)[0] ?? "";
-  // Replace absolute filesystem paths with a marker so build-machine layouts
-  // and user home directories never reach GA.
+  // Build-machine layouts and user home directories must never reach GA.
   const stripped = firstLine.replace(ABSOLUTE_PATH_RE, "[path]");
   if (stripped.length <= ERROR_LABEL_MAX_LENGTH) {
     return stripped;
@@ -260,12 +244,8 @@ export const analytics = {
       return;
     }
     try {
-      // Defense-in-depth scrubbing applied to both the `label` and
-      // exception `description` fields. Most callers (`localstorage-telemetry.ts`,
-      // `session-breadcrumbs.ts`) already construct controlled messages;
-      // this guards against future callers forwarding raw `Error.message`
-      // strings — V8 leaks JSON.parse snippets there, and stack traces /
-      // absolute paths leak environment info.
+      // Scrubbed even though most callers send controlled messages: a raw
+      // `Error.message` can leak JSON.parse snippets and absolute paths.
       const scrubbedMessage = scrubErrorMessage(error.message);
       ReactGA.event({
         action: error.name,

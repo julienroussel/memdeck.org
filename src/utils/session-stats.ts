@@ -5,17 +5,11 @@ import type {
 } from "../types/session";
 import type { StackKey } from "../types/stacks";
 
-/** Builds a composite key for AllTimeStats lookups */
 export const statsKey = (mode: TrainingMode, stackKey: StackKey): StatsKey =>
   `${mode}:${stackKey}`;
 
-/**
- * Parses a validated StatsKey into its constituent mode and stackKey components.
- *
- * Assumes the input has already been validated via `isStatsKey()` (or constructed
- * via `statsKey()`). The internal `as` casts on the sliced substrings are safe
- * because the branded StatsKey type guarantees the format `"{TrainingMode}:{StackKey}"`.
- */
+// `as` justified: a `StatsKey` is built by `statsKey()` or checked by
+// `isStatsKey()`, so it is always `"{TrainingMode}:{StackKey}"`.
 export const parseStatsKey = (
   key: StatsKey
 ): { mode: TrainingMode; stackKey: StackKey } => {
@@ -26,7 +20,6 @@ export const parseStatsKey = (
   };
 };
 
-/** Creates a zeroed-out AllTimeStatsEntry */
 export const createEmptyStatsEntry = (): AllTimeStatsEntry => ({
   globalBestStreak: 0,
   totalFails: 0,
@@ -35,7 +28,6 @@ export const createEmptyStatsEntry = (): AllTimeStatsEntry => ({
   totalSuccesses: 0,
 });
 
-/** Sums multiple AllTimeStatsEntry objects into a single aggregate */
 export const aggregateStatsEntries = (
   entries: AllTimeStatsEntry[]
 ): AllTimeStatsEntry => {

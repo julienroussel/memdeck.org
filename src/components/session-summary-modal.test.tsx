@@ -97,7 +97,6 @@ describe("SessionSummaryModal", () => {
       renderModal(summary);
 
       expect(screen.getByText(t("common.duration"))).toBeInTheDocument();
-      // 300 seconds = 5 minutes 0 seconds
       expect(screen.getByText("5m 0s")).toBeInTheDocument();
     });
 
@@ -251,7 +250,6 @@ describe("SessionSummaryModal", () => {
       );
 
       expect(screen.getByText(t("session.previousAvg"))).toBeInTheDocument();
-      // accuracy 0 = 0%
       const badges = screen.getAllByText("0%");
       expect(badges.length).toBeGreaterThanOrEqual(1);
     });

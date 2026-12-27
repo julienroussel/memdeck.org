@@ -36,33 +36,21 @@ const isBoolean = (value: unknown): value is boolean =>
   typeof value === "boolean";
 
 export type UseFeatureDiscoveryResult = {
-  /** Highest-priority eligible suggestion, or null when nothing should show. */
   nextSuggestion: FeatureSuggestion | null;
-  /** Retire-on-accept: permanently drops the suggestion and tracks acceptance. */
+  /** Retires the suggestion permanently. */
   accept: (id: string, surface: DiscoverySurface) => void;
-  /** Drops the suggestion and snoozes the whole surface for a few sessions. */
+  /** Retires the suggestion and snoozes the whole surface for a few sessions. */
   dismiss: (id: string, surface: DiscoverySurface) => void;
-  /** How many catalog items the user has tried (monotonic). */
   exploredCount: number;
-  /** Fixed full-catalog size — the progress denominator. */
   totalCount: number;
 };
 
 export type UseFeatureDiscoveryOptions = {
   /**
-   * The just-finished session, for the post-session ("summary") surface. Two
-   * effects:
-   *  1. Folds the record into usage so the variant the user *just* completed
-   *     counts. This surface mounts at phase "summary" — after `finalizeSession`
-   *     wrote history and `setStatus` re-rendered — and `useLocalDb`'s
-   *     `getSnapshot` re-reads localStorage every render, so `useSessionHistory`
-   *     here *already* includes this record. Folding it in is therefore a
-   *     belt-and-suspenders guarantee (deduped by id) that the just-finished
-   *     variant is counted regardless of snapshot timing — not a fix for a stale
-   *     read.
-   *  2. Restricts suggestions to this record's mode, keeping the prompt
-   *     "same-mode" ("nailed that — ready for X?"). This is the load-bearing
-   *     effect: the just-played mode isn't otherwise available to the hook.
+   * The just-finished session. Restricting suggestions to its mode is the
+   * load-bearing effect. Folding it into usage is belt-and-suspenders: the
+   * surface mounts after `finalizeSession`, and `useLocalDb`'s `getSnapshot`
+   * re-reads localStorage every render, so history already includes it.
    */
   completedRecord?: SessionRecord;
 };
@@ -85,8 +73,7 @@ export const useFeatureDiscovery = (
     }
   );
 
-  // Read-only mirror of the share-nudge flag so the discovery card reappears
-  // reactively once the share nudge is dismissed. This instance never writes.
+  // Read-only mirror so the card reappears once the share nudge is dismissed.
   const [shareDismissed] = useLocalDb<boolean>(
     SHARE_NUDGE_DISMISSED_LSK,
     false,
@@ -119,14 +106,8 @@ export const useFeatureDiscovery = (
     if (isShareNudgePending(shareDismissed, totalSessions)) {
       return null;
     }
-    // `totalSessions` (and the snooze gate below) read the all-time-stats
-    // snapshot, which on the post-session "summary" surface reflects the
-    // *post-completion* count: this surface mounts at phase "summary" (after
-    // finalizeSession wrote all-time-stats), and `useLocalDb`'s `getSnapshot`
-    // re-reads localStorage on that re-render — so the just-finished session is
-    // already counted here. The gates therefore act on the up-to-date count (a
-    // freshly earned 3rd session opens the prompt immediately, not one session
-    // later). Don't add a +1 — the count is already current.
+    // On the summary surface `getSnapshot` already returns the post-completion
+    // all-time stats, so `totalSessions` counts the just-finished session: no +1.
     if (totalSessions < DISCOVERY_MIN_SESSIONS) {
       return null;
     }
@@ -139,12 +120,9 @@ export const useFeatureDiscovery = (
         suggestion.isApplicable(usage) &&
         !suggestion.isUsed(usage) &&
         !state.dismissed.includes(suggestion.id) &&
-        // Same-mode only on the post-session surface (the "ready for X?" prompt
-        // continues the mode just played); unrestricted everywhere else.
         (completedRecord ? suggestion.mode === completedRecord.mode : true)
     );
 
-    // Untried whole modes → untried variants of the most-used mode → others.
     const mostUsedBoost = (suggestion: FeatureSuggestion): number =>
       suggestion.mode === usage.mostUsedMode ? 0 : 1;
     const sorted = [...candidates].sort((a, b) => {

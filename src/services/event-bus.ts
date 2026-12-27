@@ -3,15 +3,8 @@ import type { FlashcardMode, NeighborDirection } from "../types/flashcard";
 import type { SessionConfig, TrainingMode } from "../types/session";
 import type { SpotCheckMode } from "../types/spot-check";
 
-/**
- * Two analytics pathways coexist by design:
- * - Events listed here go through the bus: analytics subscribes to them, and
- *   the bus is exposed as `window.__memdeckEventBus` (see main.tsx) so e2e
- *   tests can assert they fired.
- * - Direct `analytics.*` calls elsewhere are fire-and-forget telemetry and
- *   are not e2e-observable.
- * Route an event through the bus when e2e tests need to observe it.
- */
+// Events here are e2e-observable through `window.__memdeckEventBus`; direct
+// `analytics.*` calls are not. Route an event here when an e2e test must see it.
 type AnalyticsEvents = {
   STACK_SELECTED: { stackName: string };
   FLASHCARD_ANSWER: { correct: boolean; stackName: string };
@@ -54,11 +47,6 @@ type EventBus<TEvents extends Record<string, unknown>> = {
   };
 };
 
-/**
- * Creates a type-safe event bus from an events type map.
- * Each key in the map becomes a named channel with `emit` and `subscribe` methods.
- * Channel types are derived from the map values — no manual wiring required.
- */
 function createEventBus<TEvents extends Record<string, unknown>>(
   eventNames: readonly [keyof TEvents, ...(keyof TEvents)[]]
 ): EventBus<TEvents> {
@@ -74,20 +62,16 @@ function createEventBus<TEvents extends Record<string, unknown>>(
         try {
           listener(payload);
         } catch (error) {
-          // Isolate listener failures: a single throwing subscriber (e.g. an
-          // ad-blocker shimming gtag) must not abort iteration over remaining
-          // listeners or propagate back into UI handlers. We deliberately do
-          // NOT call analytics.trackError here — analytics itself is a likely
-          // listener, so reporting via the bus risks recursion.
+          // A throwing subscriber (e.g. an ad-blocker shimming gtag) must not stop
+          // the others or reach UI handlers. No analytics.trackError here:
+          // analytics is itself a listener, so it risks recursion.
           console.error(`[eventBus] listener for ${key} threw:`, error);
           if (import.meta.env.DEV) {
-            // Rethrow asynchronously so DevTools observes the error without
-            // aborting iteration over remaining subscribers.
+            // Rethrown asynchronously so DevTools sees it without stopping the loop.
             queueMicrotask(() => {
               throw error;
             });
           }
-          // Production: swallow to avoid one bad listener killing all subscribers.
         }
       }
     };
@@ -98,13 +82,11 @@ function createEventBus<TEvents extends Record<string, unknown>>(
     };
   }
 
-  // `as` justified: emit/subscribe are built dynamically in the loop above, populating
-  // every key from eventNames. TypeScript cannot infer the mapped type from imperative
-  // construction, so the cast is unavoidable at this boundary.
+  // `as` justified: the loop fills every key from eventNames, but TypeScript
+  // cannot infer the mapped type from imperative construction.
   return { emit, subscribe } as EventBus<TEvents>;
 }
 
-// Event bus with discriminated method access — full type safety through structure
 /** Enforces that a readonly tuple contains every key of T (order-independent) */
 function allEventNames<T extends Record<string, unknown>>() {
   return <const U extends readonly (keyof T)[]>(

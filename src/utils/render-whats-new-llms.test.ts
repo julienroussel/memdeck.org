@@ -3,8 +3,6 @@ import type { WhatsNewEntry } from "../data/whats-new";
 import type { SupportedLanguage } from "../i18n/supported-languages";
 import { renderWhatsNewForLlms } from "./render-whats-new-llms";
 
-// The renderer only reads the `en` copy, but the type requires every language;
-// fill them all from one string. No `as` cast — the literal proves full coverage.
 const allLangs = (s: string): Record<SupportedLanguage, string> => ({
   de: s,
   en: s,
@@ -63,9 +61,6 @@ describe("renderWhatsNewForLlms", () => {
   });
 
   it("orders same-day entries by time-of-day, latest first", () => {
-    // Mirrors the real data: two 2026-05-25 entries at different instants. Guards
-    // against weakening the sort key from the full instant to the YYYY-MM-DD date
-    // (which would make these compare equal and leave order to input/stability).
     const out = renderWhatsNewForLlms(
       [
         makeEntry("2026-05-25T10:00:00Z", "feature", "Morning."),
@@ -115,8 +110,6 @@ describe("renderWhatsNewForLlms", () => {
   });
 
   it("derives the UTC date even when the local timezone is a day ahead", () => {
-    // 2026-05-25T23:00:00Z is 2026-05-26 08:00 in Asia/Tokyo (UTC+9). A local-date
-    // formatter would render 05-26; the renderer must stay on the UTC calendar day.
     vi.stubEnv("TZ", "Asia/Tokyo");
     try {
       const out = renderWhatsNewForLlms(

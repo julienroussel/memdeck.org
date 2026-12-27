@@ -23,8 +23,6 @@ import type { FlashcardPool } from "./flashcard-pool";
 import { DEFAULT_FLASHCARD_POOL } from "./flashcard-pool";
 import type { DisplayMode } from "./utils";
 
-// --- Types ---
-
 type InitialStateConfig = BaseResetGameAction & {
   pool?: FlashcardPool;
 } & (
@@ -40,13 +38,11 @@ type ResetGameAction = {
 export type GameState = {
   successes: number;
   fails: number;
-  /** The card displayed as the question prompt */
   card: PlayingCardPosition;
-  /** The card the user must select as the answer. Same as `card` for standard modes. */
+  /** Same as `card` except in neighbor mode. */
   answerCard: PlayingCardPosition;
   choices: PlayingCardPosition[];
   display: DisplayMode;
-  /** The resolved direction for neighbor mode, or null for standard modes */
   resolvedDirection: ResolvedDirection | null;
   timeRemaining: number;
   timerDuration: number;
@@ -79,8 +75,6 @@ type GameAction =
   | { type: "TICK" }
   | { type: "RESET_TIMER"; payload: { duration: number } }
   | ResetGameAction;
-
-// --- Pure Functions ---
 
 export const generateNewCardAndChoices = (
   stackOrder: Stack,
@@ -152,10 +146,8 @@ const pickRandomPosition = (
 };
 
 /**
- * Draws the prompt and every distractor from the focus list. Distractors from
- * the full deck would leave the answer as the only listed position among the
- * choices: in card-only rounds, whose choices are the positions the user
- * typed, that gives the answer away.
+ * Distractors come from the focus list too: from the full deck, the answer
+ * would be the only listed position among the choices, giving it away.
  */
 export const generateFocusCardAndChoices = (
   stackOrder: Stack,
@@ -172,11 +164,9 @@ export const generateFocusCardAndChoices = (
 };
 
 /**
- * Draws the question card from the focus list; the answer is its real
- * neighbour in the stack, wrapping at the ends of the full deck, and the
- * distractors come from the full deck. Distractors from the list would leave
- * the answer, usually outside the list, as the odd one out, and wrapping
- * inside the list would make neighbours of positions that are not.
+ * Answer and distractors come from the full deck: drawn from the list, the
+ * answer (usually outside it) would be the odd one out, and wrapping inside the
+ * list would invent neighbours.
  */
 export const generateFocusNeighborCardAndChoices = (
   stackOrder: Stack,
@@ -250,8 +240,6 @@ export const createInitialState = (config: InitialStateConfig): GameState => {
   };
 };
 
-// --- Reducer ---
-
 export const gameReducer = (
   state: GameState,
   action: GameAction
@@ -268,8 +256,7 @@ export const gameReducer = (
         successes: state.successes + 1,
         timeRemaining: state.timerDuration,
       };
-    // Note: WRONG_ANSWER intentionally does NOT reset the timer or advance to next card.
-    // This allows users to retry the same card until they get it right or time runs out.
+    // Retry until correct: no timer reset, same card.
     case "WRONG_ANSWER":
       return {
         ...state,

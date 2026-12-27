@@ -20,18 +20,15 @@ type UseFlashcardPoolResult = {
   pool: FlashcardPool;
   poolSize: number;
   focusPositions: readonly DeckPosition[];
-  /** Persists the focus list for the current stack; an empty list clears it. */
+  /** An empty list clears it. */
   setFocusPositions: (positions: readonly DeckPosition[]) => void;
-  /** What `useSession` records: the range, or the focus list in its place. Spread into its options. */
+  /** Spread into `useSession`'s options. */
   sessionScope: SessionScope;
 };
 
 /**
- * Flashcard's question pool: the stack's focus list while one is set, the
- * global stack range otherwise. The list is stored under one key per stack, so
- * a corrupt list falls back to no focus and is overwritten by the next write
- * without touching other stacks' lists (the corrupt-lock `useStackLimits`
- * needs for its shared record has nothing to protect here).
+ * One key per stack, so a corrupt list falls back to no focus without touching
+ * other stacks: the corrupt-lock `useStackLimits` needs has nothing to protect.
  */
 export const useFlashcardPool = (
   stackKey: StackKey

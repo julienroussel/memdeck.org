@@ -27,8 +27,7 @@ const cardChoices: { type: "cards"; data: PlayingCard[] } = {
   type: "cards",
 };
 
-// FlashcardActiveRound emits Grid.Col children, which require a Grid ancestor
-// from Mantine. Wrap every render in a Grid so the components mount cleanly.
+// Grid.Col needs a Mantine Grid ancestor.
 const renderInGrid = (ui: ReactNode) => render(<Grid>{ui}</Grid>);
 
 const TIMER_LABEL_12S = /12s$/u;
@@ -51,14 +50,12 @@ describe("FlashcardActiveRound", () => {
       />
     );
 
-    // CardSpread labels its number buttons "Select position {n}".
     expect(
       screen.getByRole("button", { name: "Select position 1" })
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Select position 5" })
     ).toBeInTheDocument();
-    // Card-choice button labels (e.g. "Three of Clubs") must not appear here.
     expect(
       screen.queryByRole("button", { name: "Three of Clubs" })
     ).not.toBeInTheDocument();
@@ -87,7 +84,6 @@ describe("FlashcardActiveRound", () => {
     expect(
       screen.getByRole("button", { name: "Five of Spades" })
     ).toBeInTheDocument();
-    // Numeric choice buttons must not appear in neighbor mode.
     expect(
       screen.queryByRole("button", { name: "Select position 1" })
     ).not.toBeInTheDocument();
@@ -110,7 +106,6 @@ describe("FlashcardActiveRound", () => {
       />
     );
 
-    // showNumberChoices is false here, so card choices render.
     expect(
       screen.getByRole("button", { name: "Three of Clubs" })
     ).toBeInTheDocument();
@@ -136,9 +131,6 @@ describe("FlashcardActiveRound", () => {
       />
     );
 
-    // TimerDisplay renders a progressbar with an aria-label that includes the
-    // remaining seconds. The translation key resolves to its key string in the
-    // test setup, so we match the trailing "12s" part.
     expect(
       screen.getByRole("progressbar", { name: TIMER_LABEL_12S })
     ).toBeInTheDocument();
@@ -213,8 +205,6 @@ describe("FlashcardActiveRound", () => {
   });
 
   describe("live region after a wrong pick", () => {
-    // A wrong pick keeps the same question open, so the announcement must not
-    // hand screen-reader users the answer.
     const getLiveRegion = (container: HTMLElement) => {
       const region = container.querySelector('[aria-live="polite"]');
       if (!region) {
@@ -247,7 +237,6 @@ describe("FlashcardActiveRound", () => {
 
       const text = getLiveRegion(container).textContent ?? "";
       expect(text).toContain("Wrong answer. Try again!");
-      // The answer is position 1.
       expect(text).not.toContain("1");
     });
 

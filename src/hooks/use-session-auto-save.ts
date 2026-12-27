@@ -30,17 +30,14 @@ type UseSessionAutoSaveOptions = {
   discardSession: () => void;
 };
 
-// A save on page exit or hide cannot rely on a notification being seen (the
-// page is closing or in the background), so a failure writes the breadcrumb
-// for the NEXT session start to surface.
+// Nobody sees a notification on a closing or hidden page, so a failure leaves
+// the breadcrumb for the next session start to surface.
 const reportPageExitSaveFailure = (
   reason: FinalizeFailureReason,
   context: string,
   sessionId: string
 ) => {
   writeLastSaveFailedBreadcrumb(reason, sessionId);
-  // The context distinguishes this from the :cleanup and useSession:flush
-  // call sites in GA, see reportSessionPersistenceFailed.
   reportSessionPersistenceFailed(reason, context);
   if (import.meta.env.DEV) {
     console.warn(
@@ -67,10 +64,8 @@ export const useSessionAutoSave = ({
     tRef.current = t;
   }, [t]);
 
-  // Auto-save on stack change. We have time for a re-render, so route through
-  // requestFinalization: the flush effect surfaces save failures as a
-  // notification. A failed save ends the session, which belongs to the
-  // previous stack.
+  // A stack change can wait for a re-render, so the flush effect notifies a
+  // failure. A failed save still ends the session: it belongs to the old stack.
   const prevStackKeyRef = useRef(stackKey);
   useEffect(() => {
     if (prevStackKeyRef.current !== stackKey) {
@@ -107,27 +102,19 @@ export const useSessionAutoSave = ({
     return subscribeToAppReset(handleAppReset);
   }, [discardSession, statusRef]);
 
-  // Auto-save on unmount and page exit. Neither path can wait for a
-  // re-render, so we attempt a synchronous save.
+  // Unmount and page exit cannot wait for a re-render, so both save
+  // synchronously.
   //
-  // Internal-navigation unmount (cleanup): React unmounts but the app is
-  // still alive. We can show the Mantine notification synchronously here.
-  // We do NOT write the breadcrumb in this path, and clear one a failed hide
-  // save left: the next mount of useSession would otherwise read it and show
-  // a SECOND notification for the same failure.
+  // Unmount (internal navigation): notify now, write no breadcrumb and clear
+  // one a failed hide save left, or the next mount shows a second notice.
   //
-  // Page hidden (`visibilitychange` to hidden, `pagehide`): mobile browsers and
-  // installed PWAs often kill a backgrounded page without warning, so hiding
-  // is the last reliable moment to save. The page may also come back, so a
-  // mere hide saves a checkpoint (trySaveCheckpoint) of the open or
-  // structured session under its own id and leaves it running in memory. A
-  // later checkpoint or the final save replaces that history record and adds
-  // only the difference to all-time stats, so the session stays one record. A
-  // `pagehide` not entering bfcache means the page is really leaving, so it
-  // finalizes. No `beforeunload` save: it also fires before a page enters
-  // bfcache, and a session finalized there would come back running with every
-  // later save, Stop included, a no-op. When several of these events fire for
-  // one exit, the session id dedupes them.
+  // Hide: mobile browsers and PWAs often kill a backgrounded page, so a hide
+  // saves a checkpoint under the session id and keeps the session running; a
+  // later save replaces that record and adds only the difference to all-time
+  // stats. A `pagehide` not entering bfcache finalizes. No `beforeunload`: it
+  // also fires before bfcache, and a session finalized there would come back
+  // running with every later save, Stop included, a no-op. The session id
+  // dedupes several events for one exit.
   useEffect(() => {
     const handlePageHidden = (leaving: boolean) => {
       const { current } = statusRef;

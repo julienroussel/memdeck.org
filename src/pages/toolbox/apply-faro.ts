@@ -6,15 +6,6 @@ export type FaroType = "in" | "out";
 
 const HALF = DECK_SIZE / 2;
 
-/**
- * Applies a single faro shuffle to an array of 52 cards.
- *
- * Out-faro: top card stays on top. Top half goes to even positions (0,2,4...),
- * bottom half goes to odd positions (1,3,5...).
- *
- * In-faro: bottom half's first card goes on top. Bottom half goes to even positions,
- * top half goes to odd positions.
- */
 const singleFaro = (
   cards: readonly PlayingCard[],
   type: FaroType
@@ -31,13 +22,6 @@ const singleFaro = (
   });
 };
 
-/**
- * Applies N faro shuffles of the given type to the cards array.
- *
- * Key properties:
- * - 8 out-faros restore a 52-card deck to its original order
- * - 52 in-faros restore a 52-card deck to its original order
- */
 export const applyFaro = (
   cards: Stack,
   type: FaroType,

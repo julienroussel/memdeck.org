@@ -6,13 +6,11 @@ const { renderWhatsNewForLlms } = await import(
   "../src/utils/render-whats-new-llms.ts"
 );
 
-/** How many of the most-recent entries to publish into llms-full.txt. */
 const LIMIT = 10;
 const START = "<!-- whats-new:start -->";
 const END = "<!-- whats-new:end -->";
 
-// Vite copies public/llms-full.txt into dist/ during `vite build`, so this runs
-// after that step. The injected block lives in dist only — public/ keeps a
+// Runs after `vite build` copies public/llms-full.txt into dist/; public/ keeps a
 // placeholder so `src/data/whats-new.ts` stays the single source of truth.
 const FILE = join(import.meta.dirname, "..", "dist", "llms-full.txt");
 
@@ -21,8 +19,7 @@ const startIdx = original.indexOf(START);
 const endIdx = original.indexOf(END);
 
 if (startIdx === -1 || endIdx === -1 || endIdx < startIdx) {
-  // Fail loudly: a missing/misordered marker means the section silently stopped
-  // updating. Better to break the build than to publish a stale changelog.
+  // Break the build rather than publish a stale changelog.
   process.stderr.write(
     "[generate-llms-whats-new] whats-new markers not found in dist/llms-full.txt\n"
   );
@@ -32,9 +29,6 @@ if (startIdx === -1 || endIdx === -1 || endIdx < startIdx) {
 const block = renderWhatsNewForLlms(WHATS_NEW_ENTRIES, LIMIT);
 
 if (!block) {
-  // Same class of problem as a missing marker: don't silently publish an empty
-  // Recent Updates section. Unreachable today (entries are curated), but keeps
-  // the fail-loud contract complete if the changelog is ever emptied.
   process.stderr.write(
     "[generate-llms-whats-new] rendered block is empty — refusing to publish\n"
   );

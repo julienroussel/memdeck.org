@@ -90,16 +90,10 @@ describe("shuffle", () => {
   it("produces a known order with mocked Math.random", () => {
     const items = [1, 2, 3, 4, 5];
 
-    // Mock Math.random to always return 0, which will swap each element with index 0
     vi.spyOn(Math, "random").mockReturnValue(0);
 
     const result = shuffle(items);
 
-    // With random always 0: j is always 0
-    // i=4: swap [4] and [0] -> [5,2,3,4,1]
-    // i=3: swap [3] and [0] -> [4,2,3,5,1]
-    // i=2: swap [2] and [0] -> [3,2,4,5,1]
-    // i=1: swap [1] and [0] -> [2,3,4,5,1]
     expect(result).toEqual([2, 3, 4, 5, 1]);
 
     vi.restoreAllMocks();
@@ -108,15 +102,10 @@ describe("shuffle", () => {
   it("produces different results with different random values", () => {
     const items = [1, 2, 3, 4, 5];
 
-    // Mock to return 0.99 (will swap with last valid index each time)
     vi.spyOn(Math, "random").mockReturnValue(0.99);
 
     const result = shuffle(items);
 
-    // With random ~1: j equals i each time, so no actual swaps occur
-    // i=4: j=4, swap [4] with [4] -> no change
-    // i=3: j=3, swap [3] with [3] -> no change
-    // etc.
     expect(result).toEqual([1, 2, 3, 4, 5]);
 
     vi.restoreAllMocks();
@@ -126,14 +115,11 @@ describe("shuffle", () => {
     const items = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
     const results = new Set<string>();
 
-    // Run shuffle multiple times and collect unique orderings
     for (let i = 0; i < 100; i += 1) {
       const result = shuffle(items);
       results.add(JSON.stringify(result));
     }
 
-    // With 10 items and 100 shuffles, we should get multiple different orderings
-    // (probability of getting the same order twice is astronomically low)
     expect(results.size).toBeGreaterThan(1);
   });
 
@@ -143,7 +129,6 @@ describe("shuffle", () => {
     vi.spyOn(Math, "random").mockReturnValue(0);
     const result = shuffle(items);
 
-    // i=1: j=0, swap [1] and [0] -> [2, 1]
     expect(result).toEqual([2, 1]);
 
     vi.restoreAllMocks();

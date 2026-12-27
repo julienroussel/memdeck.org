@@ -43,7 +43,6 @@ describe("session-breadcrumbs", () => {
     expect(breadcrumb?.reason).toBe("write-failed");
     expect(breadcrumb?.sessionId).toBe("session-a");
     expect(typeof breadcrumb?.failedAt).toBe("string");
-    // failedAt is a valid ISO timestamp, not in the future
     const parsed =
       breadcrumb === null ? Number.NaN : Date.parse(breadcrumb.failedAt);
     expect(Number.isFinite(parsed)).toBe(true);
@@ -174,14 +173,11 @@ describe("session-breadcrumbs", () => {
     mockLocalStorage.removeItem = vi.fn(() => {
       throw new Error("removeItem blocked");
     });
-    // Pre-seed the breadcrumb so the read would otherwise return a value.
     writeLastSaveFailedBreadcrumb("write-failed", "session-a");
     expect(readLastSaveFailedBreadcrumb()).not.toBeNull();
 
     clearLastSaveFailedBreadcrumb();
 
-    // Sentinel write happened — direct storage read confirms the slot now
-    // holds a JSON `null` so the high-level read returns null.
     expect(storage.get(LAST_SAVE_FAILED_LSK)).toBe(JSON.stringify(null));
     expect(readLastSaveFailedBreadcrumb()).toBeNull();
 
@@ -221,8 +217,6 @@ describe("session-breadcrumbs", () => {
 
     clearLastSaveFailedBreadcrumb();
 
-    // Two analytics events: one for the original removeItem failure (pre-existing
-    // behavior) and one for the sentinel-setItem failure that pins the breadcrumb.
     expect(trackErrorSpy).toHaveBeenCalledTimes(2);
     const contexts = trackErrorSpy.mock.calls.map((call) => call[1]);
     expect(contexts).toContain("clearLastSaveFailedBreadcrumb");
@@ -388,8 +382,6 @@ describe("session-breadcrumbs", () => {
       expect(() =>
         markLastSaveFailedNotificationShown(FAILED_AT)
       ).not.toThrow();
-      // Setter threw, so nothing should have been persisted — guards against
-      // a regression where the catch block accidentally writes a partial value.
       expect(sessionStore.get(LAST_SAVE_FAILED_SHOWN_SSK)).toBeUndefined();
 
       mockSessionStorage.setItem = original;

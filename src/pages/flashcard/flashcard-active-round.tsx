@@ -24,13 +24,6 @@ type FlashcardActiveRoundProps = {
 
 type Announcement = { id: number; text: string };
 
-/**
- * Renders the in-round contents of the Flashcard page: optional countdown,
- * the prompt card display, and the choice spread (cards or numbers depending
- * on mode). Extracted from `Flashcard` so the page component stays under the
- * 150-line guideline and so this round-display logic mirrors the
- * `DistanceActiveRound` split used by the Distance page.
- */
 export const FlashcardActiveRound = ({
   card,
   answerCard,

@@ -17,13 +17,11 @@ test.describe("What's New page", () => {
       page.getByRole("heading", { level: 1, name: WHATS_NEW_HEADING })
     ).toBeVisible();
 
-    // At least one entry renders, each with a machine-readable <time>.
     const times = page.locator("time");
     await expect(times).not.toHaveCount(0);
     await expect(times.first()).toBeVisible();
     await expect(times.first()).toHaveAttribute("datetime", NON_EMPTY_PATTERN);
-    // The visible text is the localized render (formatReleaseDate), not the raw
-    // ISO attribute — assert the year shows (TZ-safe, mirrors the unit test).
+    // Only the year is timezone-safe in the localized render.
     await expect(times.first()).toContainText("2026");
   });
 
@@ -56,15 +54,13 @@ test.describe("What's New page", () => {
       .locator("#main-nav")
       .getByRole("link", { name: WHATS_NEW_HEADING });
     await expect(whatsNewNav).toBeVisible();
-    // Visible "New" badge (UX) ...
     await expect(whatsNewNav.getByText("New", { exact: true })).toBeVisible();
-    // ... and the screen-reader-only label (the a11y acceptance gate).
     await expect(whatsNewNav.getByText("Unseen updates")).toBeAttached();
 
     await whatsNewNav.click();
     await expect(page).toHaveURL(WHATS_NEW_URL_PATTERN);
 
-    // Cleared live in the persistent navbar — no reload (same-tab dispatch).
+    // No reload: the navbar clears through the same-tab dispatch.
     const navAfter = page
       .locator("#main-nav")
       .getByRole("link", { name: WHATS_NEW_HEADING });

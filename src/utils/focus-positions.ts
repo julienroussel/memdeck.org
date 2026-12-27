@@ -2,7 +2,6 @@ import { DEFAULT_CHOICES_COUNT } from "../constants";
 import type { DeckPosition } from "../types/stacks";
 import { createDeckPosition, isDeckPosition } from "../types/stacks";
 
-/** Why a typed focus list was refused, with the part of the input to quote back. */
 export type FocusPositionsError =
   | { kind: "invalidToken"; token: string }
   | { kind: "outOfRange"; token: string }
@@ -14,21 +13,13 @@ export type FocusPositionsParse =
   | { ok: true; positions: readonly DeckPosition[] }
   | { ok: false; error: FocusPositionsError };
 
-// A single position ("23") or an inclusive range ("28-31", spaces allowed
-// around the hyphen). En and em dashes count as the hyphen, so a pasted
-// "28–31" parses too.
+// En and em dashes count as the hyphen, so a pasted "28–31" parses too.
 const TOKEN_RE = /^(?<start>\d+)(?:\s*[-\u2013\u2014]\s*(?<end>\d+))?$/u;
 
-// Shortest run written as a range when formatting: 23, 24 stays as two positions.
 const MIN_FORMATTED_RUN = 3;
 
-/**
- * Parses a comma-separated list of positions and ranges, such as
- * `23, 24, 28-31, 42`, into sorted positions. Empty tokens (a trailing comma)
- * are skipped, and an empty input parses to an empty list, which clears the
- * focus. A position listed twice, directly or through overlapping ranges, is
- * refused rather than merged, so a typo does not go unnoticed.
- */
+// A position listed twice is refused rather than merged, so a typo does not go
+// unnoticed.
 export const parseFocusPositions = (input: string): FocusPositionsParse => {
   const tokens = input
     .split(",")
@@ -70,12 +61,6 @@ export const parseFocusPositions = (input: string): FocusPositionsParse => {
   return { ok: true, positions: [...seen].sort((a, b) => a - b) };
 };
 
-/**
- * Formats sorted positions back into the input syntax, writing runs of three
- * or more as ranges: `[23, 24, 28, 29, 30, 31, 42]` becomes `23, 24, 28-31, 42`.
- * A list `parseFocusPositions` accepts formats to text that parses back to the
- * same positions.
- */
 export const formatFocusPositions = (positions: readonly number[]): string => {
   const parts: string[] = [];
   let runStart: number | undefined;
@@ -126,11 +111,6 @@ const isAscendingPositions = (
   return true;
 };
 
-/**
- * Type guard for a stored focus list: empty (no focus), or at least
- * `DEFAULT_CHOICES_COUNT` positions in strictly ascending order, which is the
- * only shape `parseFocusPositions` produces.
- */
 export const isFocusPositionList = (
   value: unknown
 ): value is readonly DeckPosition[] =>
@@ -139,17 +119,13 @@ export const isFocusPositionList = (
     (length) => length === 0 || length >= DEFAULT_CHOICES_COUNT
   );
 
-/**
- * Type guard for the focus list a session record stores: any non-empty list in
- * strictly ascending order. Looser than `isFocusPositionList` on purpose, so a
- * later change to the input rules cannot make saved history unreadable.
- */
+// Looser than `isFocusPositionList` on purpose, so a later change to the input
+// rules cannot make saved history unreadable.
 export const isRecordedFocusPositions = (
   value: unknown
 ): value is readonly DeckPosition[] =>
   isAscendingPositions(value, (length) => length > 0);
 
-/** Compares two optional position lists by content. */
 export const isSamePositions = (
   a: readonly DeckPosition[] | undefined,
   b: readonly DeckPosition[] | undefined

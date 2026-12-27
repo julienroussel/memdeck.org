@@ -18,7 +18,6 @@ export const DEFAULT_STACK_LIMITS: StackLimits = {
 export const getRangeSize = (limits: StackLimits): number =>
   limits.end - limits.start + 1;
 
-/** Compares two optional ranges by content. */
 export const isSameLimits = (
   a: StackLimits | undefined,
   b: StackLimits | undefined
@@ -32,15 +31,14 @@ export const isSameLimits = (
 export const isFullDeck = (limits: StackLimits): boolean =>
   limits.start === 1 && limits.end === DECK_SIZE;
 
-/** Type guard for localStorage validation of stack limits records */
 export const isStackLimitsRecord = (
   value: unknown
 ): value is StackLimitsRecord => {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     return false;
   }
-  // System boundary: value is validated structurally below; cast is needed because
-  // Object.entries() requires Record<string, unknown> but value is typed as object.
+  // System boundary: validated structurally below; Object.entries() needs a
+  // Record<string, unknown> and `value` is only `object`.
   const record = value as Record<string, unknown>;
   return Object.entries(record).every(([key, entry]) => {
     if (!VALID_STACK_KEYS.has(key)) {

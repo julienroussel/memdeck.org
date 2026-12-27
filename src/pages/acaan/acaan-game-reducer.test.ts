@@ -49,13 +49,11 @@ describe("getCurrentCutDepth", () => {
   });
 
   it("returns the correct cut depth when card is ahead of target", () => {
-    // cardPosition=10, targetPosition=5 → (10 - 5 + 52) % 52 = 5
     const scenario = makeScenario(10, 5);
     expect(getCurrentCutDepth(scenario)).toBe(5);
   });
 
   it("returns the correct cut depth with wraparound when target is ahead of card", () => {
-    // cardPosition=5, targetPosition=10 → (5 - 10 + 52) % 52 = 47
     const scenario = makeScenario(5, 10);
     expect(getCurrentCutDepth(scenario)).toBe(47);
   });
@@ -119,9 +117,7 @@ describe("createInitialState", () => {
 });
 
 describe("generateAcaanScenario variation (real implementation)", () => {
-  // Intentionally probabilistic: with 52 possible card positions and 52 target
-  // positions over 20 draws, the probability of all 20 being identical is
-  // vanishingly small (~(1/2704)^19) — effectively zero.
+  // Probabilistic: 20 identical draws has probability ~(1/2704)^19.
   it("produces varying scenarios across multiple calls", async () => {
     const { generateAcaanScenario: realGenerate } = await vi.importActual<
       typeof import("../../utils/acaan-scenario")

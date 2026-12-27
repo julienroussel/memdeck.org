@@ -54,7 +54,6 @@ describe("Provider error fallbacks", () => {
     failures.header = false;
     failures.mantine = false;
     addSplash();
-    // React logs every caught render error; silence it to keep output clean.
     consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {
       // Intentionally empty
     });

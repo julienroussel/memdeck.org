@@ -1,32 +1,18 @@
 import type { SupportedLanguage } from "../i18n/supported-languages";
 
-/** Category of a changelog entry; surfaced as a localized badge on the page. */
 export type WhatsNewType = "stack" | "feature" | "fix";
 
-/**
- * A single curated changelog entry. Copy is clean, rewritten prose (never a raw
- * `feat:`/`fix:` commit subject) and is translated into every supported language
- * at compile time via `Record<SupportedLanguage, string>`.
- */
+/** Copy is rewritten prose, never a raw `feat:`/`fix:` commit subject. */
 export type WhatsNewEntry = {
-  /** Stable, unique slug. Siblings key the "new since last seen" state on this. */
+  /** Never change a shipped id: localStorage stores it as last seen and last announced. */
   id: string;
-  /** ISO 8601 instant. Rendered in the viewer's locale and local timezone. */
   releasedAt: string;
   type: WhatsNewType;
-  /** Short headline, shown bold on the card. */
   title: Record<SupportedLanguage, string>;
-  /** Optional one-line description, shown in regular weight under the title. */
   body?: Record<SupportedLanguage, string>;
 };
 
-/**
- * The curated changelog, newest first. Authored pre-sorted by `releasedAt` desc;
- * `whats-new.test.ts` enforces the ordering, uniqueness, and full-locale coverage.
- *
- * Entries dated before 2026-05-09 (when git history starts) are foundational
- * milestones, so their dates are approximate.
- */
+/** Newest first. Dates before 2026-05-09 (start of git history) are approximate. */
 export const WHATS_NEW_ENTRIES: readonly WhatsNewEntry[] = [
   {
     body: {

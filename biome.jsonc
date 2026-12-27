@@ -2,18 +2,10 @@
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "extends": ["ultracite/biome/core", "ultracite/biome/react"],
   "files": {
-    // Third-party card artwork from tekeye.uk (see README.md), Inkscape
-    // exports nobody here authors. Biome's SVG surface is new and moving:
-    // 2.5.7 rewrote all 52 style attributes (#771), 2.5.8 lints them and
-    // flags -inkscape-font-specification plus a missing generic font fallback
-    // (228 errors). The font metadata is inert in any case: every glyph is an
-    // outlined <path> and no card file has a <text> element. Keep the folder
-    // out of scope rather than chase each new rule.
-    //
-    // Exclusions here take the bare folder form. The extended ultracite config
-    // already has a catch-all, so a leading "**" trips
-    // lint/suspicious/noBiomeFirstException, and since Biome 2.2.0 a trailing
-    // "/**" trips lint/suspicious/useBiomeIgnoreFolder.
+    // Third-party card artwork (see README.md): each Biome release adds SVG
+    // rules that flag its inert Inkscape metadata, so keep it out of scope.
+    // Bare folder form: a leading "**" trips noBiomeFirstException (ultracite
+    // already has a catch-all) and a trailing "/**" trips useBiomeIgnoreFolder.
     "includes": ["!public/cards"]
   },
   "javascript": {
@@ -25,34 +17,17 @@
         "useConsistentTypeDefinitions": "off"
       },
       "suspicious": {
-        // KEEP OFF. Type-aware rule that misreports this repo's code: it reads
-        // demonstrably reachable discriminated-union branches as dead and a
-        // reassigned `let` as always-falsy (localstorage.test.ts's
-        // `throwOnNext`). On 2.5.2 these surface as false diagnostics; 2.5.3
-        // and 2.5.4 additionally panic in module_resolver (#7355, #7324), and
-        // 2.5.4 still emits 6 false positives despite #10940 being closed as
-        // "fixed in 2.5.4".
-        // Re-measured on 2026-07-21 against biome 2.5.5 with the rule forced
-        // on: the panic is gone (425/425 files linted), the switch-case false
-        // positives (session-breadcrumbs.ts, use-spot-check-game.ts) and the
-        // guide/getting-started.tsx one are fixed, but the 3 `throwOnNext`
-        // false positives in localstorage.test.ts remain: a plain reassigned
-        // `let` captured by a closure, still narrowed to `false`. The Salsa
-        // port in #10933 therefore does NOT cure this rule. Upstream tracking:
-        // #10704 (open, S-Bug-confirmed). Re-check when that closes, not on
-        // the next bump. It was previously paired here with an
-        // `useArraySortCompare` override, dropped on the 2.5.5 bump once that
-        // rule stopped panicking; the two were independent triggers.
+        // KEEP OFF: it narrows a reassigned `let` captured by a closure to
+        // `false` (`throwOnNext` in localstorage.test.ts). Re-check when
+        // biomejs/biome#10704 closes, not on the next bump.
         "noUnnecessaryConditions": "off"
       }
     }
   },
   "overrides": [
     {
-      // E2E specs and build scripts are inherently sequential (ordered user
-      // actions; browsers launched one at a time to bound memory) and are not
-      // hot paths, so the performance rule against awaiting in a loop does not
-      // apply.
+      // Sequential by design: ordered user actions, and one browser at a time
+      // to bound memory. Not hot paths.
       "includes": ["e2e/**", "scripts/**"],
       "linter": {
         "rules": {
@@ -63,8 +38,7 @@
       }
     },
     {
-      // Inline prop callbacks in test render helpers are fine — no render-perf
-      // concern in a unit test.
+      // No render-perf concern for inline callbacks in unit-test render helpers.
       "includes": ["**/*.test.tsx"],
       "linter": {
         "rules": {

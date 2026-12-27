@@ -96,32 +96,19 @@ type UseSessionResult = {
   dismissSummary: () => void;
 };
 
-/**
- * Discriminated result from `tryFinalizeSession` — lets callers distinguish
- * an already-finalized no-op (`duplicate`) from a true write failure
- * (`write-failed`) so they can decide whether to surface the failure to
- * analytics or the user. `finalized` carries the computed summary on success.
- *
- * The `reason` on `write-failed` is `FinalizeFailureReason` — the same union
- * as `FinalizeSessionResult.reason` — so callers can differentiate
- * quota/serialization failures from a corrupt on-disk state where the
- * rollback also failed.
- */
 export type TryFinalizeSessionResult =
   | { status: "finalized"; summary: SessionSummary }
   | { status: "duplicate" }
   | { status: "write-failed"; reason: FinalizeFailureReason };
 
 /**
- * What a failed finalization does to the session: stay active so Stop can be
- * retried, or end. A session of the previous stack ends, or it would take the
- * answers given on the new one.
+ * What a failed save does to the session. A session of the previous stack
+ * ends, or it would take the answers given on the new one.
  */
 export type OnSaveFailure = "stay-active" | "end";
 
 type PendingFinalization = { session: ActiveSession; onFailure: OnSaveFailure };
 
-/** Result of `trySaveCheckpoint`, the in-progress save made on page hide. */
 export type TrySaveCheckpointResult =
   | { status: "saved" }
   | { status: "duplicate" }
@@ -129,19 +116,12 @@ export type TrySaveCheckpointResult =
 
 export const useSession = (options: UseSessionOptions): UseSessionResult => {
   const { t } = useTranslation();
-  // Hold the latest `t` in a ref so the flush and breadcrumb effects' deps
-  // don't include `t`. `useTranslation`'s `t` changes identity on language
-  // change; if it were in the dep array, switching languages mid-session
-  // would re-run the flush effect (wasted work, and risks racing the
-  // pending-finalization queue) and re-fire the mount breadcrumb check
-  // (already latched, but the ref keeps the intent explicit and the dep
-  // list mount-only). Mirrors the pattern in use-session-auto-save.ts.
+  // `t` changes on a language switch, which must not re-run the flush effect
+  // or the breadcrumb check, so it stays out of their deps.
   //
-  // Every latest-value ref in this hook is synced in a layout effect rather
-  // than during render: a render React discards (a transition interrupted by
-  // a newer navigation) must not leak its values into handlers or the unmount
-  // cleanup. Layout effects run before every passive effect in the tree, so
-  // the effects below, and useSessionAutoSave's, always read committed values.
+  // Every latest-value ref here is synced in a layout effect, not during
+  // render: a discarded render must not leak into handlers or the unmount
+  // cleanup, and layout effects run before every passive effect in the tree.
   const tRef = useRef(t);
   useLayoutEffect(() => {
     tRef.current = t;
@@ -170,38 +150,22 @@ export const useSession = (options: UseSessionOptions): UseSessionResult => {
 
   const pendingFinalizationRef = useRef<PendingFinalization | null>(null);
   const finalizedIdsRef = useRef<Set<string>>(new Set());
-  // Last successful checkpoint per session id (see trySaveCheckpoint). Every
-  // later save of that id passes it on, so the session stays one history
-  // record and is counted once in all-time stats. Replaced only on success: a
-  // failed save leaves the older one, whose delta then covers the gap.
+  // Later saves of the id pass its last checkpoint on, so the session stays
+  // one record, counted once. Replaced only on success: the next delta covers
+  // a failed save's gap.
   const checkpointsRef = useRef<Map<string, SessionCheckpoint>>(new Map());
-  // Tracks session ids the auto-finalize effect has already requested
-  // finalization for, so unrelated status changes (e.g. a scope-merge
-  // re-render after the threshold has been crossed) don't re-fire. The
-  // persistence layer additionally dedupes via finalizedIdsRef.
+  // So a status change after the target is reached (a scope re-render) does
+  // not request the same finalization again.
   const requestedFinalizationIdsRef = useRef<Set<string>>(new Set());
 
-  // Tick counter used to force a re-render after a ref-only mutation
-  // (e.g. queueing a session for finalization). The flush effect below
-  // depends on `flushTick` so it runs whenever a caller bumps the tick
-  // (and on initial mount). Every code path that queues work calls
-  // `triggerFlush`, so the effect is guaranteed to fire after the queue
-  // is populated.
+  // Bumped after a ref-only queueing, so the flush effect runs.
   const [flushTick, setFlushTick] = useState(0);
   const triggerFlush = useCallback(() => {
     setFlushTick((n) => n + 1);
   }, []);
 
-  /**
-   * Deduplicating wrapper around finalizeSession. Returns a discriminated
-   * status so callers (e.g. the unmount and page-exit paths in
-   * useSessionAutoSave) can distinguish "already finalized" (no-op) from
-   * a true write failure that warrants surfacing to analytics.
-   *
-   * The id is added to `finalizedIdsRef` ONLY on a successful write so that
-   * a failed save can be retried from a subsequent path (e.g. user taps Stop
-   * again after clearing storage).
-   */
+  // The id is recorded only on a successful write, so a failed save can be
+  // retried (Stop again after clearing storage).
   const tryFinalizeSession = useCallback(
     (session: ActiveSession): TryFinalizeSessionResult => {
       if (finalizedIdsRef.current.has(session.id)) {
@@ -221,11 +185,6 @@ export const useSession = (options: UseSessionOptions): UseSessionResult => {
     []
   );
 
-  /**
-   * Saves the active session without ending it, for the page-hide path: the
-   * page may be killed while hidden, or come back and carry on with the same
-   * session. A no-op once the id is finalized.
-   */
   const trySaveCheckpoint = useCallback(
     (session: ActiveSession): TrySaveCheckpointResult => {
       if (finalizedIdsRef.current.has(session.id)) {
@@ -244,11 +203,8 @@ export const useSession = (options: UseSessionOptions): UseSessionResult => {
     []
   );
 
-  /**
-   * Queues a session for the flush effect: Stop, the stack-change auto-save and
-   * the structured auto-finalize. Snapshots the scope at queue time, so no
-   * caller depends on effect order; a session of another stack keeps its own.
-   */
+  // Snapshots the scope at queue time, so no caller depends on effect order;
+  // a session of another stack keeps its own.
   const requestFinalization = useCallback(
     (session: ActiveSession, onFailure: OnSaveFailure) => {
       pendingFinalizationRef.current = {
@@ -260,18 +216,10 @@ export const useSession = (options: UseSessionOptions): UseSessionResult => {
     [triggerFlush]
   );
 
-  // If the user changes the stack range (or Flashcard's focus list)
-  // mid-session, the in-memory game reducer resets to the new pool but the
-  // active session's snapshot is stale — recorded answers would be persisted
-  // under the original scope. Re-snapshot when the scope changes so the
-  // persisted record describes the scope in effect when it ends.
-  //
-  // This effect MUST run before the finalization-flush effect below: when a
-  // scope change happens in the same render as a stopSession() call, the
-  // queued pendingFinalizationRef is what the flush effect persists. This
-  // effect patches that ref FIRST so the persisted record reflects the new
-  // scope. A stack switch changes the scope too, but the session then
-  // belongs to the previous stack and keeps its own (see `hasScope`).
+  // Re-snapshots a mid-session range or focus-list change, so the record
+  // describes the scope in effect when it ends. Must run before the flush
+  // effect, which persists the queued session this patches. A stack switch
+  // keeps the old scope (see `hasScope`).
   useEffect(() => {
     if (statusRef.current.phase !== "active") {
       return;
@@ -280,9 +228,6 @@ export const useSession = (options: UseSessionOptions): UseSessionResult => {
     if (hasScope(statusRef.current.session, stackKey, scope)) {
       return;
     }
-    // If a stop / auto-complete already queued this session for finalization,
-    // patch the queued reference too — otherwise the persisted record carries
-    // the pre-update scope.
     const pending = pendingFinalizationRef.current;
     if (pending !== null) {
       pendingFinalizationRef.current = {
@@ -301,26 +246,8 @@ export const useSession = (options: UseSessionOptions): UseSessionResult => {
     });
   }, [focusPositions, stackLimits, stackKey]);
 
-  // Flush effect — depends on `flushTick`, which every queueing path
-  // (`requestFinalization`, etc.) bumps via `triggerFlush`. The effect picks
-  // up `pendingFinalizationRef` whenever the tick changes (and on initial
-  // mount to drain anything queued during the first render). Using `[]` here
-  // would only run once on mount and silently break structured session
-  // completion; depending on `flushTick` instead bounds re-runs to the cases
-  // where work was actually queued.
-  //
-  // We inline dedupe + finalizeSession here (rather than reusing
-  // tryFinalizeSession) so we can distinguish "already finalized" from
-  // "persistence failed" via the discriminated FinalizeSessionResult, and only
-  // transition to the summary phase on a successful write. On failure we
-  // surface a Mantine notification so the user knows the session wasn't saved.
-  // A recoverable failure KEEPS `phase: "active"` so the user can retry Stop
-  // after clearing storage, unless the request said to end the session; an
-  // unrecoverable one (corrupt / corrupt-prior-state) ends it, see below.
   useEffect(() => {
-    // `flushTick` is purely a trigger — value is irrelevant. The early return
-    // also keeps the dep list satisfied (linter requires a usage, not just an
-    // entry). On first mount no finalization has been requested.
+    // Reading `flushTick` satisfies the deps lint; tick 0 has nothing queued.
     if (flushTick === 0) {
       return;
     }
@@ -343,16 +270,13 @@ export const useSession = (options: UseSessionOptions): UseSessionResult => {
       setStatus({ phase: "summary", summary: result.summary });
       return;
     }
-    // Report every failure reason, so each one is observable in GA. Per reason:
-    //  - corrupt / corrupt-prior-state: retry won't help; tell user to clear
-    //    storage. Mark the session id as finalized so no other path retries
-    //    it, and return to idle: a session left active here would make every
-    //    later Stop a silent no-op, so the session could never end.
-    //  - serialize-failed / write-failed: keep phase: "active" so the user
-    //    can retry Stop after clearing space, unless `onFailure` is "end":
-    //    then end it as above, with a toast saying it was discarded.
-    // Either way the toast reports the loss, so the breadcrumb a failed hide
-    // save left for this session goes: the next mount would report it again.
+    // Every reason is reported to GA.
+    //  - corrupt / corrupt-prior-state: a retry cannot help, so mark the id
+    //    finalized and go idle; left active, every later Stop is a silent no-op.
+    //  - serialize-failed / write-failed: stay active so Stop can be retried
+    //    after clearing space, unless `onFailure` is "end".
+    // The toast reports the loss, so this session's hide breadcrumb goes, or
+    // the next mount would report it again.
     const isUnrecoverable =
       result.reason === "corrupt" || result.reason === "corrupt-prior-state";
     if (isUnrecoverable || pending.onFailure === "end") {
@@ -373,19 +297,11 @@ export const useSession = (options: UseSessionOptions): UseSessionResult => {
       message: tRef.current("errors.sessionSaveFailed.message"),
       title: tRef.current("errors.sessionSaveFailed.title"),
     });
-    // Leave phase: "active" intact so the user can retry Stop. The pending ref
-    // has been cleared above, so this effect won't loop.
   }, [flushTick]);
 
-  // On mount, surface a "last save failed" breadcrumb left by the page-exit or
-  // hide auto-save path (which can't rely on a notification being seen while
-  // the page is closing or in the background). Two layers of idempotence:
-  //   1. lastSaveBreadcrumbCheckedRef — within-mount: prevents re-render
-  //      re-fire.
-  //   2. sessionStorage sentinel keyed on breadcrumb.failedAt — across
-  //      mounts in the same tab: backstop when clearLastSaveFailedBreadcrumb
-  //      cannot persist and the breadcrumb pins (issue #629). A new
-  //      breadcrumb with a different failedAt naturally invalidates it.
+  // The ref stops re-render re-fires within a mount; the sessionStorage
+  // sentinel keyed on `failedAt` covers later mounts in the tab when the clear
+  // cannot persist and the breadcrumb pins (#629).
   const lastSaveBreadcrumbCheckedRef = useRef(false);
   useEffect(() => {
     if (lastSaveBreadcrumbCheckedRef.current) {
@@ -396,19 +312,13 @@ export const useSession = (options: UseSessionOptions): UseSessionResult => {
     if (breadcrumb === null) {
       return;
     }
-    // Sentinel check before clear: in the stuck-breadcrumb scenario, every
-    // mount would otherwise re-enter the failing clear path and fire
-    // analytics.trackError on every reload. Skipping clear when the sentinel
-    // already matches is safe — clear was attempted at least once on the
-    // prior mount.
+    // Before the clear: with a stuck breadcrumb, every reload would retry the
+    // failing clear and track an error.
     if (hasLastSaveFailedNotificationBeenShown(breadcrumb.failedAt)) {
       return;
     }
     clearLastSaveFailedBreadcrumb();
-    // Mark before show: a (defensive) notifications.show throw must not
-    // allow the notification to re-fire on the next mount. `tRef` keeps the
-    // latest translation available without putting `t` in the dep list
-    // (which would re-fire this on language change).
+    // Before show, so a throwing show cannot re-fire on the next mount.
     markLastSaveFailedNotificationShown(breadcrumb.failedAt);
     notifications.show({
       color: "yellow",
@@ -419,11 +329,9 @@ export const useSession = (options: UseSessionOptions): UseSessionResult => {
 
   const startSession = useCallback(
     (config: SessionConfig) => {
-      // Auto-save current active session if it meets minimum threshold.
-      // The previous session is dropped either way (the new one replaces it),
-      // so a failed save is reported here.
-      // A finalization already queued for it is this same save: drop it, or
-      // the flush effect would save it again once the ids are cleared below.
+      // The previous session is dropped either way, so a failed save is
+      // reported here. A finalization already queued for it is this same save:
+      // drop it, or the flush effect would save it again once the ids clear.
       const prior =
         pendingFinalizationRef.current?.session ??
         deriveActiveSession(statusRef.current);
@@ -499,7 +407,7 @@ export const useSession = (options: UseSessionOptions): UseSessionResult => {
       distanceConvention,
       timed,
       tryFinalizeSession,
-    ] // stackLimits and focusPositions removed, accessed via scopeRef
+    ]
   );
 
   const { recordCorrect, recordIncorrect, recordQuestionAdvanced } =
@@ -507,13 +415,8 @@ export const useSession = (options: UseSessionOptions): UseSessionResult => {
       setStatus,
     });
 
-  // Auto-finalize a structured session when its question target is reached.
-  // Driven by the COMMITTED status so increments queued by recordCorrect /
-  // recordIncorrect that ran in the same event handler as
-  // recordQuestionAdvanced are reflected in the persisted record. The dedupe
-  // ref keys on session.id so unrelated status changes (e.g. a scope-merge
-  // re-render) don't re-fire after the threshold has already been requested;
-  // the persistence layer additionally dedupes via finalizedIdsRef.
+  // Driven by the committed status, so the increments queued in the same
+  // handler as recordQuestionAdvanced are in the saved record.
   useEffect(() => {
     if (status.phase !== "active") {
       return;
@@ -585,21 +488,10 @@ export const useSession = (options: UseSessionOptions): UseSessionResult => {
     startSession(config);
   }, [dismissSummary, startSession]);
 
-  // Auto-starting an open session means training is tracked from the moment the
-  // user visits the page. Sessions with fewer than 3 questions are discarded
-  // (see meetsMinimumSaveThreshold), so brief visits don't pollute history.
-  //
-  // Two triggers, both gated on idle:
-  //  1. Initial mount with autoStart already true — the common case (a direct
-  //     visit, or a deep-link stripped before this effect first ran).
-  //  2. autoStart flipping false → true. Callers pass `autoStart:
-  //     !deepLinkPending`, so this fires exactly when a `?try=`/`?timed=`
-  //     deep-link is consumed on an already-mounted page — the post-session
-  //     "Try it" (#698), which re-navigates to the same page the user just
-  //     finished a session on. The single-shot `initialMountRef` alone would
-  //     never re-fire there, leaving the preselected variant idle.
-  // A plain Stop or summary dismiss returns to idle WITHOUT changing autoStart,
-  // so neither is a re-arm signal — they must not auto-restart a session.
+  // Starts on the first mount, or when autoStart flips to true: callers pass
+  // `!deepLinkPending`, so that is a deep-link consumed on a mounted page (the
+  // post-session "Try it", #698). Stop and a summary dismiss leave autoStart
+  // unchanged, so they never restart a session.
   const initialMountRef = useRef(true);
   const prevAutoStartRef = useRef(autoStart);
   useEffect(() => {
@@ -612,14 +504,10 @@ export const useSession = (options: UseSessionOptions): UseSessionResult => {
     }
   }, [autoStart, status.phase, startSession]);
 
-  // A session records one variant (sub-mode, convention, timed), copied in by
-  // startSession. Changing any of them mid-session would otherwise save every
-  // question under the variant the session started with, so the new variant
-  // would stay unexplored in Feature Discovery. Restart instead: startSession
-  // saves the current session under its own variant (when it meets the save
-  // threshold) and starts a fresh one with the same config under the new one.
-  // A structured session therefore restarts at 0 of N in the new variant.
-  // Changes while idle (a deep-link preselect) need no restart.
+  // A session records one variant, so a mid-session change restarts it, or
+  // the new variant would stay unexplored in Feature Discovery: startSession
+  // saves the current one and starts the same config under the new variant (a
+  // structured session restarts at 0 of N). Idle changes need no restart.
   const prevVariantRef = useRef({
     distanceConvention,
     distanceMode,
