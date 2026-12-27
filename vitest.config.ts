@@ -36,8 +36,8 @@ export default defineConfig({
       reporter: ["text", "json", "html"],
       reportsDirectory: "./coverage",
       thresholds: {
-        branches: 87,
-        functions: 86,
+        branches: 88,
+        functions: 87,
         lines: 91,
         // Ratchet: each threshold is the largest integer strictly below the
         // measured value (97.4 gives 97, 100 gives 99), a glob measured on the
@@ -55,31 +55,31 @@ export default defineConfig({
           statements: 97,
         },
         "src/i18n/*.ts": {
-          branches: 82,
+          branches: 86,
           functions: 99,
-          lines: 92,
-          statements: 92,
+          lines: 94,
+          statements: 94,
         },
         "src/pages/**/*.ts": {
-          branches: 93,
+          branches: 94,
           functions: 98,
           lines: 96,
           statements: 96,
         },
         "src/services/**/*.ts": {
-          branches: 91,
+          branches: 92,
           functions: 99,
-          lines: 97,
+          lines: 98,
           statements: 98,
         },
         "src/types/*.ts": {
           branches: 98,
           functions: 99,
           lines: 98,
-          statements: 98,
+          statements: 99,
         },
         "src/utils/**/*.ts": {
-          branches: 92,
+          branches: 93,
           functions: 98,
           lines: 97,
           statements: 97,
