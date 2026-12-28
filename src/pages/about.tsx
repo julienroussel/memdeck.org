@@ -14,7 +14,12 @@ import {
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { buildBreadcrumbSchema, JsonLd } from "../components/json-ld";
-import { GITHUB_URL, LINKTREE_URL, MAGIC_LAB_URL, ROUTES } from "../constants";
+import {
+  GITHUB_URL,
+  MAGIC_LAB_URL,
+  PERSONAL_SITE_URL,
+  ROUTES,
+} from "../constants";
 import { useDocumentMeta } from "../hooks/use-document-meta";
 import { analytics } from "../services/analytics";
 import { notifyShareResult, shareMemDeck } from "../utils/share";
@@ -71,12 +76,16 @@ export const About = () => {
         </Group>
         <Group gap="xs">
           <IconExternalLink aria-hidden="true" size={20} stroke={1.5} />
-          <Anchor href={LINKTREE_URL} rel="noopener noreferrer" target="_blank">
-            Linktree
+          <Anchor
+            href={PERSONAL_SITE_URL}
+            rel="noopener noreferrer"
+            target="_blank"
+          >
+            julienroussel.com
             <VisuallyHidden> {t("common.opensInNewTab")}</VisuallyHidden>
           </Anchor>
           <Text c="dimmed" size="sm">
-            — {t("about.linktreeDescription")}
+            — {t("about.personalSiteDescription")}
           </Text>
         </Group>
         <Group gap="xs">
