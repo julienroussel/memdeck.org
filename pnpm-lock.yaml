@@ -189,17 +189,17 @@ importers:
   .:
     dependencies:
       '@mantine/core':
-        specifier: 9.9.2
-        version: 9.9.2(@mantine/hooks@9.9.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 9.9.3
+        version: 9.9.3(@mantine/hooks@9.9.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@mantine/hooks':
-        specifier: 9.9.2
-        version: 9.9.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 9.9.3
+        version: 9.9.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@mantine/notifications':
-        specifier: 9.9.2
-        version: 9.9.2(@mantine/core@9.9.2(@mantine/hooks@9.9.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@mantine/hooks@9.9.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 9.9.3
+        version: 9.9.3(@mantine/core@9.9.3(@mantine/hooks@9.9.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@mantine/hooks@9.9.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tabler/icons-react':
-        specifier: 3.63.0
-        version: 3.63.0(react@19.3.1)
+        specifier: 3.64.0
+        version: 3.64.0(react@19.3.1)
       i18next:
         specifier: 27.2.17
         version: 27.2.17(typescript@7.1.2)
@@ -283,14 +283,14 @@ importers:
         specifier: 0.35.6
         version: 0.35.6(@types/node@26.6.12)
       tla:
-        specifier: 0.0.34
-        version: 0.0.34
+        specifier: 0.0.37
+        version: 0.0.37
       typescript:
         specifier: 7.1.2
         version: 7.1.2
       ultracite:
-        specifier: 8.4.2
-        version: 8.4.2(@biomejs/biome@2.6.12)
+        specifier: 8.4.3
+        version: 8.4.3(@biomejs/biome@2.6.12)
       vite:
         specifier: 8.4.6
         version: 8.4.6(@types/node@26.6.12)(jiti@2.7.0)(sugarss@5.0.1(postcss@8.5.35))(terser@5.51.4)(yaml@2.9.1)
@@ -1159,29 +1159,29 @@ packages:
     resolution: {integrity: sha512-ULFybW8p7UlTrihY7/sLKveJiVoSeyYPBqwn7JlwHyq2z/BJfm53MZXj5zNPsZHH6Rwbe4wFSdRXU507iRJPwg==}
     engines: {node: '>=22.19.0'}
 
-  '@mantine/core@9.9.2':
-    resolution: {integrity: sha512-DhzRQO9TJDHTAyfhWcMKufWrjl9hfGUibD7rVKSAezHzz65UZn/m0ZniFogYhMtRarQiGYK+WU1xTvBYM9XrWA==}
+  '@mantine/core@9.9.3':
+    resolution: {integrity: sha512-W5AWfJ1jaHEBEi667RRV59VsxVvuQeJQUoQgVwP9DWKDoOFy7IVx+RXCiee+BtItR1TWGU+2uHLVMSNTb75Yjg==}
     peerDependencies:
-      '@mantine/hooks': 9.9.2
+      '@mantine/hooks': 9.9.3
       react: ^19.2.0
       react-dom: ^19.2.0
 
-  '@mantine/hooks@9.9.2':
-    resolution: {integrity: sha512-1CC1enLKlQ8n9x5lAV/ejhL+Wq8ie6Jtu8oSRiHuVJ0wjKRo+5I5y5ApRbuFVDImCkZBRsmKAMmcHw1d2Itg2w==}
+  '@mantine/hooks@9.9.3':
+    resolution: {integrity: sha512-qhrxRWgd7AcJara7VGzWXkLcruUJEwuwe/X0hOFGghHdihm0LC5VRDm6hn+cKP21Q1/+xRXiRcdXBozTnOBK5Q==}
     peerDependencies:
       react: ^19.2.0
       react-dom: ^19.2.0
 
-  '@mantine/notifications@9.9.2':
-    resolution: {integrity: sha512-qe7UZxSLrL9+dUAy+hK5NNBNfRdayMq+0v7Ez3A9f9VMqbEOup5pDn8Qhgi+w7Y2zuQnLRaMUwpAG3H3jixLHA==}
+  '@mantine/notifications@9.9.3':
+    resolution: {integrity: sha512-srqxglOyu6o9chSRK2Ey5dEvNJGmWLOK3W0FKhMtot97pbB7N7k0laFPnzgRQ4pvSeo50Yq/CnjWZ21guiJXdg==}
     peerDependencies:
-      '@mantine/core': 9.9.2
-      '@mantine/hooks': 9.9.2
+      '@mantine/core': 9.9.3
+      '@mantine/hooks': 9.9.3
       react: ^19.2.0
       react-dom: ^19.2.0
 
-  '@mantine/store@9.9.2':
-    resolution: {integrity: sha512-yhFdvL6deH/gMYWsFmIc4gMFLi62Y+9EjjxelWro0jKRRbu3jdadddozK7YEhN+87kZLQVrdz5Tzc/NkOqeQsg==}
+  '@mantine/store@9.9.3':
+    resolution: {integrity: sha512-msooawxT2qXjDAnJqG1BkLxNlYTx/C+RRtlMeFZ3/V8TAYBMHwPQ/9XvefHJ0FLugx1J86bXmqzZtLmODTKSHQ==}
     peerDependencies:
       react: ^19.2.0
 
@@ -1760,13 +1760,13 @@ packages:
   '@standard-schema/spec@1.1.0':
     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
 
-  '@tabler/icons-react@3.63.0':
-    resolution: {integrity: sha512-GhdnTa2BjcCWEXCXmoREVQcr3PSpNeH9AqL80ov5CmwFKyGrVs2GSHJh0nisZzcBJgy1Wa0OzrIoJnChpexoWw==}
+  '@tabler/icons-react@3.64.0':
+    resolution: {integrity: sha512-QCL0vXKdQtkS9Gxp/ob/Py4uZ8jXwKT0NlfMpvsMnr8gtPiZpnPiqzpez7Khtkl4Ac6/QhCE5ijQZ/tXrZrhhg==}
     peerDependencies:
       react: '>= 16'
 
-  '@tabler/icons@3.63.0':
-    resolution: {integrity: sha512-r4mLjJeDReV3eTjfX2EHiaD7tP0k/5QkoOlBFAdmg+xQKWBVQ0hLvH/LVts6apcgV4cccvz0DYzt36rJa1C6WA==}
+  '@tabler/icons@3.64.0':
+    resolution: {integrity: sha512-m+HyW4yDcWhYY1nwFvSvgwx4rjKiGmPKLXsjfW3+WqMNfmOVybBRRwamQ7f6V1Da4DaLWN72To6KOgD/3G/huA==}
 
   '@testing-library/dom@10.4.1':
     resolution: {integrity: sha512-o4PXJQidqJl82ckFaXUeoAW+XysPLauYI43Abki5hABd853iMhitooc6znOnczgbTYmEP6U6/y1ZyKAIsvMKGg==}
@@ -4156,8 +4156,8 @@ packages:
     resolution: {integrity: sha512-LgO3D9yZJjApUiuUfl9iFAwrtaX4+lok3wJIqttGoKCHlWUqHqbQpnxCf82L8FjgKsh4iGo78hqJwgL8F6To2A==}
     engines: {node: '>=14.0.0'}
 
-  tla@0.0.34:
-    resolution: {integrity: sha512-RmXWAte/Nxt4kvmAYfGrncbWDurmY74Fj9TFmsav4WtW4qMwDPOS1Uatcy+n2Z8ZDVisxKcjAEHvGPUQ0nd3Xg==}
+  tla@0.0.37:
+    resolution: {integrity: sha512-Ed354Og8l7xPbQamiVqwdWOgoVhNfmEl2q3WmCKi3qjgMHh0gtIEzSSHa1vp/xZH2GrMRW0KNXesQTKHoxF6dQ==}
     hasBin: true
 
   tldts-core@7.6.9:
@@ -4232,8 +4232,8 @@ packages:
   ufo@1.6.4:
     resolution: {integrity: sha512-JFNbkD1Svwe0KvGi8GOeLcP4kAWQ609twvCdcHxq1oSL8svv39ZuSvajcD8B+5D0eL4+s1Is2D/O6KN3qcTeRA==}
 
-  ultracite@8.4.2:
-    resolution: {integrity: sha512-U+5+QdENURpmp+CwNA9cojYDlIdQmnlVvU8wwCtcB1uhfglJ3aC09ohrw2aVd3RmHcm5ekp+vzfJkygOG70H/w==}
+  ultracite@8.4.3:
+    resolution: {integrity: sha512-b/J3VlNLB2kGyMjii39vEgc6DwJwHccMwIxGUsaiaofc8a4AUvS+hO5f+LM8kU+Mr9ob8/VbukJrxpSfoTnK/g==}
     engines: {node: '>=22.18.0'}
     hasBin: true
     peerDependencies:
@@ -5586,10 +5586,10 @@ snapshots:
       - utf-8-validate
       - yauzl
 
-  '@mantine/core@9.9.2(@mantine/hooks@9.9.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@mantine/core@9.9.3(@mantine/hooks@9.9.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@floating-ui/react': 0.27.20(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@mantine/hooks': 9.9.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@mantine/hooks': 9.9.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       clsx: 2.1.1
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
@@ -5599,21 +5599,21 @@ snapshots:
     transitivePeerDependencies:
       - '@types/react'
 
-  '@mantine/hooks@9.9.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@mantine/hooks@9.9.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  '@mantine/notifications@9.9.2(@mantine/core@9.9.2(@mantine/hooks@9.9.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@mantine/hooks@9.9.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@mantine/notifications@9.9.3(@mantine/core@9.9.3(@mantine/hooks@9.9.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@mantine/hooks@9.9.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@mantine/core': 9.9.2(@mantine/hooks@9.9.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@mantine/hooks': 9.9.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@mantine/store': 9.9.2(react@19.3.1)
+      '@mantine/core': 9.9.3(@mantine/hooks@9.9.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@mantine/hooks': 9.9.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@mantine/store': 9.9.3(react@19.3.1)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
       react-transition-group: 4.4.5(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
 
-  '@mantine/store@9.9.2(react@19.3.1)':
+  '@mantine/store@9.9.3(react@19.3.1)':
     dependencies:
       react: 19.3.1
 
@@ -5951,12 +5951,12 @@ snapshots:
 
   '@standard-schema/spec@1.1.0': {}
 
-  '@tabler/icons-react@3.63.0(react@19.3.1)':
+  '@tabler/icons-react@3.64.0(react@19.3.1)':
     dependencies:
-      '@tabler/icons': 3.63.0
+      '@tabler/icons': 3.64.0
       react: 19.3.1
 
-  '@tabler/icons@3.63.0': {}
+  '@tabler/icons@3.64.0': {}
 
   '@testing-library/dom@10.4.1':
     dependencies:
@@ -7158,7 +7158,7 @@ snapshots:
 
   is-fullwidth-code-point@5.1.0:
     dependencies:
-      get-east-asian-width: 1.6.0
+      get-east-asian-width: 1.7.0
 
   is-generator-function@1.1.2:
     dependencies:
@@ -8457,7 +8457,7 @@ snapshots:
 
   tinyrainbow@3.2.0: {}
 
-  tla@0.0.34:
+  tla@0.0.37:
     dependencies:
       '@typescript/typescript6': 6.0.2
 
@@ -8557,7 +8557,7 @@ snapshots:
 
   ufo@1.6.4: {}
 
-  ultracite@8.4.2(@biomejs/biome@2.6.12):
+  ultracite@8.4.3(@biomejs/biome@2.6.12):
     dependencies:
       '@clack/prompts': 1.9.0
       cli-truncate: 6.2.1
