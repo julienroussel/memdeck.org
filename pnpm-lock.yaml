@@ -198,8 +198,8 @@ importers:
         specifier: 9.9.3
         version: 9.9.3(@mantine/core@9.9.3(@mantine/hooks@9.9.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@mantine/hooks@9.9.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tabler/icons-react':
-        specifier: 3.64.0
-        version: 3.64.0(react@19.3.1)
+        specifier: 3.65.0
+        version: 3.65.0(react@19.3.1)
       i18next:
         specifier: 27.2.17
         version: 27.2.17(typescript@7.1.2)
@@ -259,8 +259,8 @@ importers:
         specifier: 5.1.2
         version: 5.1.2(vitest@5.1.2)
       fta-cli:
-        specifier: 3.2.0
-        version: 3.2.0
+        specifier: 3.3.0
+        version: 3.3.0
       happy-dom:
         specifier: 21.0.4
         version: 21.0.4
@@ -289,8 +289,8 @@ importers:
         specifier: 7.1.2
         version: 7.1.2
       ultracite:
-        specifier: 8.4.3
-        version: 8.4.3(@biomejs/biome@2.6.12)
+        specifier: 8.4.4
+        version: 8.4.4(@biomejs/biome@2.6.12)
       vite:
         specifier: 8.4.6
         version: 8.4.6(@types/node@26.6.12)(jiti@2.7.0)(sugarss@5.0.1(postcss@8.5.35))(terser@5.51.4)(yaml@2.9.1)
@@ -1760,13 +1760,13 @@ packages:
   '@standard-schema/spec@1.1.0':
     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
 
-  '@tabler/icons-react@3.64.0':
-    resolution: {integrity: sha512-QCL0vXKdQtkS9Gxp/ob/Py4uZ8jXwKT0NlfMpvsMnr8gtPiZpnPiqzpez7Khtkl4Ac6/QhCE5ijQZ/tXrZrhhg==}
+  '@tabler/icons-react@3.65.0':
+    resolution: {integrity: sha512-1amxEzlqcTNuCStkdrj+EsVNSwJu0pgi13zkbgxn3a5vdUjX9PmXJ1akIJm9eYXOL7wMeetAqZcrJRa2QsKINA==}
     peerDependencies:
       react: '>= 16'
 
-  '@tabler/icons@3.64.0':
-    resolution: {integrity: sha512-m+HyW4yDcWhYY1nwFvSvgwx4rjKiGmPKLXsjfW3+WqMNfmOVybBRRwamQ7f6V1Da4DaLWN72To6KOgD/3G/huA==}
+  '@tabler/icons@3.65.0':
+    resolution: {integrity: sha512-1ZtQLOzqKc9zOo+dSIjOzeL3WIlm7I9e6o2oMDI/cPcgHDPiO5srk58Oz9VkKeeNX0eQC0/F63RSF3QdgOLyyw==}
 
   '@testing-library/dom@10.4.1':
     resolution: {integrity: sha512-o4PXJQidqJl82ckFaXUeoAW+XysPLauYI43Abki5hABd853iMhitooc6znOnczgbTYmEP6U6/y1ZyKAIsvMKGg==}
@@ -2680,8 +2680,8 @@ packages:
     engines: {node: ^8.16.0 || ^10.6.0 || >=11.0.0}
     os: [darwin]
 
-  fta-cli@3.2.0:
-    resolution: {integrity: sha512-pk0UKW0bwGvUZsRubEdCJbfosbXNjgj5hyn0R7M60Y3UXuaNGi4rM9jUpUrjMykaQJIIi8NV0FH73cH052ek1Q==}
+  fta-cli@3.3.0:
+    resolution: {integrity: sha512-EBSa8gfN0cj/1ue6qYNERgxBAggQ98h8SpdxgWCSb0TQbV9l0VzN9oZTyP2lGkD7e09WgK04GW4ZqA1w3Jw/2g==}
     hasBin: true
 
   function-bind@1.1.2:
@@ -4232,8 +4232,8 @@ packages:
   ufo@1.6.4:
     resolution: {integrity: sha512-JFNbkD1Svwe0KvGi8GOeLcP4kAWQ609twvCdcHxq1oSL8svv39ZuSvajcD8B+5D0eL4+s1Is2D/O6KN3qcTeRA==}
 
-  ultracite@8.4.3:
-    resolution: {integrity: sha512-b/J3VlNLB2kGyMjii39vEgc6DwJwHccMwIxGUsaiaofc8a4AUvS+hO5f+LM8kU+Mr9ob8/VbukJrxpSfoTnK/g==}
+  ultracite@8.4.4:
+    resolution: {integrity: sha512-3Yw51Mg+Cw1vbIs6dvx3fzhr+Y7xmq67sZyhZD4wspHSASzGorZT/KzMvKaqTH4az0JnnJ7Ct+e3zsi1gWBQgw==}
     engines: {node: '>=22.18.0'}
     hasBin: true
     peerDependencies:
@@ -5951,12 +5951,12 @@ snapshots:
 
   '@standard-schema/spec@1.1.0': {}
 
-  '@tabler/icons-react@3.64.0(react@19.3.1)':
+  '@tabler/icons-react@3.65.0(react@19.3.1)':
     dependencies:
-      '@tabler/icons': 3.64.0
+      '@tabler/icons': 3.65.0
       react: 19.3.1
 
-  '@tabler/icons@3.64.0': {}
+  '@tabler/icons@3.65.0': {}
 
   '@testing-library/dom@10.4.1':
     dependencies:
@@ -6879,7 +6879,7 @@ snapshots:
   fsevents@2.3.3:
     optional: true
 
-  fta-cli@3.2.0: {}
+  fta-cli@3.3.0: {}
 
   function-bind@1.1.2: {}
 
@@ -8557,7 +8557,7 @@ snapshots:
 
   ufo@1.6.4: {}
 
-  ultracite@8.4.3(@biomejs/biome@2.6.12):
+  ultracite@8.4.4(@biomejs/biome@2.6.12):
     dependencies:
       '@clack/prompts': 1.9.0
       cli-truncate: 6.2.1
